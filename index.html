@@ -1,0 +1,167 @@
+
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f7fb">
+
+  <title>ระบบติดตามผลการเรียน</title>
+
+  <meta name="description" content="ระบบติดตามผลการเรียนและตรวจสอบการส่งงานของนักเรียน">
+
+  <link rel="stylesheet" href="style.css">
+</head>
+
+<body>
+
+  <div class="app-container">
+
+    <!-- HEADER -->
+    <header class="header">
+      <div class="header-content">
+        <div class="brand">
+          <div class="brand-logo">S</div>
+          <div>
+            <h1>ระบบติดตามผลการเรียน</h1>
+            <p>Student Learning Dashboard</p>
+          </div>
+        </div>
+      </div>
+    </header>
+
+    <!-- MAIN -->
+    <main class="main-content">
+
+      <!-- SEARCH SECTION -->
+      <section class="search-section">
+
+        <div class="section-heading">
+          <h2>ตรวจสอบข้อมูลการเรียน</h2>
+          <p>กรอกข้อมูลเพื่อเข้าสู่ระบบติดตามผลการเรียน</p>
+        </div>
+
+        <form id="studentForm">
+
+          <div class="form-group">
+            <label for="subject">รายวิชา</label>
+            <select id="subject" name="subject" required>
+              <option value="">เลือกรายวิชา</option>
+              <option value="สังคม">สังคมศึกษา</option>
+              <option value="ประวัติศาสตร์">ประวัติศาสตร์</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="room">ห้องเรียน</label>
+            <select id="room" name="room" required>
+              <option value="">เลือกห้องเรียน</option>
+            </select>
+          </div>
+
+          <div class="form-group">
+            <label for="studentId">รหัสนักเรียน</label>
+            <input
+              type="text"
+              id="studentId"
+              name="studentId"
+              placeholder="กรอกรหัสนักเรียน"
+              required
+              autocomplete="off"
+            >
+          </div>
+
+          <button type="submit" id="searchButton">
+            ตรวจสอบข้อมูล
+          </button>
+
+        </form>
+
+        <div id="message" class="message"></div>
+
+      </section>
+
+      <!-- STUDENT INFORMATION -->
+      <section id="studentSection" hidden>
+
+        <div class="student-card">
+          <div class="student-heading">
+            <h2>ข้อมูลนักเรียน</h2>
+            <span id="studentSubject"></span>
+          </div>
+
+          <h3 id="studentName">-</h3>
+
+          <div class="student-details">
+            <p>รหัสนักเรียน: <strong id="studentCode">-</strong></p>
+            <p>ชั้นเรียน: <strong id="studentRoom">-</strong></p>
+            <p>เลขที่: <strong id="studentNumber">-</strong></p>
+          </div>
+        </div>
+
+        <!-- SUMMARY -->
+        <div class="summary-grid">
+
+          <div class="summary-card">
+            <span>ส่งงานแล้ว</span>
+            <strong id="submittedCount">0</strong>
+          </div>
+
+          <div class="summary-card">
+            <span>งานทั้งหมด</span>
+            <strong id="totalAssignments">0</strong>
+          </div>
+
+          <div class="summary-card">
+            <span>ไม่มีสิทธิ์ส่ง</span>
+            <strong id="noPermissionCount">0</strong>
+          </div>
+
+        </div>
+
+        <!-- LATEST UPDATE -->
+        <div class="update-card">
+          <h3>อัปเดตข้อมูลล่าสุด</h3>
+          <p id="latestWorkUpdate">กำลังตรวจสอบข้อมูล</p>
+        </div>
+
+        <!-- ASSIGNMENTS -->
+        <div class="content-card">
+          <div class="card-heading">
+            <h2>สถานะการส่งงาน</h2>
+          </div>
+
+          <div id="assignmentList"></div>
+        </div>
+
+        <!-- SCORES -->
+        <div class="content-card">
+          <div class="card-heading">
+            <h2>ผลคะแนนการเรียน</h2>
+          </div>
+
+          <div id="scoreList"></div>
+        </div>
+
+        <!-- ANNOUNCEMENT -->
+        <div class="announcement-card">
+          <h2>ประกาศจากครู</h2>
+          <p id="announcement">ไม่มีประกาศ</p>
+        </div>
+
+      </section>
+
+    </main>
+
+    <!-- FOOTER -->
+    <footer class="footer">
+      <p>ระบบติดตามผลการเรียน</p>
+      <p>Student Learning Dashboard</p>
+    </footer>
+
+  </div>
+
+  <script src="script.js"></script>
+
+</body>
+</html>
