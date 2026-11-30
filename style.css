@@ -1,0 +1,412 @@
+
+/* =================================
+   STUDENT LEARNING DASHBOARD
+   ================================= */
+
+:root {
+  --primary: #f47721;
+  --primary-light: #fff1e5;
+  --background: #f5f7fb;
+  --surface: #ffffff;
+  --text: #263247;
+  --muted: #8994a8;
+  --border: #e7eaf0;
+  --success: #23865b;
+  --danger: #c52c4c;
+  --radius: 22px;
+  --shadow: 0 3px 12px rgba(30, 45, 70, .06);
+}
+
+* {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+body {
+  font-family: -apple-system, BlinkMacSystemFont,
+    "Segoe UI", Tahoma, sans-serif;
+  background: var(--background);
+  color: var(--text);
+  line-height: 1.6;
+}
+
+button, input, select {
+  font: inherit;
+}
+
+.app-container {
+  min-height: 100vh;
+}
+
+/* HEADER */
+
+.header {
+  background: var(--surface);
+  border-bottom: 1px solid var(--border);
+  padding: 20px;
+}
+
+.header-content {
+  max-width: 1100px;
+  margin: auto;
+}
+
+.brand {
+  display: flex;
+  align-items: center;
+  gap: 13px;
+}
+
+.brand-logo {
+  width: 45px;
+  height: 45px;
+  border-radius: 14px;
+  background: var(--primary);
+  color: white;
+  display: grid;
+  place-items: center;
+  font-size: 24px;
+  font-weight: 800;
+}
+
+.brand h1 {
+  font-size: 19px;
+  font-weight: 750;
+}
+
+.brand p {
+  font-size: 12px;
+  color: var(--muted);
+}
+
+/* MAIN */
+
+.main-content {
+  width: min(100% - 32px, 850px);
+  margin: 30px auto;
+}
+
+/* SEARCH */
+
+.search-section {
+  background: var(--surface);
+  padding: 28px;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  box-shadow: var(--shadow);
+}
+
+.section-heading {
+  margin-bottom: 24px;
+}
+
+.section-heading h2 {
+  font-size: 23px;
+  margin-bottom: 5px;
+}
+
+.section-heading p {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.form-group {
+  margin-bottom: 18px;
+}
+
+.form-group label {
+  display: block;
+  font-size: 14px;
+  font-weight: 650;
+  margin-bottom: 8px;
+}
+
+.form-group input,
+.form-group select {
+  width: 100%;
+  padding: 13px 15px;
+  border: 1px solid #dce1e9;
+  border-radius: 12px;
+  background: white;
+  outline: none;
+  color: var(--text);
+}
+
+.form-group input:focus,
+.form-group select:focus {
+  border-color: var(--primary);
+  box-shadow: 0 0 0 3px rgba(244,119,33,.12);
+}
+
+#searchButton {
+  width: 100%;
+  padding: 14px;
+  background: var(--primary);
+  color: white;
+  border: none;
+  border-radius: 12px;
+  font-weight: 700;
+  cursor: pointer;
+  transition: .2s;
+}
+
+#searchButton:hover {
+  filter: brightness(.95);
+}
+
+#searchButton:disabled {
+  opacity: .6;
+  cursor: wait;
+}
+
+.message {
+  margin-top: 15px;
+  font-size: 14px;
+  text-align: center;
+}
+
+.message.error {
+  color: var(--danger);
+}
+
+.message.success {
+  color: var(--success);
+}
+
+/* STUDENT */
+
+#studentSection {
+  margin-top: 24px;
+}
+
+.student-card,
+.content-card,
+.update-card,
+.announcement-card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: var(--radius);
+  padding: 23px;
+  margin-bottom: 20px;
+  box-shadow: var(--shadow);
+}
+
+.student-heading {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin-bottom: 15px;
+}
+
+.student-heading h2,
+.card-heading h2 {
+  font-size: 19px;
+}
+
+#studentSubject {
+  background: var(--primary-light);
+  color: #c65b17;
+  border-radius: 30px;
+  padding: 5px 12px;
+  font-size: 12px;
+}
+
+.student-card h3 {
+  font-size: 23px;
+  margin-bottom: 13px;
+}
+
+.student-details {
+  color: var(--muted);
+  font-size: 14px;
+}
+
+.student-details strong {
+  color: var(--text);
+}
+
+/* SUMMARY */
+
+.summary-grid {
+  display: grid;
+  grid-template-columns: repeat(3, 1fr);
+  gap: 13px;
+  margin-bottom: 20px;
+}
+
+.summary-card {
+  background: white;
+  border: 1px solid var(--border);
+  border-radius: 17px;
+  padding: 18px 12px;
+  text-align: center;
+  box-shadow: var(--shadow);
+}
+
+.summary-card span {
+  display: block;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+.summary-card strong {
+  display: block;
+  font-size: 27px;
+  margin-top: 5px;
+}
+
+/* UPDATE */
+
+.update-card {
+  border-left: 4px solid var(--primary);
+}
+
+.update-card h3 {
+  font-size: 16px;
+  margin-bottom: 5px;
+}
+
+.update-card p {
+  font-size: 13px;
+  color: var(--muted);
+}
+
+/* CONTENT */
+
+.card-heading {
+  border-bottom: 1px solid var(--border);
+  padding-bottom: 15px;
+  margin-bottom: 15px;
+}
+
+.assignment-item,
+.score-item {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 12px;
+  padding: 13px 0;
+  border-bottom: 1px solid #f0f1f4;
+}
+
+.assignment-item:last-child,
+.score-item:last-child {
+  border-bottom: none;
+}
+
+.item-name {
+  font-size: 14px;
+  font-weight: 550;
+  min-width: 0;
+}
+
+.status {
+  flex-shrink: 0;
+  padding: 5px 11px;
+  border-radius: 30px;
+  font-size: 11px;
+  font-weight: 650;
+}
+
+.status.done {
+  background: #e4f5ec;
+  color: #23865b;
+}
+
+.status.late {
+  background: #fff1dc;
+  color: #b56b12;
+}
+
+.status.missing {
+  background: #fde8ec;
+  color: #c52c4c;
+}
+
+.status.absent {
+  background: #f0eaff;
+  color: #7652bd;
+}
+
+.status.no_permission {
+  background: #303030;
+  color: white;
+}
+
+/* SCORE */
+
+.score-value {
+  font-weight: 700;
+  text-align: right;
+}
+
+.score-average {
+  display: block;
+  color: var(--muted);
+  font-size: 11px;
+  font-weight: 400;
+}
+
+/* ANNOUNCEMENT */
+
+.announcement-card {
+  border-left: 4px solid #e8ad36;
+}
+
+.announcement-card h2 {
+  font-size: 17px;
+  margin-bottom: 8px;
+}
+
+.announcement-card p {
+  font-size: 14px;
+  white-space: pre-wrap;
+}
+
+/* FOOTER */
+
+.footer {
+  text-align: center;
+  padding: 28px 15px;
+  color: var(--muted);
+  font-size: 12px;
+}
+
+/* RESPONSIVE */
+
+@media (max-width: 600px) {
+  .main-content {
+    width: calc(100% - 24px);
+    margin: 18px auto;
+  }
+
+  .search-section {
+    padding: 20px;
+  }
+
+  .student-card,
+  .content-card,
+  .update-card,
+  .announcement-card {
+    padding: 18px;
+  }
+
+  .summary-grid {
+    gap: 8px;
+  }
+
+  .summary-card {
+    padding: 14px 5px;
+  }
+
+  .summary-card strong {
+    font-size: 23px;
+  }
+
+  .assignment-item,
+  .score-item {
+    align-items: flex-start;
+  }
+}
