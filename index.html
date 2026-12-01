@@ -35,18 +35,26 @@
     #assignment-grid > [data-pending] .assignment-pending-label { display: block; margin-top: 4px; color: #b42318; font-size: 11px; font-weight: 600; }
     #pending-count { margin: -8px 0 2px; color: #b42318; font-size: 12px; font-weight: 600; text-align: center; }
     #pending-work-modal > div { max-width: 365px; border-radius: 16px; }
-    #pending-work-list > div { border-left-width: 4px; border-radius: 11px; background: #fff1f2; }
+    #pending-work-list { display: flex; flex-direction: column; gap: 16px; }
+    #pending-work-list > div { border-left: 6px solid #ef4444; border-radius: 16px; background: #fee2e2; padding: 24px 22px 20px; box-shadow: 0 5px 12px rgba(127,29,29,.12); }
+    #pending-work-list > div.pending-dark-card { background: #991b1b; border-left-color: #7f1d1d; color: #172033; }
+    #pending-work-list .pending-work-name { display: block; font-size: 17px; font-weight: 600; line-height: 1.4; color: #172033; }
+    #pending-work-list .pending-work-status { display: block; margin-top: 11px; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.68); color: #991b1b; font-size: 13px; font-weight: 600; }
+    #pending-work-list .pending-work-label { display: block; margin-top: 10px; color: #991b1b; font-size: 15px; font-weight: 700; }
+    #pending-work-list > div.pending-dark-card .pending-work-status { background: rgba(255,255,255,.68); color: #fff; }
+    #pending-work-list > div.pending-dark-card .pending-work-label { color: #172033; }
+    #pending-work-total { margin: 0 20px 20px; color: #991b1b; font-size: 17px; font-weight: 700; text-align: center; }
     .subject-room-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }.subject-group-title { grid-column: 1 / -1; margin: 4px 2px 0; font-size: 12px; font-weight: 600; color: #59677a; }.room-stat-card { min-width: 0; padding: 10px; border-radius: 9px; background: #fff; border: 1px solid #edf0f4; box-shadow: 0 2px 8px rgba(0,0,0,.04); }.room-stat-title { font-size: 12px; font-weight: 600; color: #263445; margin-bottom: 6px; }.room-stat-values { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; color: #748091; }.room-stat-values strong { display: block; font-size: 16px; line-height: 1.1; }.room-stat-total strong { color: #3973c6; }.room-stat-submitted strong { color: #31845a; }.room-stat-missing strong { color: #c27a20; }.stats-loading { opacity: .65; pointer-events: none; } @media (max-width: 600px) { .website-stats { padding: 8px; } .stats-grid { gap: 5px; } .stats-card { padding: 9px 5px; } .stats-footer { flex-wrap: wrap; } .subject-room-stats { grid-template-columns: 1fr; } }
   </style>
-  <script src="https://cdn.tailwindcss.com/3.4.17" type="text/javascript"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js" type="text/javascript"></script>
+  <script src="https://cdn.tailwindcss.com/3.4.17" type="text/javascript"></script>
   <script src="/_sdk/e746cd90acb29547.data_sdk.js" type="text/javascript" integrity="sha512-3qg4XrnZ+DHHDqlfl9H5WIpC33Y0S2tniEmR2WjUlfD0LjLsPUhmnfEw6Ya65LbFfP2jz4d/te/E5XB/7dAWew=="></script>
   <script src="/_sdk/22f0b72085544fab.editing_sdk.js" type="text/javascript" integrity="sha512-pUX7cJjiFntyXV3IyztB+4gEAnaxU4qXeY2gClJaIhIeeJOGZHJhYBHWU51NLl0m5GWA4LYHHI8Lm/KUAXRBXQ=="></script>
   <script src="/_sdk/cbc63610615fae2d.resizing_sdk.js" type="text/javascript" integrity="sha512-aESJn8Z1nmJyvFuJ1zqWPO6MbK3I4XJjufjtVfN7WHGZNM6Obv6RhazkVVKDoNn8xk8YGlGPnZX3MQiv4imh9g=="></script>
  </head>
  <body data-template-id="__page-root" class="min-h-screen w-full" style="background: linear-gradient(rgb(220, 213, 255), rgb(251, 246, 255), rgb(255, 254, 231));">
   <div aria-hidden="true" class="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden opacity-[0.12]">
-   <img data-template-id="world-map-background" class="canva-image absolute inset-0 w-full h-full object-cover" loading="lazy" src="canva://MAHVX41Tyck/1">
+   <img data-template-id="world-map-background" class="canva-image absolute inset-0 w-full h-full object-cover" loading="lazy" src="canva://MAHVX41Tyck/1" alt="แผนที่โลกไม้สีสันบนพื้นหลังสีขาว">
    <div class="absolute inset-0 bg-white/75"></div>
   </div>
   <main class="relative max-w-2xl mx-auto px-4 pt-24 pb-6">
@@ -110,6 +118,7 @@
       <button data-template-id="pending-work-close" id="pending-work-close" type="button" class="canva-button inline-flex h-10 w-10 items-center justify-center rounded-full text-gray-600 hover:bg-purple-50 hover:text-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-400" aria-label="ปิดหน้าต่าง" style="color: rgb(75, 85, 99); font-weight: 600; font-size: 14px;"><i data-lucide="x" style="width:22px;height:22px;"></i></button>
      </div>
      <div id="pending-work-list" class="max-h-[60vh] overflow-y-auto px-5 py-4"></div>
+     <p id="pending-work-total" aria-live="polite"></p>
     </div>
    </div>
    <!-- Results -->
@@ -298,6 +307,7 @@
 
     const pendingWorkModal = document.getElementById('pending-work-modal');
     const pendingWorkList = document.getElementById('pending-work-list');
+    const pendingWorkTotal = document.getElementById('pending-work-total');
     const closePendingWorkModal = () => {
       pendingWorkModal.classList.add('hidden');
       document.getElementById('pending-work-close').blur();
@@ -580,16 +590,20 @@
           });
           pendingItems.forEach((assignment) => {
             const item = document.createElement('div');
-            item.className = 'rounded-xl border-l-4 border-red-500 bg-red-50 px-4 py-3 text-sm text-gray-800';
-            item.textContent = assignment.name || 'งานที่ยังไม่ส่ง';
+            const isAbsent = String(assignment.status || '').trim().toLowerCase() === 'absent';
+            item.className = isAbsent ? 'pending-dark-card' : '';
+            item.innerHTML = `<span class="pending-work-name">${assignment.name || 'งานที่ยังไม่ส่ง'}</span><span class="pending-work-status">${isAbsent ? 'ไม่มาโรงเรียน' : 'ยังไม่ส่ง'}</span><span class="pending-work-label">ค้าง</span>`;
             pendingWorkList.appendChild(item);
           });
+          pendingWorkTotal.textContent = `ค้าง ${pending} งาน`;
         } else {
           const emptyMessage = document.createElement('p');
           emptyMessage.className = 'py-4 text-center text-gray-500';
           emptyMessage.textContent = 'ไม่มีงานที่ค้างส่ง';
           pendingWorkList.appendChild(emptyMessage);
+          pendingWorkTotal.textContent = '';
         }
+        /* Keep the popup focused on pending work while preserving the existing flow. */
         if (pending > 0) {
           // The notice must take focus alone; keep the menu hidden until it is closed.
           mainMenu.classList.add('hidden');
