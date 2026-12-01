@@ -59,6 +59,31 @@
     </div>
 
     <!-- Search Form -->
+    <label data-template-id="id-label" class="canva-text block text-lg mb-1" for="student-id" style="color: rgb(124, 58, 237); font-weight: 500; font-style: normal; font-size: 18px;">รหัสนักเรียน</label> <input id="student-id" type="text" data-template-id="id-input" class="canva-input w-full border border-blue-200 rounded-lg px-4 py-3 text-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none" placeholder="กรอกรหัสนักเรียน" style="color: rgb(17, 24, 39); font-weight: 400; font-style: normal; font-size: 18px;">
+     </div>
+     <button data-template-id="search-btn" type="submit" class="canva-button w-full py-3 rounded-lg font-medium text-white transition hover:opacity-90" style="background: rgb(124, 58, 237); color: rgb(255, 255, 255); font-weight: 500; font-style: normal; font-size: 16px;">ค้นหา</button>
+    </form>
+   </div>
+   <!-- Loading -->
+   <div id="loading" class="hidden text-center py-8">
+    <div class="inline-block w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
+    <p class="text-gray-500 mt-2">กำลังค้นหา...</p>
+   </div>
+   <!-- Error -->
+   <div id="error-state" class="hidden fade-in text-center py-12">
+    <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-red-100 mb-4">
+     <i data-lucide="alert-circle" style="width:32px;height:32px;color:#dc2626;"></i>
+    </div>
+    <p data-template-id="error-msg" class="canva-text text-lg font-medium" style="color: rgb(55, 65, 81); font-weight: 500; font-style: normal; font-size: 16px;">ไม่พบข้อมูลนักเรียน</p>
+   </div>
+   <!-- Results -->
+   <div id="results" class="hidden space-y-6">
+    <div data-template-id="info-card" class="canva-card rounded-2xl shadow-md p-6 fade-in" style="background: rgb(255, 255, 255);">
+     <div class="flex items-center gap-3 mb-3">
+      <div class="w-10 h-10 rounded-full bg-blue-100 flex items-center justify-center">
+       <i data-lucide="user" style="width:20px;height:20px;color:#7c3aed;"></i>
+      </div>
+      <div>
    <!-- Loading -->
    <div id="loading" class="hidden text-center py-8">
     <div class="inline-block w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
