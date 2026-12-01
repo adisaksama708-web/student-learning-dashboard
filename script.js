@@ -275,7 +275,7 @@ if (studentForm) {
 
       showMessage("ตรวจสอบข้อมูลเรียบร้อยแล้ว", "success");
 
-      // แสดงป๊อปอัพคะแนนก่อน แล้วจึงแสดงป๊อปอัพงานค้าง
+      // เริ่มแสดงป๊อปอัปคะแนนและงานค้าง
       showStudentPopups(data);
 
     } catch (error) {
@@ -369,10 +369,12 @@ function renderStudent(data) {
 
 
 /* =====================================================
-   12. ระบบป๊อปอัพคะแนนและงานค้าง
+   12. ระบบป๊อปอัปคะแนนและงานค้าง
    ===================================================== */
 
-// สร้างหน้าต่างป๊อปอัพ
+
+// สร้างหน้าต่างป๊อปอัป
+
 function createPopupElement() {
 
   let popup = document.getElementById("studentPopupOverlay");
@@ -509,7 +511,8 @@ function createPopupElement() {
 }
 
 
-// แสดงป๊อปอัพทีละรายการ
+// แสดงป๊อปอัป
+
 function showPopup(title, content, onConfirm) {
 
   const popup = createPopupElement();
@@ -524,7 +527,7 @@ function showPopup(title, content, onConfirm) {
     popup.querySelector("#studentPopupConfirm");
 
   titleElement.textContent = title || "ประกาศจากครู";
-  contentElement.textContent = content || "";
+  contentElement.textContent = content ?? "";
 
   confirmButton.onclick = function () {
 
@@ -541,59 +544,162 @@ function showPopup(title, content, onConfirm) {
 }
 
 
-// จัดลำดับป๊อปอัพ
+// ตรวจสอบค่าที่ได้รับจาก Apps Script
+
+function isPopupEnabled(value) {
+
+  return (
+    value === true ||
+    value === 1 ||
+    (
+      typeof value === "string" &&
+      ["true", "1"].includes(value.trim().toLowerCase())
+    )
+  );
+
+}
+
+
+// จัดลำดับป๊อปอัปคะแนนและงานค้าง
+
 function showStudentPopups(data) {
 
-  const popupData = data.popup || data.popupData || {};
+  // ---------------------------------------------------
+  // 1. อ่านข้อมูลป๊อปอัปคะแนนจาก Apps Script
+  // ---------------------------------------------------
 
-  // ตรวจสอบว่ามีข้อความประกาศคะแนนหรือไม่
+  const popupData =
+    data.popup ??
+    data.popupData ??
+    data.Popup ??
+    {};
+
+  // รองรับชื่อหัวข้อจากหลายรูปแบบของ Response
+  const popupTitleValue =
+    popupData.title ??
+    popupData.Title ??
+    data.popupTitle ??
+    data.popup_title ??
+    data.S3 ??
+    data.s3 ??
+    "";
+
+  const popupTitle = String(
+    popupTitleValue ?? ""
+  ).trim();
+
+  // รองรับข้อความจากคอลัมน์ S
+  const popupValueRaw =
+    popupData.value ??
+    popupData.Value ??
+    data.popupValue ??
+    data.popup_value ??
+    data.S ??
+    data.s ??
+    "";
+
+  const popupValue = String(
+    popupValueRaw ?? ""
+  ).trim();
+
+  // ตรวจสอบสถานะการเปิดป๊อปอัป
+  const popupShow =
+    popupData.show ??
+    popupData.Show ??
+    data.popupShow ??
+    data.popup_show;
+
+  // ต้องมีหัวข้อและข้อความจึงจะแสดง
+  // ถ้า Apps Script ส่ง show มา ต้องเป็น true
+  // ถ้าไม่ได้ส่ง show มา ใช้การตรวจสอบข้อความแทน
   const hasScorePopup =
-    popupData.show === true &&
-    String(popupData.value || "").trim() !== "";
+    popupTitle !== "" &&
+    popupValue !== "" &&
+    (
+      popupShow === undefined ||
+      isPopupEnabled(popupShow)
+    );
 
-  // ตรวจสอบงานค้าง
+
+  // ---------------------------------------------------
+  // 2. ตรวจสอบรายการงานค้างของนักเรียน
+  // ---------------------------------------------------
+
   const assignments = Array.isArray(data.assignments)
     ? data.assignments
     : [];
 
   const missingAssignments = assignments.filter(function(item) {
-    return item.status === "missing" || item.status === "absent";
+
+    const status = String(
+      item.status ?? ""
+    ).trim().toLowerCase();
+
+    return (
+      status === "missing" ||
+      status === "absent"
+    );
+
   });
+
+
+  // ---------------------------------------------------
+  // 3. ฟังก์ชันแสดงป๊อปอัปงานค้าง
+  // ---------------------------------------------------
 
   function showMissingPopup() {
 
     if (missingAssignments.length === 0) return;
 
     const content = missingAssignments.map(function(item, index) {
-      return (index + 1) + ". " + (item.name || "งาน") +
-        " — " + (item.statusText || "ยังไม่ส่ง");
+
+      return (
+        (index + 1) +
+        ". " +
+        (item.name || "งาน") +
+        " — " +
+        (item.statusText || "ยังไม่ส่ง")
+      );
+
     }).join("\n");
 
     showPopup(
       "รายการงานที่ยังไม่ส่ง",
       "พบรายการงานที่ต้องตรวจสอบจำนวน " +
         missingAssignments.length +
-        " รายการ\n\n" + content,
+        " รายการ\n\n" +
+        content,
       null
     );
 
   }
 
+
+  // ---------------------------------------------------
+  // 4. เริ่มต้นลำดับการแสดงป๊อปอัป
+  // ---------------------------------------------------
+
   if (hasScorePopup) {
 
-    // ป๊อปอัพคะแนนแสดงก่อน
+    console.log("Showing personal score popup.");
+
+    // แสดงป๊อปอัปคะแนนก่อน
     showPopup(
-      popupData.title || "ประกาศคะแนน",
-      popupData.value,
+      popupTitle,
+      popupValue,
       function() {
-        // กดรับทราบแล้วจึงแสดงป๊อปอัพงานค้าง
+
+        // เมื่อกดรับทราบ จึงตรวจสอบและแสดงงานค้าง
         showMissingPopup();
+
       }
     );
 
   } else {
 
-    // ไม่มีข้อมูลคะแนน ให้แสดงป๊อปอัพงานค้างทันที
+    console.log("No personal score popup.");
+
+    // ไม่มีข้อความคะแนน ให้แสดงงานค้างทันที
     showMissingPopup();
 
   }
