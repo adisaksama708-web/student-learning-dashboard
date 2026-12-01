@@ -22,37 +22,43 @@
   <script src="/_sdk/22f0b72085544fab.editing_sdk.js" type="text/javascript" integrity="sha512-pUX7cJjiFntyXV3IyztB+4gEAnaxU4qXeY2gClJaIhIeeJOGZHJhYBHWU51NLl0m5GWA4LYHHI8Lm/KUAXRBXQ=="></script>
   <script src="/_sdk/cbc63610615fae2d.resizing_sdk.js" type="text/javascript" integrity="sha512-aESJn8Z1nmJyvFuJ1zqWPO6MbK3I4XJjufjtVfN7WHGZNM6Obv6RhazkVVKDoNn8xk8YGlGPnZX3MQiv4imh9g=="></script>
  </head>
- <body data-template-id="__page-root" class="min-h-screen w-full" style="background: linear-gradient(rgb(220, 213, 255), rgb(251, 246, 255), rgb(255, 254, 231));">
-  <div aria-hidden="true" class="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden opacity-[0.12]">
-   <img data-template-id="world-map-background" class="canva-image absolute inset-0 w-full h-full object-cover" loading="lazy" src="canva://MAHVX41Tyck/1" alt="แผนที่โลกไม้สีสันบนพื้นหลังสีขาว">
-   <div class="absolute inset-0 bg-white/75"></div>
-  </div>
-  <main class="relative max-w-2xl mx-auto px-4 py-8">
-   <!-- Header -->
-   <div class="text-center mb-8 fade-in">
-    <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-purple-100 mb-4 overflow-hidden">
-     <img data-template-id="school-logo" class="canva-image w-14 h-14 object-contain mix-blend-multiply" loading="lazy" src="canva://MAHaj3HF5Ow/1" alt="ตราโรงเรียน">
-    </div>
-    <h1 data-template-id="main-title" class="canva-text font-semibold" style="color: rgb(55, 65, 81); font-weight: 600; font-style: normal; font-size: 32px;">ระบบตรวจสอบการส่งงาน
+
+<body data-template-id="__page-root" class="min-h-screen w-full"
+  style="background: linear-gradient(135deg, #e9e2ff 0%, #f8efff 48%, #fff8df 100%);">
+
+  <main class="relative max-w-2xl mx-auto px-4 py-6">
+
+    <!-- Header -->
+    <div class="text-center mb-6 fade-in">
+
+      <h1 data-template-id="main-title"
+        class="canva-text font-semibold"
+        style="
+          color: #344054;
+          font-weight: 600;
+          font-style: normal;
+          font-size: 25px;
+          line-height: 1.5;
+          white-space: pre-line;
+          margin: 0;
+        ">ระบบตรวจสอบการส่งงาน
 ภาคเรียนที่ 2
 วิชาสังคมศึกษาและประวัติศาสตร์</h1>
-    <p data-template-id="subtitle" class="canva-text mt-2" style="color: rgb(100, 116, 139); font-weight: 300; font-style: normal; font-size: 16px;">สำหรับนักเรียนใช้ตรวจสอบสถานะการส่งงานของตนเอง</p>
-   </div>
-   <!-- Search Form -->
-   <div data-template-id="search-card" class="canva-card rounded-2xl shadow-md p-6 mb-6" style="background: rgb(255, 255, 255);">
-    <form id="search-form" class="space-y-4">
-     <div>
-      <label data-template-id="subject-label" class="canva-text block text-lg mb-1" for="subject-select" style="color: rgb(124, 58, 237); font-weight: 500; font-style: normal; font-size: 18px;">เลือกวิชา</label> <select id="subject-select" class="w-full border border-purple-200 rounded-lg px-4 py-3 text-lg focus:ring-2 focus:ring-purple-400 focus:border-purple-400 outline-none bg-white"> <option value="history" selected="">ประวัติศาสตร์</option> <option value="social">สังคมศึกษา</option> </select>
-     </div>
-     <div>
-      <label data-template-id="room-label" class="canva-text block text-lg mb-1" for="room-select" style="color: rgb(124, 58, 237); font-weight: 500; font-style: normal; font-size: 18px;">เลือกห้องเรียน</label> <select id="room-select" class="w-full border border-blue-200 rounded-lg px-4 py-3 text-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none bg-white"> <option value="6" selected="">ม.2/6</option><option value="7">ม.2/7</option><option value="12">ม.2/12</option> </select>
-     </div>
-     <div>
-      <label data-template-id="id-label" class="canva-text block text-lg mb-1" for="student-id" style="color: rgb(124, 58, 237); font-weight: 500; font-style: normal; font-size: 18px;">รหัสนักเรียน</label> <input id="student-id" type="text" data-template-id="id-input" class="canva-input w-full border border-blue-200 rounded-lg px-4 py-3 text-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none" placeholder="กรอกรหัสนักเรียน" style="color: rgb(17, 24, 39); font-weight: 400; font-style: normal; font-size: 18px;">
-     </div>
-     <button data-template-id="search-btn" type="submit" class="canva-button w-full py-3 rounded-lg font-medium text-white transition hover:opacity-90" style="background: rgb(124, 58, 237); color: rgb(255, 255, 255); font-weight: 500; font-style: normal; font-size: 16px;">ค้นหา</button>
-    </form>
-   </div>
+
+      <p data-template-id="subtitle"
+        class="canva-text mt-2"
+        style="
+          color: #7b8494;
+          font-weight: 300;
+          font-style: normal;
+          font-size: 13px;
+          line-height: 1.6;
+          margin-top: 8px;
+        ">สำหรับนักเรียนใช้ตรวจสอบสถานะการส่งงานของตนเอง</p>
+
+    </div>
+
+    <!-- Search Form -->
    <!-- Loading -->
    <div id="loading" class="hidden text-center py-8">
     <div class="inline-block w-8 h-8 border-4 border-blue-200 border-t-blue-600 rounded-full animate-spin"></div>
