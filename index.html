@@ -32,22 +32,21 @@
     #assignment-grid { align-items: stretch; }
     #assignment-grid > [data-pending] { position: relative; border-left-width: 5px; min-height: 84px; display: flex; flex-direction: column; justify-content: center; }
     #assignment-grid > [data-pending] .assignment-status-bar { display: block; margin-top: 7px; padding: 4px 8px; border-radius: 999px; font-size: 11px; line-height: 1.35; font-weight: 600; background: rgba(255,255,255,.65); }
-    #assignment-grid > [data-pending] .assignment-pending-label { display: block; margin-top: 4px; color: #b42318; font-size: 11px; font-weight: 600; }
-    #pending-count { margin: -8px 0 2px; color: #b42318; font-size: 12px; font-weight: 600; text-align: center; }
+    #assignment-grid > [data-pending] .assignment-pending-label { display: none; }
+    #pending-count { display: none; }
     #pending-work-modal > div { max-width: 365px; border-radius: 16px; }
     #pending-work-list { display: flex; flex-direction: column; gap: 16px; }
     #pending-work-list > div { border-left: 6px solid #ef4444; border-radius: 16px; background: #fee2e2; padding: 24px 22px 20px; box-shadow: 0 5px 12px rgba(127,29,29,.12); }
     #pending-work-list > div.pending-dark-card { background: #991b1b; border-left-color: #7f1d1d; color: #172033; }
     #pending-work-list .pending-work-name { display: block; font-size: 17px; font-weight: 600; line-height: 1.4; color: #172033; }
     #pending-work-list .pending-work-status { display: block; margin-top: 11px; padding: 6px 12px; border-radius: 999px; background: rgba(255,255,255,.68); color: #991b1b; font-size: 13px; font-weight: 600; }
-    #pending-work-list .pending-work-label { display: block; margin-top: 10px; color: #991b1b; font-size: 15px; font-weight: 700; }
     #pending-work-list > div.pending-dark-card .pending-work-status { background: rgba(255,255,255,.68); color: #fff; }
     #pending-work-list > div.pending-dark-card .pending-work-label { color: #172033; }
     #pending-work-total { margin: 0 20px 20px; color: #991b1b; font-size: 17px; font-weight: 700; text-align: center; }
     .subject-room-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }.subject-group-title { grid-column: 1 / -1; margin: 4px 2px 0; font-size: 12px; font-weight: 600; color: #59677a; }.room-stat-card { min-width: 0; padding: 10px; border-radius: 9px; background: #fff; border: 1px solid #edf0f4; box-shadow: 0 2px 8px rgba(0,0,0,.04); }.room-stat-title { font-size: 12px; font-weight: 600; color: #263445; margin-bottom: 6px; }.room-stat-values { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; color: #748091; }.room-stat-values strong { display: block; font-size: 16px; line-height: 1.1; }.room-stat-total strong { color: #3973c6; }.room-stat-submitted strong { color: #31845a; }.room-stat-missing strong { color: #c27a20; }.stats-loading { opacity: .65; pointer-events: none; } @media (max-width: 600px) { .website-stats { padding: 8px; } .stats-grid { gap: 5px; } .stats-card { padding: 9px 5px; } .stats-footer { flex-wrap: wrap; } .subject-room-stats { grid-template-columns: 1fr; } }
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js" type="text/javascript"></script>
   <script src="https://cdn.tailwindcss.com/3.4.17" type="text/javascript"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js" type="text/javascript"></script>
   <script src="/_sdk/e746cd90acb29547.data_sdk.js" type="text/javascript" integrity="sha512-3qg4XrnZ+DHHDqlfl9H5WIpC33Y0S2tniEmR2WjUlfD0LjLsPUhmnfEw6Ya65LbFfP2jz4d/te/E5XB/7dAWew=="></script>
   <script src="/_sdk/22f0b72085544fab.editing_sdk.js" type="text/javascript" integrity="sha512-pUX7cJjiFntyXV3IyztB+4gEAnaxU4qXeY2gClJaIhIeeJOGZHJhYBHWU51NLl0m5GWA4LYHHI8Lm/KUAXRBXQ=="></script>
   <script src="/_sdk/cbc63610615fae2d.resizing_sdk.js" type="text/javascript" integrity="sha512-aESJn8Z1nmJyvFuJ1zqWPO6MbK3I4XJjufjtVfN7WHGZNM6Obv6RhazkVVKDoNn8xk8YGlGPnZX3MQiv4imh9g=="></script>
@@ -69,7 +68,7 @@
       <button id="stats-social" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem">สังคมศึกษา</button><button id="stats-history" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem">ประวัติศาสตร์</button><button id="stats-all-filter" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem">แสดงทั้งหมด</button>
      </div>
      <div id="result-menu-items" class="hidden my-1 border-t border-purple-100 pt-1 ml-4 border-l-2 border-purple-100 pl-2">
-      <button data-template-id="student-info-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="info-card" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">ข้อมูลนักเรียน</button> <button data-template-id="announcement-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="announcements-section" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">ประกาศสำคัญ</button> <button data-template-id="assignment-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="assignment-section" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">ส่งงาน</button> <button data-template-id="summary-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="summary-section" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">สรุปการส่งงาน</button> <button data-template-id="exam-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="exam-section" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">คะแนนสอบ</button> <button data-template-id="grade-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="grade-section" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">เกรดของนักเรียน</button> <button data-template-id="show-all-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="all" role="menuitem" style="color: rgb(55, 65, 81); font-weight: 500; font-size: 14px;">แสดงทั้งหมด</button>
+      <button data-template-id="student-info-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="info-card" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">ข้อมูลนักเรียน</button> <button data-template-id="announcement-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="announcements-section" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">ประกาศสำคัญ</button> <button data-template-id="assignment-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="assignment-section" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">งาน</button> <button data-template-id="pending-work-menu-item" id="pending-work-menu-item" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">งานยังไม่ส่ง</button> <button data-template-id="summary-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="summary-section" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">สรุปการส่งงาน</button> <button data-template-id="exam-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="exam-section" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">คะแนนสอบ</button> <button data-template-id="grade-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="grade-section" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">เกรดของนักเรียน</button> <button data-template-id="show-all-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="all" role="menuitem" style="color: rgb(55, 65, 81); font-weight: 500; font-size: 14px;">แสดงทั้งหมด</button>
      </div>
     </div>
    </nav>
@@ -146,7 +145,7 @@
     </div>
     <!-- Assignment Section -->
     <div id="assignment-section" class="hidden">
-     <h2 class="text-base font-semibold text-gray-800 mb-4 flex items-center gap-2"><i data-lucide="check-circle-2" style="width:20px;height:20px;color:#7c3aed;"></i>ส่งงาน</h2>
+     <h2 class="text-base font-semibold text-gray-800 mb-4 flex items-center gap-2"><i data-lucide="check-circle-2" style="width:20px;height:20px;color:#7c3aed;"></i>งาน</h2>
      <div id="assignment-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6"></div>
      <p id="pending-count" class="hidden" aria-live="polite"></p>
     </div>
@@ -441,6 +440,12 @@
     menuButton.addEventListener('click', (event) => { event.stopPropagation(); mainMenu.classList.toggle('hidden'); });
     document.addEventListener('click', (event) => { if (!mainMenu.contains(event.target) && event.target !== menuButton) mainMenu.classList.add('hidden'); });
     document.getElementById('self-check-menu-item').addEventListener('click', () => { setActiveMenu(document.getElementById('self-check-menu-item')); mainMenu.classList.add('hidden'); showHome(); });
+    document.getElementById('pending-work-menu-item').addEventListener('click', () => {
+      setActiveMenu(document.getElementById('pending-work-menu-item'));
+      mainMenu.classList.add('hidden');
+      pendingWorkModal.classList.remove('hidden');
+      document.getElementById('pending-work-close').focus();
+    });
     document.getElementById('stats-menu-item').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-menu-item')); statsSubmenu.classList.remove('hidden'); setStatsExpanded(statsRoomToggle, statsRoomPanel, true); });
     document.getElementById('stats-all-rooms').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-all-rooms')); statsSubmenu.classList.remove('hidden'); setStatsExpanded(statsRoomToggle, statsRoomPanel, true); });
     document.getElementById('stats-social').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-social'), document.getElementById('stats-all-rooms')); filterRoomStats('social'); });
@@ -566,12 +571,12 @@
           card.innerHTML = `
             <p class="font-medium text-gray-800 text-sm"${status === 'no_permission' ? ` style="color:${statusTextColor}"` : ''}>${a.name}</p>
             <span class="assignment-status-bar ${textColor}"${status === 'no_permission' ? ` style="color:${statusTextColor};background:rgba(255,255,255,.2)"` : ''}>${statusText}${scoreText ? ` <span class="${scoreColor}">${scoreText}</span>` : ''}</span>
-            ${isPending ? '<span class="assignment-pending-label">ค้าง</span>' : ''}
+
           `;
           grid.appendChild(card);
         });
         const pendingCount = document.getElementById('pending-count');
-        pendingCount.textContent = `ค้าง ${pending} งาน`;
+        pendingCount.textContent = `งานยังไม่ส่ง ${pending} งาน`;
         pendingCount.classList.remove('hidden');
         const pendingMessage = document.createElement('p');
         pendingMessage.id = 'no-pending-message';
@@ -592,14 +597,14 @@
             const item = document.createElement('div');
             const isAbsent = String(assignment.status || '').trim().toLowerCase() === 'absent';
             item.className = isAbsent ? 'pending-dark-card' : '';
-            item.innerHTML = `<span class="pending-work-name">${assignment.name || 'งานที่ยังไม่ส่ง'}</span><span class="pending-work-status">${isAbsent ? 'ไม่มาโรงเรียน' : 'ยังไม่ส่ง'}</span><span class="pending-work-label">ค้าง</span>`;
+            item.innerHTML = `<span class="pending-work-name">${assignment.name || 'งานที่ยังไม่ส่ง'}</span><span class="pending-work-status">${isAbsent ? 'ไม่มาโรงเรียน' : 'ยังไม่ส่ง'}</span>`;
             pendingWorkList.appendChild(item);
           });
-          pendingWorkTotal.textContent = `ค้าง ${pending} งาน`;
+          pendingWorkTotal.textContent = '';
         } else {
           const emptyMessage = document.createElement('p');
           emptyMessage.className = 'py-4 text-center text-gray-500';
-          emptyMessage.textContent = 'ไม่มีงานที่ค้างส่ง';
+          emptyMessage.textContent = 'ไม่มีงานที่ยังไม่ส่ง';
           pendingWorkList.appendChild(emptyMessage);
           pendingWorkTotal.textContent = '';
         }
