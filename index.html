@@ -42,8 +42,8 @@
    <img data-template-id="world-map-background" class="canva-image absolute inset-0 w-full h-full object-cover" loading="lazy" src="canva://MAHVX41Tyck/1">
    <div class="absolute inset-0 bg-white/75"></div>
   </div>
-  <main class="relative max-w-2xl mx-auto px-4 py-6">
-   <nav data-template-id="top-navigation" class="canva-menu sticky top-0 z-40 mb-5 flex items-center justify-between gap-2 rounded-2xl bg-white/95 p-2 shadow-md backdrop-blur" aria-label="เมนูหลัก" style="background: rgb(255, 255, 255);">
+  <main class="relative max-w-2xl mx-auto px-4 pt-24 pb-6">
+   <nav data-template-id="top-navigation" class="canva-menu fixed left-1/2 top-0 z-50 mb-5 flex w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 items-center justify-between gap-2 rounded-2xl bg-white/95 p-2 shadow-md backdrop-blur" aria-label="เมนูหลัก" style="background: rgb(255, 255, 255);">
     <button data-template-id="back-button" id="back-button" type="button" class="canva-button inline-flex items-center gap-1 rounded-xl px-3 py-2 text-sm font-medium text-purple-700 hover:bg-purple-50 focus:outline-none focus:ring-2 focus:ring-purple-400" aria-label="กลับ" style="color: rgb(124, 58, 237); font-weight: 500; font-size: 14px;"><i data-lucide="arrow-left" style="width:18px;height:18px;"></i><span data-template-id="back-button-label" class="canva-text" style="color: rgb(124, 58, 237); font-weight: 500; font-size: 14px;">กลับ</span></button>
     <div class="flex items-center gap-2">
      <button data-template-id="home-button" id="home-button" type="button" class="canva-button rounded-xl px-3 py-2 text-sm font-medium text-purple-700 hover:bg-purple-50 focus:outline-none focus:ring-2 focus:ring-purple-400" aria-label="หน้าหลัก" style="color: rgb(124, 58, 237); font-weight: 500; font-size: 14px;">หน้าหลัก</button> <button data-template-id="menu-button" id="menu-button" type="button" class="canva-button rounded-xl bg-purple-600 px-3 py-2 text-sm font-medium text-white hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-400" aria-label="เปิดเมนู" style="background: rgb(124, 58, 237); color: rgb(255, 255, 255); font-weight: 500; font-size: 14px;">เมนู</button>
@@ -91,6 +91,19 @@
      <i data-lucide="alert-circle" style="width:32px;height:32px;color:#dc2626;"></i>
     </div>
     <p data-template-id="error-msg" class="canva-text text-lg font-medium" style="color: rgb(55, 65, 81); font-weight: 500; font-style: normal; font-size: 16px;">ไม่พบข้อมูลนักเรียน</p>
+   </div>
+   <!-- Pending work popup -->
+   <div id="pending-work-modal" class="hidden fixed inset-0 z-[60] flex items-center justify-center bg-slate-900/40 p-4" role="dialog" aria-modal="true" aria-labelledby="pending-work-title">
+    <div class="w-full max-w-md rounded-2xl bg-white shadow-2xl fade-in">
+     <div class="flex items-center justify-between border-b border-purple-100 px-5 py-4">
+      <div>
+       <h2 data-template-id="pending-work-title" class="canva-text text-lg font-semibold text-gray-800" style="color: rgb(55, 65, 81); font-weight: 600; font-size: 18px;">งานที่ยังไม่ส่ง</h2>
+       <p data-template-id="pending-work-instruction" class="canva-text mt-1 text-sm text-gray-600" style="color: rgb(75, 85, 99); font-size: 14px;">โปรดติดต่อส่งงาน ดังนี้</p>
+      </div>
+      <button data-template-id="pending-work-close" id="pending-work-close" type="button" class="canva-button inline-flex h-10 w-10 items-center justify-center rounded-full text-gray-600 hover:bg-purple-50 hover:text-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-400" aria-label="ปิดหน้าต่าง" style="color: rgb(75, 85, 99); font-weight: 600; font-size: 14px;"><i data-lucide="x" style="width:22px;height:22px;"></i></button>
+     </div>
+     <div id="pending-work-list" class="max-h-[60vh] overflow-y-auto px-5 py-4"></div>
+    </div>
    </div>
    <!-- Results -->
    <div id="results" class="hidden space-y-6">
@@ -149,7 +162,7 @@
    </div>
    <!-- Usage Statistics -->
    <section class="website-stats" aria-labelledby="stats-title">
-    <div id="stats-title-toggle" class="stats-toggle" role="heading" aria-level="2">
+    <div id="stats-title-toggle" class="stats-toggle pointer-events-none" role="heading" aria-level="2">
      <span id="stats-title">ภาพรวมข้อมูล</span>
     </div>
     <div id="stats-overview" class="stats-details">
@@ -275,6 +288,17 @@
 
     loadWebsiteStats();
 
+    const pendingWorkModal = document.getElementById('pending-work-modal');
+    const pendingWorkList = document.getElementById('pending-work-list');
+    const closePendingWorkModal = () => {
+      pendingWorkModal.classList.add('hidden');
+      document.getElementById('pending-work-close').blur();
+    };
+    document.getElementById('pending-work-close').addEventListener('click', closePendingWorkModal);
+    pendingWorkModal.addEventListener('click', (event) => {
+      if (event.target === pendingWorkModal) closePendingWorkModal();
+    });
+
     const statsSlides = [...document.querySelectorAll('.stats-slide')].slice(0, 4);
     const statsDots = [...document.querySelectorAll('.stats-dot')].slice(0, 4);
     const statsCarousel = document.querySelector('.stats-grid');
@@ -375,6 +399,15 @@
         const element = document.querySelector(`[data-template-id="${id}"]`) || document.getElementById(id);
         if (element) element.classList.toggle('hidden', section !== 'all' && id !== section);
       });
+      const assignmentCards = document.querySelectorAll('#assignment-grid > [data-pending]');
+      const noPendingMessage = document.getElementById('no-pending-message');
+      if (section === 'all') {
+        assignmentCards.forEach(card => card.classList.remove('hidden'));
+        if (noPendingMessage) noPendingMessage.classList.add('hidden');
+      } else if (section === 'assignment-section') {
+        assignmentCards.forEach(card => card.classList.toggle('hidden', card.dataset.pending !== 'true'));
+        if (noPendingMessage) noPendingMessage.classList.toggle('hidden', [...assignmentCards].some(card => card.dataset.pending === 'true'));
+      }
       mainMenu.classList.remove('hidden');
       menuButton.focus();
     };
@@ -452,9 +485,15 @@
 
         const grid = document.getElementById('assignment-grid');
         grid.innerHTML = '';
-        let done = 0, total = 0;
-        (data.assignments || []).forEach((a, i) => {
+        let done = 0, total = 0, pending = 0;
+        const assignments = data.assignments || [];
+        const pendingStatuses = new Set(['missing', 'ไม่ส่ง', 'ยังไม่ส่ง', 'ยังไม่ได้ส่ง']);
+        assignments.forEach((a, i) => {
           total++;
+          const normalizedStatus = String(a.status || '').trim().toLowerCase();
+          const normalizedStatusText = String(a.statusText || '').trim().toLowerCase();
+          const isPending = pendingStatuses.has(normalizedStatus) || pendingStatuses.has(normalizedStatusText) || ['missing', 'ไม่ส่ง', 'ยังไม่ส่ง', 'ยังไม่ได้ส่ง'].some(label => normalizedStatus.includes(label) || normalizedStatusText.includes(label));
+          if (isPending) pending++;
           const status = a.status || '';
           let bgColor = 'bg-red-100';
           let borderColor = 'border-red-500';
@@ -500,6 +539,8 @@
             card.style.backgroundColor = statusBackgroundColor;
             card.style.color = statusTextColor;
           }
+          card.dataset.pending = String(isPending);
+          if (!isPending) card.classList.add('hidden');
           card.style.animationDelay = `${i * 0.05}s`;
           card.style.opacity = '0';
           card.innerHTML = `
@@ -508,6 +549,37 @@
           `;
           grid.appendChild(card);
         });
+        const pendingMessage = document.createElement('p');
+        pendingMessage.id = 'no-pending-message';
+        pendingMessage.className = 'col-span-full text-center text-gray-500 py-6';
+        pendingMessage.textContent = 'ไม่มีงานที่ค้างส่ง';
+        pendingMessage.classList.toggle('hidden', pending > 0);
+        grid.appendChild(pendingMessage);
+
+        // Show only unsubmitted assignments in the announcement-style popup.
+        pendingWorkList.innerHTML = '';
+        if (pending > 0) {
+          const pendingItems = assignments.filter((a) => {
+            const status = String(a.status || '').trim().toLowerCase();
+            const statusText = String(a.statusText || '').trim().toLowerCase();
+            return pendingStatuses.has(status) || pendingStatuses.has(statusText) || ['missing', 'ไม่ส่ง', 'ยังไม่ส่ง', 'ยังไม่ได้ส่ง'].some(label => status.includes(label) || statusText.includes(label));
+          });
+          pendingItems.forEach((assignment) => {
+            const item = document.createElement('div');
+            item.className = 'rounded-xl border-l-4 border-red-500 bg-red-50 px-4 py-3 text-sm text-gray-800';
+            item.textContent = assignment.name || 'งานที่ยังไม่ส่ง';
+            pendingWorkList.appendChild(item);
+          });
+        } else {
+          const emptyMessage = document.createElement('p');
+          emptyMessage.className = 'py-4 text-center text-gray-500';
+          emptyMessage.textContent = 'ไม่มีงานที่ค้างส่ง';
+          pendingWorkList.appendChild(emptyMessage);
+        }
+        if (pending > 0) {
+          pendingWorkModal.classList.remove('hidden');
+          document.getElementById('pending-work-close').focus();
+        }
 
         // Show assignment section if there are assignments
         const assignmentSection = document.getElementById('assignment-section');
@@ -595,6 +667,7 @@
 
         document.getElementById('results').classList.remove('hidden');
         resultMenuItems.classList.remove('hidden');
+        showResultSection('summary-section');
       } catch (err) {
         document.getElementById('loading').classList.add('hidden');
         document.getElementById('error-state').classList.remove('hidden');
