@@ -29,6 +29,13 @@
     #main-menu .menu-active-group.menu-active { background: #7c3aed !important; color: #ffffff !important; }
     #main-menu .menu-active-group .menu-active { background: #7c3aed !important; color: #ffffff !important; }
     .stats-grid { position: relative; min-height: 78px; width: 100%; padding: 8px; box-sizing: border-box; border-radius: 12px; background: #fff; touch-action: pan-y; user-select: none; cursor: grab; }.stats-grid.is-dragging { cursor: grabbing; }.stats-slide { display: none; grid-template-columns: minmax(0, 1fr); gap: 6px; width: 100%; }.stats-slide.is-active { display: grid; animation: fadeIn 0.35s ease-out; }.stats-card { width: 100%; min-width: 0; padding: 10px 6px; border-radius: 9px; overflow: hidden; text-align: center; background: #fff !important; border: 1px solid #edf0f4; box-shadow: 0 2px 8px rgba(0,0,0,.04); }.stats-slide:nth-child(1) .stats-card { background-color: #eefaf3 !important; background-image: none !important; border-color: #cfeeda; border-top: 3px solid #35a66f !important; }.stats-slide:nth-child(2) .stats-card { background-color: #eff8ff !important; background-image: none !important; border-color: #cfe8f7; border-top: 3px solid #4f8fd9 !important; }.stats-slide:nth-child(3) .stats-card { background-color: #f5f0ff !important; background-image: none !important; border-color: #e2d5fa; border-top: 3px solid #8b5cf6 !important; }.stats-slide:nth-child(4) .stats-card { background-color: #fff1f2 !important; background-image: none !important; border-color: #fecdd3; border-top: 3px solid #e25567 !important; }.views-card { border-top-color: #35a66f !important; }.submitted-card { border-top-color: #8b5cf6 !important; }.missing-card { border-top-color: #e25567 !important; }.stats-icon { font-size: 18px; margin-bottom: 5px; }.stats-number { font-size: clamp(20px, 4vw, 26px); font-weight: 700; line-height: 1.1; margin-bottom: 3px; color: #263445; }.stats-label { font-size: 10px; color: #748091; font-weight: 400; }.stats-dots { display: flex; justify-content: center; gap: 5px; margin-top: 12px; margin-bottom: 20px; }.stats-dot { width: 6px; height: 6px; border: 0; padding: 0; border-radius: 50%; background: #ddd6fe; cursor: pointer; transition: background .25s ease, transform .25s ease, box-shadow .25s ease; }.stats-dot.is-active { background: #6d28d9; transform: scale(1.25); box-shadow: 0 0 0 2px rgba(109,40,217,.14); }.stats-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 9px; font-size: 10px; color: #8993a1; }.stats-footer button { border: none; background: #edf3fc; color: #3973c6; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 10px; }.stats-footer button:hover { background: #dce9fa; }
+    #assignment-grid { align-items: stretch; }
+    #assignment-grid > [data-pending] { position: relative; border-left-width: 5px; min-height: 84px; display: flex; flex-direction: column; justify-content: center; }
+    #assignment-grid > [data-pending] .assignment-status-bar { display: block; margin-top: 7px; padding: 4px 8px; border-radius: 999px; font-size: 11px; line-height: 1.35; font-weight: 600; background: rgba(255,255,255,.65); }
+    #assignment-grid > [data-pending] .assignment-pending-label { display: block; margin-top: 4px; color: #b42318; font-size: 11px; font-weight: 600; }
+    #pending-count { margin: -8px 0 2px; color: #b42318; font-size: 12px; font-weight: 600; text-align: center; }
+    #pending-work-modal > div { max-width: 365px; border-radius: 16px; }
+    #pending-work-list > div { border-left-width: 4px; border-radius: 11px; background: #fff1f2; }
     .subject-room-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }.subject-group-title { grid-column: 1 / -1; margin: 4px 2px 0; font-size: 12px; font-weight: 600; color: #59677a; }.room-stat-card { min-width: 0; padding: 10px; border-radius: 9px; background: #fff; border: 1px solid #edf0f4; box-shadow: 0 2px 8px rgba(0,0,0,.04); }.room-stat-title { font-size: 12px; font-weight: 600; color: #263445; margin-bottom: 6px; }.room-stat-values { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; color: #748091; }.room-stat-values strong { display: block; font-size: 16px; line-height: 1.1; }.room-stat-total strong { color: #3973c6; }.room-stat-submitted strong { color: #31845a; }.room-stat-missing strong { color: #c27a20; }.stats-loading { opacity: .65; pointer-events: none; } @media (max-width: 600px) { .website-stats { padding: 8px; } .stats-grid { gap: 5px; } .stats-card { padding: 9px 5px; } .stats-footer { flex-wrap: wrap; } .subject-room-stats { grid-template-columns: 1fr; } }
   </style>
   <script src="https://cdn.tailwindcss.com/3.4.17" type="text/javascript"></script>
@@ -132,6 +139,7 @@
     <div id="assignment-section" class="hidden">
      <h2 class="text-base font-semibold text-gray-800 mb-4 flex items-center gap-2"><i data-lucide="check-circle-2" style="width:20px;height:20px;color:#7c3aed;"></i>ส่งงาน</h2>
      <div id="assignment-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6"></div>
+     <p id="pending-count" class="hidden" aria-live="polite"></p>
     </div>
     <!-- Summary Card -->
     <div id="summary-section" class="hidden">
@@ -293,6 +301,8 @@
     const closePendingWorkModal = () => {
       pendingWorkModal.classList.add('hidden');
       document.getElementById('pending-work-close').blur();
+      // Only after closing the notice do students return to the summary with the menu visible.
+      showResultSection('summary-section');
     };
     document.getElementById('pending-work-close').addEventListener('click', closePendingWorkModal);
     pendingWorkModal.addEventListener('click', (event) => {
@@ -545,10 +555,14 @@
           card.style.opacity = '0';
           card.innerHTML = `
             <p class="font-medium text-gray-800 text-sm"${status === 'no_permission' ? ` style="color:${statusTextColor}"` : ''}>${a.name}</p>
-            <p class="text-xs mt-1 ${textColor} font-semibold"${status === 'no_permission' ? ` style="color:${statusTextColor}"` : ''}>${statusText}${scoreText ? ` <span class="${scoreColor}">${scoreText}</span>` : ''}</p>
+            <span class="assignment-status-bar ${textColor}"${status === 'no_permission' ? ` style="color:${statusTextColor};background:rgba(255,255,255,.2)"` : ''}>${statusText}${scoreText ? ` <span class="${scoreColor}">${scoreText}</span>` : ''}</span>
+            ${isPending ? '<span class="assignment-pending-label">ค้าง</span>' : ''}
           `;
           grid.appendChild(card);
         });
+        const pendingCount = document.getElementById('pending-count');
+        pendingCount.textContent = `ค้าง ${pending} งาน`;
+        pendingCount.classList.remove('hidden');
         const pendingMessage = document.createElement('p');
         pendingMessage.id = 'no-pending-message';
         pendingMessage.className = 'col-span-full text-center text-gray-500 py-6';
@@ -577,6 +591,9 @@
           pendingWorkList.appendChild(emptyMessage);
         }
         if (pending > 0) {
+          // The notice must take focus alone; keep the menu hidden until it is closed.
+          mainMenu.classList.add('hidden');
+          setActiveMenu(null);
           pendingWorkModal.classList.remove('hidden');
           document.getElementById('pending-work-close').focus();
         }
