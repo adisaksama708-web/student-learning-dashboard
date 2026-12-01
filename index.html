@@ -1,454 +1,280 @@
 
-<script>
-/* =====================================================
-   ตั้งค่า Google Apps Script
-===================================================== */
-
-// นำ URL Web App ของ Google Apps Script มาใส่ตรงนี้
-const API_URL = "https://script.google.com/macros/s/AKfycbxq9SqfvsixFM403-dxUxnxzHQbOVIUFfxPuR5eHlAxXVxeRNhsJ74lObaPtkr4kHMf/exec";
-
-
-/* =====================================================
-   ฟังก์ชันพื้นฐาน
-===================================================== */
-
-const $ = (id) => document.getElementById(id);
-
-function setText(id, value) {
-  const el = $(id);
-  if (el) el.textContent = value ?? "-";
-}
-
-function setHTML(id, html) {
-  const el = $(id);
-  if (el) el.innerHTML = html;
-}
-
-function showMessage(message, type = "info") {
-  const el = $("message") || $("statusMessage");
-  if (!el) {
-    alert(message);
-    return;
-  }
-
-  el.textContent = message;
-  el.className = "message " + type;
-  el.style.display = "block";
-}
-
-function hideMessage() {
-  const el = $("message") || $("statusMessage");
-  if (el) el.style.display = "none";
-}
-
-function escapeHTML(value) {
-  return String(value ?? "").replace(/[&<>"']/g, char => ({
-    "&": "&amp;",
-    "<": "&lt;",
-    ">": "&gt;",
-    '"': "&quot;",
-    "'": "&#039;"
-  })[char]);
-}
-
-
-/* =====================================================
-   ตรวจสอบ URL
-===================================================== */
-
-function checkApiUrl() {
-  if (
-    !API_URL ||
-    API_URL.includes("ใส่_URL") ||
-    !API_URL.startsWith("https://script.google.com/")
-  ) {
-    showMessage("กรุณาตั้งค่า URL ของ Google Apps Script ก่อนใช้งาน", "error");
-    return false;
-  }
-
-  return true;
-}
-
-
-/* =====================================================
-   เรียกข้อมูลนักเรียน
-   ส่ง subject, room และ studentId
-===================================================== */
-
-async function getStudentData(subject, room, studentId) {
-  const params = new URLSearchParams({
-    subject: subject,
-    room: room,
-    studentId: studentId
-  });
-
-  const url = API_URL + "?" + params.toString();
-
-  const response = await fetch(url, {
-    method: "GET",
-    redirect: "follow"
-  });
-
-  if (!response.ok) {
-    throw new Error("ไม่สามารถเชื่อมต่อกับเซิร์ฟเวอร์ได้");
-  }
-
-  return await response.json();
-}
-
-
-/* =====================================================
-   เรียกข้อมูลสถิติด้วย JSONP
-   เพราะ doGet รองรับ callback สำหรับ action=stats
-===================================================== */
-
-function getStats() {
-  return new Promise((resolve, reject) => {
-    const callbackName =
-      "statsCallback_" + Date.now() + "_" +
-      Math.floor(Math.random() * 10000);
-
-    const script = document.createElement("script");
-
-    const timeout = setTimeout(() => {
-      cleanup();
-      reject(new Error("หมดเวลารอข้อมูลสถิติ"));
-    }, 15000);
-
-    function cleanup() {
-      clearTimeout(timeout);
-      delete window[callbackName];
-      script.remove();
-    }
-
-    window[callbackName] = function(data) {
-      cleanup();
-      resolve(data);
-    };
-
-    script.onerror = function() {
-      cleanup();
-      reject(new Error("ไม่สามารถโหลดข้อมูลสถิติได้"));
-    };
-
-    script.src =
-      API_URL +
-      "?action=stats&callback=" +
-      encodeURIComponent(callbackName);
-
-    document.body.appendChild(script);
-  });
-}
-
-
-/* =====================================================
-   ค้นหาข้อมูลนักเรียน
-===================================================== */
-
-async function searchStudent() {
-  hideMessage();
-
-  const subject = $("subject")?.value?.trim() || "";
-  const room = $("room")?.value?.trim() || "";
-  const studentId = $("studentId")?.value?.trim() || "";
-
-  // ตรวจสอบข้อมูลก่อนส่ง
-  if (!subject) {
-    showMessage("กรุณาเลือกวิชา", "error");
-    return;
-  }
-
-  if (!room) {
-    showMessage("กรุณาเลือกห้องเรียน", "error");
-    return;
-  }
-
-  if (!studentId) {
-    showMessage("กรุณากรอกรหัสนักเรียน", "error");
-    return;
-  }
-
-  if (!checkApiUrl()) return;
-
-  const button = $("searchBtn");
-
-  if (button) {
-    button.disabled = true;
-    button.textContent = "กำลังค้นหา...";
-  }
-
-  try {
-    // ตรวจสอบค่าที่กำลังส่ง
-    console.log("ข้อมูลที่ส่งไปยัง Apps Script:", {
-      subject,
-      room,
-      studentId
-    });
-
-    const data = await getStudentData(
-      subject,
-      room,
-      studentId
-    );
-
-    console.log("ข้อมูลที่ได้รับ:", data);
-
-    if (!data.success) {
-      if (data.error === "MISSING_PARAMETERS") {
-        showMessage("กรุณาระบุห้องเรียนและรหัสนักเรียนให้ครบถ้วน", "error");
-      } else if (data.error === "STUDENT_NOT_FOUND") {
-        showMessage("ไม่พบรหัสนักเรียนในห้องที่เลือก", "error");
-      } else {
-        showMessage(data.message || "ไม่สามารถค้นหาข้อมูลได้", "error");
-      }
-
-      clearStudentDisplay();
-      return;
-    }
-
-    if (!data.found) {
-      showMessage(data.message || "ไม่พบข้อมูลนักเรียน", "error");
-      clearStudentDisplay();
-      return;
-    }
-
-    renderStudent(data);
-    showMessage("ค้นหาข้อมูลสำเร็จ", "success");
-
-  } catch (error) {
-    console.error("Search error:", error);
-
-    showMessage(
-      "เกิดข้อผิดพลาดในการเชื่อมต่อ กรุณาตรวจสอบ URL และการตั้งค่า Web App",
-      "error"
-    );
-
-  } finally {
-    if (button) {
-      button.disabled = false;
-      button.textContent = "ตรวจสอบข้อมูล";
-    }
-  }
-}
-
-
-/* =====================================================
-   แสดงข้อมูลนักเรียน
-===================================================== */
-
-function renderStudent(data) {
-  // ข้อมูลประจำตัว
-  setText("studentName", data.name);
-  setText("studentNickname", data.nickname);
-  setText("studentIdDisplay", data.studentId);
-  setText("studentNumber", data.number);
-  setText("studentRoom", data.room);
-  setText("studentSubject", data.subject);
-
-  // ข้อมูลการส่งงาน
-  setText("submittedCount", data.submitted);
-  setText("totalAssignments", data.totalAssignments);
-  setText("missingCount",
-    Math.max(
-      0,
-      (data.totalAssignments || 0) -
-      (data.submitted || 0) -
-      (data.noPermissionAssignments || 0)
-    )
-  );
-
-  setText("latestUpdate", data.latestWorkUpdate || "ยังไม่มีข้อมูล");
-
-  // ประกาศ
-  setText("announcement", data.announcement || "ไม่มีประกาศ");
-
-  // รายการงานและคะแนน
-  renderAssignments(data.assignments || []);
-  renderScores(data.scores || []);
-
-  // แสดงพื้นที่ผลลัพธ์
-  const result = $("resultSection") || $("result");
-  if (result) result.style.display = "block";
-}
-
-
-/* =====================================================
-   แสดงสถานะการส่งงาน
-===================================================== */
-
-function renderAssignments(assignments) {
-  const container =
-    $("assignmentList") ||
-    $("assignmentsList");
-
-  if (!container) return;
-
-  if (!assignments.length) {
-    container.innerHTML = "<p>ยังไม่มีรายการงาน</p>";
-    return;
-  }
-
-  container.innerHTML = assignments.map(item => {
-    const statusClass = escapeHTML(item.status || "missing");
-    const statusText = escapeHTML(item.statusText || "ยังไม่ส่ง");
-    const name = escapeHTML(item.name || "-");
-
-    return `
-      <div class="assignment-item ${statusClass}">
-        <div class="assignment-name">${name}</div>
-        <div class="assignment-status">${statusText}</div>
+<!DOCTYPE html>
+<html lang="th">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <meta name="theme-color" content="#f5f7fb">
+  <meta name="description" content="ระบบติดตามผลการเรียน วิชาสังคมศึกษาและประวัติศาสตร์">
+  <title>Student Learning Dashboard</title>
+
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Kanit:wght@300;400;500;600;700&family=Prompt:wght@300;400;500;600;700&display=swap" rel="stylesheet">
+
+  <link rel="stylesheet" href="style.css">
+  <script src="script.js" defer></script>
+</head>
+
+<body>
+  <div class="page-wrapper">
+
+    <header class="topbar">
+      <div class="topbar-inner">
+        <div class="brand">
+          <div class="brand-logo">S</div>
+          <div class="brand-text">
+            <h1>ระบบติดตามผลการเรียน</h1>
+            <p>Student Learning Dashboard</p>
+          </div>
+        </div>
+
+        <div class="header-tag">
+          <span class="status-dot"></span>
+          ระบบออนไลน์
+        </div>
       </div>
-    `;
-  }).join("");
-}
+    </header>
 
+    <main class="main-content">
 
-/* =====================================================
-   แสดงคะแนน
-===================================================== */
+      <section class="welcome-section">
+        <div class="welcome-text">
+          <span class="eyebrow">STUDENT PORTAL</span>
+          <h2>ยินดีต้อนรับสู่ระบบติดตามผลการเรียน</h2>
+          <p>ตรวจสอบสถานะการส่งงาน คะแนน และข้อมูลการเรียน ได้สะดวกในที่เดียว</p>
+        </div>
 
-function renderScores(scores) {
-  const container =
-    $("scoreList") ||
-    $("scoresList");
+        <div class="welcome-decoration">
+          <div class="decoration-circle circle-one"></div>
+          <div class="decoration-circle circle-two"></div>
+          <div class="decoration-letter">S</div>
+        </div>
+      </section>
 
-  if (!container) return;
+      <section class="search-card">
+        <div class="section-heading">
+          <div class="heading-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M4 5.5A2.5 2.5 0 0 1 6.5 3h11A2.5 2.5 0 0 1 20 5.5v13a2.5 2.5 0 0 1-2.5 2.5h-11A2.5 2.5 0 0 1 4 18.5v-13Z" stroke="currentColor" stroke-width="1.8"/>
+              <path d="M8 8h8M8 12h8M8 16h5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+            </svg>
+          </div>
+          <div>
+            <h2>ตรวจสอบข้อมูลการเรียน</h2>
+            <p>กรอกข้อมูลเพื่อเข้าสู่ระบบติดตามผลการเรียน</p>
+          </div>
+        </div>
 
-  if (!scores.length) {
-    container.innerHTML = "<p>ยังไม่มีข้อมูลคะแนน</p>";
-    return;
-  }
+        <form id="studentForm" class="search-form">
 
-  container.innerHTML = scores.map(item => `
-    <div class="score-item">
-      <div class="score-name">
-        ${escapeHTML(item.name || "-")}
-      </div>
+          <div class="form-group">
+            <label for="subject">รายวิชา</label>
+            <div class="select-wrap">
+              <select id="subject" name="subject" required>
+                <option value="">เลือกรายวิชา</option>
+                <option value="สังคม">สังคมศึกษา</option>
+                <option value="ประวัติศาสตร์">ประวัติศาสตร์</option>
+              </select>
+              <span class="select-arrow">⌄</span>
+            </div>
+          </div>
 
-      <div class="score-value">
-        ${escapeHTML(item.score ?? "-")}
-      </div>
+          <div class="form-group">
+            <label for="room">ห้องเรียน</label>
+            <div class="select-wrap">
+              <select id="room" name="room" required disabled>
+                <option value="">เลือกห้องเรียน</option>
+              </select>
+              <span class="select-arrow">⌄</span>
+            </div>
+          </div>
 
-      <div class="score-average">
-        ค่าเฉลี่ยห้อง: ${escapeHTML(item.classAverage ?? "-")}
-      </div>
-    </div>
-  `).join("");
-}
+          <div class="form-group">
+            <label for="studentId">รหัสนักเรียน</label>
+            <input
+              type="text"
+              id="studentId"
+              name="studentId"
+              inputmode="numeric"
+              autocomplete="off"
+              placeholder="กรอกรหัสนักเรียน"
+              required
+            >
+          </div>
 
+          <button type="submit" id="searchButton" class="search-button">
+            <span>ตรวจสอบข้อมูล</span>
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M5 12h14M13 6l6 6-6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </button>
 
-/* =====================================================
-   ล้างข้อมูลเดิม
-===================================================== */
+          <div id="message" class="message" role="status" aria-live="polite"></div>
+        </form>
 
-function clearStudentDisplay() {
-  const result = $("resultSection") || $("result");
-  if (result) result.style.display = "none";
+        <div class="privacy-note">
+          <svg viewBox="0 0 24 24" fill="none">
+            <path d="M12 3 5 6v5c0 4.5 3 8.2 7 10 4-1.8 7-5.5 7-10V6l-7-3Z" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/>
+            <path d="m9 12 2 2 4-4" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+          กรุณาตรวจสอบข้อมูลให้ถูกต้องก่อนเข้าสู่ระบบ
+        </div>
+      </section>
 
-  [
-    "studentName",
-    "studentNickname",
-    "studentIdDisplay",
-    "studentNumber",
-    "studentRoom",
-    "studentSubject",
-    "submittedCount",
-    "totalAssignments",
-    "missingCount",
-    "latestUpdate",
-    "announcement"
-  ].forEach(id => setText(id, "-"));
+      <section id="studentSection" class="student-section" hidden>
 
-  setHTML("assignmentList", "");
-  setHTML("assignmentsList", "");
-  setHTML("scoreList", "");
-  setHTML("scoresList", "");
-}
+        <div class="result-heading">
+          <div>
+            <span class="eyebrow">STUDENT INFORMATION</span>
+            <h2>ข้อมูลการเรียนของฉัน</h2>
+            <p>รายละเอียดข้อมูลนักเรียนและผลการเรียน</p>
+          </div>
+          <div class="result-icon">S</div>
+        </div>
 
+        <div class="profile-card">
+          <div class="profile-top">
+            <div class="profile-avatar">S</div>
+            <div class="profile-name">
+              <span class="profile-label">ชื่อ - นามสกุล</span>
+              <h3 id="studentName">-</h3>
+              <span class="student-code">
+                รหัสนักเรียน <strong id="studentCode">-</strong>
+              </span>
+            </div>
+          </div>
 
-/* =====================================================
-   โหลดสถิติภาพรวม
-===================================================== */
+          <div class="profile-details">
+            <div class="detail-item">
+              <span>รายวิชา</span>
+              <strong id="studentSubject">-</strong>
+            </div>
+            <div class="detail-item">
+              <span>ห้องเรียน</span>
+              <strong id="studentRoom">-</strong>
+            </div>
+            <div class="detail-item">
+              <span>เลขที่</span>
+              <strong id="studentNumber">-</strong>
+            </div>
+          </div>
+        </div>
 
-async function loadStats() {
-  if (!checkApiUrl()) return;
+        <div class="section-title">
+          <div>
+            <span class="eyebrow">LEARNING OVERVIEW</span>
+            <h3>ภาพรวมการส่งงาน</h3>
+          </div>
+        </div>
 
-  try {
-    const data = await getStats();
+        <div class="summary-grid">
+          <div class="summary-card summary-orange">
+            <div class="summary-icon">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="m5 12 4 4L19 6" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <span>ส่งงานแล้ว</span>
+            <strong id="submittedCount">0</strong>
+            <small>รายการ</small>
+          </div>
 
-    console.log("ข้อมูลสถิติ:", data);
+          <div class="summary-card summary-blue">
+            <div class="summary-icon">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 7v5l3 2M12 22a10 10 0 1 0 0-20 10 10 0 0 0 0 20Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+              </svg>
+            </div>
+            <span>งานทั้งหมด</span>
+            <strong id="totalAssignments">0</strong>
+            <small>รายการ</small>
+          </div>
 
-    if (!data || data.success === false) {
-      throw new Error(data?.message || "ไม่สามารถอ่านข้อมูลสถิติได้");
-    }
+          <div class="summary-card summary-gray">
+            <div class="summary-icon">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M12 8v4M12 16h.01M10.3 3.9 2.8 17a2 2 0 0 0 1.8 3h14.8a2 2 0 0 0 1.8-3l-7.5-13.1a2 2 0 0 0-3.4 0Z" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <span>ไม่มีสิทธิ์ส่ง</span>
+            <strong id="noPermissionCount">0</strong>
+            <small>รายการ</small>
+          </div>
+        </div>
 
-    renderStats(data);
+        <div class="update-card">
+          <div class="update-icon">
+            <svg viewBox="0 0 24 24" fill="none">
+              <path d="M12 8v4l2.5 1.5M20 12a8 8 0 1 1-2.3-5.6M20 4v5h-5" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </div>
+          <div>
+            <span>การอัปเดตข้อมูลล่าสุด</span>
+            <p id="latestWorkUpdate">ยังไม่มีข้อมูลการอัปเดต</p>
+          </div>
+        </div>
 
-  } catch (error) {
-    console.error("Stats error:", error);
-    showMessage("ไม่สามารถโหลดข้อมูลสถิติได้", "error");
-  }
-}
+        <div class="content-card">
+          <div class="content-card-heading">
+            <div class="small-heading-icon announcement-icon">!</div>
+            <div>
+              <h3>ประกาศจากครู</h3>
+              <p>ข่าวสารและข้อความแจ้งเตือน</p>
+            </div>
+          </div>
+          <div id="announcement" class="announcement-content">ไม่มีประกาศ</div>
+        </div>
 
+        <div class="content-card">
+          <div class="content-card-heading">
+            <div class="small-heading-icon work-icon">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M8 5H6a2 2 0 0 0-2 2v13h16V7a2 2 0 0 0-2-2h-2M9 3h6v4H9V3Z" stroke="currentColor" stroke-width="1.8"/>
+                <path d="M8 12h8M8 16h8" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div>
+              <h3>สถานะการส่งงาน</h3>
+              <p>ตรวจสอบสถานะงานแต่ละรายการ</p>
+            </div>
+          </div>
+          <div class="list-header">
+            <span>รายการงาน</span>
+            <span>สถานะ</span>
+          </div>
+          <div id="assignmentList" class="assignment-list">ยังไม่มีรายการงาน</div>
+        </div>
 
-/* =====================================================
-   แสดงสถิติ
-   ชื่อฟิลด์ต้องตรงกับข้อมูลที่ getViewStats() ส่งกลับ
-===================================================== */
+        <div class="content-card">
+          <div class="content-card-heading">
+            <div class="small-heading-icon score-icon">
+              <svg viewBox="0 0 24 24" fill="none">
+                <path d="M4 19V5M4 19h17M8 15v-3M13 15V8M18 15V4" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>
+              </svg>
+            </div>
+            <div>
+              <h3>ผลคะแนนการเรียน</h3>
+              <p>คะแนนของนักเรียนและค่าเฉลี่ยของห้อง</p>
+            </div>
+          </div>
+          <div class="list-header score-list-header">
+            <span>รายการคะแนน</span>
+            <span>คะแนน</span>
+          </div>
+          <div id="scoreList" class="score-list">ยังไม่มีข้อมูลคะแนน</div>
+        </div>
 
-function renderStats(data) {
-  setText("totalViews", data.totalViews);
-  setText("totalStudents", data.totalStudents);
-  setText("totalSubmitted", data.totalSubmitted);
-  setText("totalMissing", data.totalMissing);
+      </section>
+    </main>
 
-  // สถิติแยกตามวิชา
-  const subjectStats = data.bySubject;
+    <footer class="footer">
+      <div class="footer-logo">S</div>
+      <p>ระบบติดตามผลการเรียน</p>
+      <span>Student Learning Dashboard</span>
+      <small>Learning • Progress • Development</small>
+    </footer>
 
-  if (subjectStats) {
-    setText(
-      "socialViews",
-      subjectStats["สังคม"]?.totalViews ??
-      subjectStats["สังคม"] ??
-      "-"
-    );
-
-    setText(
-      "historyViews",
-      subjectStats["ประวัติศาสตร์"]?.totalViews ??
-      subjectStats["ประวัติศาสตร์"] ??
-      "-"
-    );
-  }
-}
-
-
-/* =====================================================
-   เริ่มต้นการทำงาน
-===================================================== */
-
-document.addEventListener("DOMContentLoaded", function() {
-
-  // ปุ่มค้นหา
-  const searchButton = $("searchBtn");
-
-  if (searchButton) {
-    searchButton.addEventListener("click", searchStudent);
-  }
-
-  // กด Enter เพื่อค้นหา
-  const studentIdInput = $("studentId");
-
-  if (studentIdInput) {
-    studentIdInput.addEventListener("keydown", function(event) {
-      if (event.key === "Enter") {
-        searchStudent();
-      }
-    });
-  }
-
-  // โหลดสถิติเมื่อเปิดเว็บไซต์
-  loadStats();
-
-});
-</script>
+  </div>
+</body>
+</html>
