@@ -3,6 +3,7 @@
    STUDENT LEARNING DASHBOARD
    ระบบตรวจสอบการส่งงาน ภาคเรียนที่ 2
    Google Apps Script + GitHub Pages
+   PERSONAL SCORE POPUP + MISSING WORK POPUP
    ===================================================== */
 
 
@@ -47,7 +48,7 @@ const studentSection = document.getElementById("studentSection");
 
 
 /* =====================================================
-   5. ฟังก์ชันเรียก API ด้วย JSONP
+   5. เรียก API ด้วย JSONP
    ===================================================== */
 
 function callAPI(params = {}) {
@@ -66,7 +67,6 @@ function callAPI(params = {}) {
       Math.floor(Math.random() * 100000);
 
     const script = document.createElement("script");
-
     const query = new URLSearchParams(params);
 
     query.set("callback", callbackName);
@@ -75,22 +75,14 @@ function callAPI(params = {}) {
     let finished = false;
 
     const timeout = setTimeout(function () {
-
       finish();
-
-      reject(
-        new Error("หมดเวลาการเชื่อมต่อ กรุณาลองใหม่อีกครั้ง")
-      );
-
+      reject(new Error("หมดเวลาการเชื่อมต่อ กรุณาลองใหม่อีกครั้ง"));
     }, REQUEST_TIMEOUT);
 
-
     function finish() {
-
       if (finished) return;
 
       finished = true;
-
       clearTimeout(timeout);
 
       delete window[callbackName];
@@ -101,36 +93,23 @@ function callAPI(params = {}) {
       if (script.parentNode) {
         script.parentNode.removeChild(script);
       }
-
     }
 
-
     window[callbackName] = function (data) {
-
       if (finished) return;
 
       finish();
-
       resolve(data);
-
     };
-
 
     script.onerror = function () {
-
       if (finished) return;
 
       finish();
-
-      reject(
-        new Error("ไม่สามารถเชื่อมต่อ Google Apps Script ได้")
-      );
-
+      reject(new Error("ไม่สามารถเชื่อมต่อ Google Apps Script ได้"));
     };
 
-
     script.src = API_URL + "?" + query.toString();
-
     document.body.appendChild(script);
 
   });
@@ -139,7 +118,7 @@ function callAPI(params = {}) {
 
 
 /* =====================================================
-   6. ฟังก์ชันแสดงข้อความ
+   6. แสดงข้อความ
    ===================================================== */
 
 function showMessage(message, type = "") {
@@ -153,7 +132,7 @@ function showMessage(message, type = "") {
 
 
 /* =====================================================
-   7. ฟังก์ชันกำหนดข้อความ
+   7. กำหนดข้อความ
    ===================================================== */
 
 function setText(id, value) {
@@ -171,7 +150,7 @@ function setText(id, value) {
 
 
 /* =====================================================
-   8. ฟังก์ชันแสดงตัวเลขอย่างปลอดภัย
+   8. จัดรูปแบบตัวเลข
    ===================================================== */
 
 function formatNumber(value) {
@@ -247,30 +226,19 @@ if (studentForm) {
     const studentId =
       document.getElementById("studentId")?.value.trim() || "";
 
-
     if (!subject || !room || !studentId) {
-
       showMessage("กรุณากรอกข้อมูลให้ครบถ้วน", "error");
-
       return;
-
     }
-
 
     if (!/^\d+$/.test(studentId)) {
-
       showMessage("กรุณากรอกรหัสนักเรียนเป็นตัวเลข", "error");
-
       return;
-
     }
 
-
     if (searchButton) {
-
       searchButton.disabled = true;
       searchButton.textContent = "กำลังตรวจสอบข้อมูล...";
-
     }
 
     if (studentSection) {
@@ -279,38 +247,27 @@ if (studentForm) {
 
     showMessage("กำลังเชื่อมต่อฐานข้อมูล...", "loading");
 
-
     try {
 
       const data = await callAPI({
-
         subject: subject,
         room: room,
         studentId: studentId
-
       });
 
-
       if (!data || data.success !== true) {
-
         throw new Error(
           data?.message || "ไม่สามารถอ่านข้อมูลจากฐานข้อมูลได้"
         );
-
       }
 
-
       if (!data.found) {
-
         showMessage(
           data.message || "ไม่พบข้อมูลนักเรียนในห้องนี้",
           "error"
         );
-
         return;
-
       }
-
 
       currentStudentData = data;
 
@@ -318,6 +275,8 @@ if (studentForm) {
 
       showMessage("ตรวจสอบข้อมูลเรียบร้อยแล้ว", "success");
 
+      // แสดงป๊อปอัพคะแนนก่อน แล้วจึงแสดงป๊อปอัพงานค้าง
+      showStudentPopups(data);
 
     } catch (error) {
 
@@ -331,10 +290,8 @@ if (studentForm) {
     } finally {
 
       if (searchButton) {
-
         searchButton.disabled = false;
         searchButton.textContent = "ตรวจสอบข้อมูล";
-
       }
 
     }
@@ -354,22 +311,14 @@ function renderStudent(data) {
     studentSection.hidden = false;
   }
 
-
-  // ข้อมูลส่วนตัว
-
   setText("studentName", data.name);
   setText("studentCode", data.studentId);
   setText("studentRoom", data.room);
   setText("studentNumber", data.number);
   setText("studentSubject", data.subject);
 
-
-  // สรุปการส่งงาน
-
   const submitted = Number(data.submitted || 0);
-
   const total = Number(data.totalAssignments || 0);
-
   const noPermission =
     Number(data.noPermissionAssignments || 0);
 
@@ -378,15 +327,10 @@ function renderStudent(data) {
     total - submitted - noPermission
   );
 
-
   setText("submittedCount", formatNumber(submitted));
   setText("totalAssignments", formatNumber(total));
   setText("noPermissionCount", formatNumber(noPermission));
-
   setText("missingCount", formatNumber(missing));
-
-
-  // ประกาศและเวลาอัปเดต
 
   setText(
     "latestWorkUpdate",
@@ -398,17 +342,11 @@ function renderStudent(data) {
     data.announcement || "ไม่มีประกาศ"
   );
 
-
-  // รายการงาน
-
   renderAssignments(
     Array.isArray(data.assignments)
       ? data.assignments
       : []
   );
-
-
-  // คะแนน
 
   renderScores(
     Array.isArray(data.scores)
@@ -416,15 +354,11 @@ function renderStudent(data) {
       : []
   );
 
-
-  // แถบความคืบหน้าการส่งงาน
-
   renderStudentProgress(
     submitted,
     total,
     noPermission
   );
-
 
   studentSection?.scrollIntoView({
     behavior: "smooth",
@@ -435,7 +369,240 @@ function renderStudent(data) {
 
 
 /* =====================================================
-   12. แสดงความคืบหน้าการส่งงาน
+   12. ระบบป๊อปอัพคะแนนและงานค้าง
+   ===================================================== */
+
+// สร้างหน้าต่างป๊อปอัพ
+function createPopupElement() {
+
+  let popup = document.getElementById("studentPopupOverlay");
+
+  if (popup) return popup;
+
+  popup = document.createElement("div");
+
+  popup.id = "studentPopupOverlay";
+
+  popup.innerHTML = `
+    <div class="student-popup-box" role="dialog"
+         aria-modal="true" aria-labelledby="studentPopupTitle">
+
+      <div class="student-popup-heading">
+        <div class="student-popup-icon">!</div>
+        <h2 id="studentPopupTitle"></h2>
+      </div>
+
+      <div id="studentPopupContent"
+           class="student-popup-content"></div>
+
+      <button id="studentPopupConfirm"
+              type="button"
+              class="student-popup-confirm">
+        รับทราบ
+      </button>
+
+    </div>
+  `;
+
+  const style = document.createElement("style");
+
+  style.id = "studentPopupStyles";
+
+  style.textContent = `
+    #studentPopupOverlay {
+      position: fixed;
+      inset: 0;
+      z-index: 99999;
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 20px;
+      background: rgba(15, 23, 42, 0.55);
+      backdrop-filter: blur(4px);
+    }
+
+    #studentPopupOverlay.active {
+      display: flex;
+    }
+
+    .student-popup-box {
+      width: 100%;
+      max-width: 390px;
+      padding: 25px 22px;
+      border-radius: 18px;
+      background: #ffffff;
+      box-shadow: 0 15px 45px rgba(0,0,0,0.2);
+      animation: studentPopupAppear 0.25s ease;
+    }
+
+    .student-popup-heading {
+      display: flex;
+      align-items: center;
+      gap: 12px;
+      margin-bottom: 18px;
+    }
+
+    .student-popup-icon {
+      width: 38px;
+      height: 38px;
+      min-width: 38px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 50%;
+      background: #f0e9ff;
+      color: #7c3aed;
+      font-size: 21px;
+      font-weight: 700;
+    }
+
+    #studentPopupTitle {
+      margin: 0;
+      color: #26334d;
+      font-size: 19px;
+      font-weight: 600;
+      line-height: 1.5;
+    }
+
+    .student-popup-content {
+      color: #475467;
+      font-size: 15px;
+      line-height: 1.8;
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+      margin-bottom: 22px;
+    }
+
+    .student-popup-confirm {
+      width: 100%;
+      padding: 12px;
+      border: 0;
+      border-radius: 10px;
+      background: #7c3aed;
+      color: #ffffff;
+      font-size: 15px;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .student-popup-confirm:hover {
+      opacity: 0.9;
+    }
+
+    @keyframes studentPopupAppear {
+      from {
+        opacity: 0;
+        transform: translateY(12px) scale(0.97);
+      }
+      to {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+      }
+    }
+  `;
+
+  document.head.appendChild(style);
+  document.body.appendChild(popup);
+
+  return popup;
+
+}
+
+
+// แสดงป๊อปอัพทีละรายการ
+function showPopup(title, content, onConfirm) {
+
+  const popup = createPopupElement();
+
+  const titleElement =
+    popup.querySelector("#studentPopupTitle");
+
+  const contentElement =
+    popup.querySelector("#studentPopupContent");
+
+  const confirmButton =
+    popup.querySelector("#studentPopupConfirm");
+
+  titleElement.textContent = title || "ประกาศจากครู";
+  contentElement.textContent = content || "";
+
+  confirmButton.onclick = function () {
+
+    popup.classList.remove("active");
+
+    if (typeof onConfirm === "function") {
+      onConfirm();
+    }
+
+  };
+
+  popup.classList.add("active");
+
+}
+
+
+// จัดลำดับป๊อปอัพ
+function showStudentPopups(data) {
+
+  const popupData = data.popup || data.popupData || {};
+
+  // ตรวจสอบว่ามีข้อความประกาศคะแนนหรือไม่
+  const hasScorePopup =
+    popupData.show === true &&
+    String(popupData.value || "").trim() !== "";
+
+  // ตรวจสอบงานค้าง
+  const assignments = Array.isArray(data.assignments)
+    ? data.assignments
+    : [];
+
+  const missingAssignments = assignments.filter(function(item) {
+    return item.status === "missing" || item.status === "absent";
+  });
+
+  function showMissingPopup() {
+
+    if (missingAssignments.length === 0) return;
+
+    const content = missingAssignments.map(function(item, index) {
+      return (index + 1) + ". " + (item.name || "งาน") +
+        " — " + (item.statusText || "ยังไม่ส่ง");
+    }).join("\n");
+
+    showPopup(
+      "รายการงานที่ยังไม่ส่ง",
+      "พบรายการงานที่ต้องตรวจสอบจำนวน " +
+        missingAssignments.length +
+        " รายการ\n\n" + content,
+      null
+    );
+
+  }
+
+  if (hasScorePopup) {
+
+    // ป๊อปอัพคะแนนแสดงก่อน
+    showPopup(
+      popupData.title || "ประกาศคะแนน",
+      popupData.value,
+      function() {
+        // กดรับทราบแล้วจึงแสดงป๊อปอัพงานค้าง
+        showMissingPopup();
+      }
+    );
+
+  } else {
+
+    // ไม่มีข้อมูลคะแนน ให้แสดงป๊อปอัพงานค้างทันที
+    showMissingPopup();
+
+  }
+
+}
+
+
+/* =====================================================
+   13. แสดงความคืบหน้าการส่งงาน
    ===================================================== */
 
 function renderStudentProgress(submitted, total, noPermission) {
@@ -466,7 +633,7 @@ function renderStudentProgress(submitted, total, noPermission) {
 
 
 /* =====================================================
-   13. แสดงรายการงาน
+   14. แสดงรายการงาน
    ===================================================== */
 
 function renderAssignments(assignments) {
@@ -478,37 +645,23 @@ function renderAssignments(assignments) {
 
   container.innerHTML = "";
 
-
   if (!assignments.length) {
-
     container.textContent = "ยังไม่มีรายการงาน";
-
     return;
-
   }
-
 
   assignments.forEach(function (item) {
 
     const row = document.createElement("div");
-
     row.className = "assignment-item";
 
-
     const name = document.createElement("span");
-
     name.className = "item-name";
     name.textContent = item.name || "-";
 
-
     const status = document.createElement("span");
-
-    status.className =
-      "status " + (item.status || "missing");
-
-    status.textContent =
-      item.statusText || "ยังไม่ส่ง";
-
+    status.className = "status " + (item.status || "missing");
+    status.textContent = item.statusText || "ยังไม่ส่ง";
 
     row.appendChild(name);
     row.appendChild(status);
@@ -521,7 +674,7 @@ function renderAssignments(assignments) {
 
 
 /* =====================================================
-   14. แสดงคะแนนและค่าเฉลี่ยห้อง
+   15. แสดงคะแนนและค่าเฉลี่ยห้อง
    ===================================================== */
 
 function renderScores(scores) {
@@ -533,36 +686,24 @@ function renderScores(scores) {
 
   container.innerHTML = "";
 
-
   if (!scores.length) {
-
     container.textContent = "ยังไม่มีข้อมูลคะแนน";
-
     return;
-
   }
-
 
   scores.forEach(function (item) {
 
     const row = document.createElement("div");
-
     row.className = "score-item";
 
-
     const name = document.createElement("span");
-
     name.className = "item-name";
     name.textContent = item.name || "-";
 
-
     const valueBox = document.createElement("div");
-
     valueBox.className = "score-value";
 
-
     const score = document.createElement("div");
-
     score.className = "student-score";
 
     score.textContent =
@@ -570,9 +711,7 @@ function renderScores(scores) {
         ? "-"
         : item.score;
 
-
     const average = document.createElement("span");
-
     average.className = "score-average";
 
     if (
@@ -580,16 +719,10 @@ function renderScores(scores) {
       item.classAverage !== undefined &&
       item.classAverage !== ""
     ) {
-
-      average.textContent =
-        "เฉลี่ยห้อง " + item.classAverage;
-
+      average.textContent = "เฉลี่ยห้อง " + item.classAverage;
     } else {
-
       average.textContent = "ยังไม่มีค่าเฉลี่ยห้อง";
-
     }
-
 
     valueBox.appendChild(score);
     valueBox.appendChild(average);
@@ -605,7 +738,7 @@ function renderScores(scores) {
 
 
 /* =====================================================
-   15. โหลดสถิติภาพรวมหน้าแรก
+   16. โหลดสถิติภาพรวมหน้าแรก
    ===================================================== */
 
 async function loadDashboardStats() {
@@ -616,29 +749,22 @@ async function loadDashboardStats() {
       action: "stats"
     });
 
-
     if (!data || data.success !== true) {
-
       throw new Error(
         data?.message || "ไม่สามารถโหลดข้อมูลสถิติได้"
       );
-
     }
-
 
     dashboardStats = data;
 
     renderOverviewStats(data);
-
     renderRoomStats(data.bySubject || {});
-
 
     console.log("Dashboard statistics loaded.");
 
   } catch (error) {
 
     console.error("Statistics Error:", error);
-
     showStatsError();
 
   }
@@ -647,58 +773,27 @@ async function loadDashboardStats() {
 
 
 /* =====================================================
-   16. แสดงสถิติภาพรวม 4 รายการ
+   17. แสดงสถิติภาพรวม 4 รายการ
    ===================================================== */
 
 function renderOverviewStats(data) {
 
-  // จำนวนครั้งที่เข้าชมเว็บไซต์
-
-  setText(
-    "totalViewsStat",
-    formatNumber(data.totalViews)
-  );
-
-
-  // จำนวนงานทั้งหมด
-  // ใช้ totalRequired ซึ่งเป็นจำนวนงานที่ต้องส่งรวมทุกคน
+  setText("totalViewsStat", formatNumber(data.totalViews));
 
   setText(
     "totalAssignmentsStat",
-    formatNumber(
-      data.totalRequired ?? data.totalAssignments
-    )
+    formatNumber(data.totalRequired ?? data.totalAssignments)
   );
 
+  setText("totalSubmittedStat", formatNumber(data.totalSubmitted));
+  setText("totalMissingStat", formatNumber(data.totalMissing));
 
-  // จำนวนงานที่ส่งแล้ว
-
-  setText(
-    "totalSubmittedStat",
-    formatNumber(data.totalSubmitted)
-  );
-
-
-  // จำนวนงานที่ยังไม่ส่ง
-
-  setText(
-    "totalMissingStat",
-    formatNumber(data.totalMissing)
-  );
-
-
-  // ข้อมูลเพิ่มเติม ถ้ามี Element รองรับ
-
-  setText(
-    "totalStudentsStat",
-    formatNumber(data.totalStudents)
-  );
+  setText("totalStudentsStat", formatNumber(data.totalStudents));
 
   setText(
     "totalNoPermissionStudentsStat",
     formatNumber(data.totalNoPermissionStudents)
   );
-
 
   setText(
     "overallSubmittedPercent",
@@ -714,15 +809,13 @@ function renderOverviewStats(data) {
 
 
 /* =====================================================
-   17. แสดงสถิติแยกตามห้องเรียน
+   18. แสดงสถิติแยกตามห้องเรียน
    ===================================================== */
 
 function renderRoomStats(bySubject) {
 
   const socialRooms = bySubject["สังคม"] || {};
-
   const historyRooms = bySubject["ประวัติศาสตร์"] || {};
-
 
   renderSubjectRooms(
     "socialRoomStats",
@@ -730,7 +823,6 @@ function renderRoomStats(bySubject) {
     socialRooms,
     ["10", "12"]
   );
-
 
   renderSubjectRooms(
     "historyRoomStats",
@@ -743,7 +835,7 @@ function renderRoomStats(bySubject) {
 
 
 /* =====================================================
-   18. สร้างการ์ดสถิติแต่ละห้อง
+   19. สร้างการ์ดสถิติแต่ละห้อง
    ===================================================== */
 
 function renderSubjectRooms(
@@ -759,70 +851,35 @@ function renderSubjectRooms(
 
   container.innerHTML = "";
 
-
   roomNumbers.forEach(function (roomNumber) {
 
     const data = rooms[roomNumber];
 
     if (!data) return;
 
-
     const card = document.createElement("article");
-
     card.className = "room-stat-card";
 
-
     const heading = document.createElement("div");
-
     heading.className = "room-stat-heading";
 
-
     const title = document.createElement("h3");
-
-    title.textContent =
-      subjectName + " ห้อง " + roomNumber;
-
+    title.textContent = subjectName + " ห้อง " + roomNumber;
 
     const studentCount = document.createElement("span");
-
     studentCount.className = "room-student-count";
-
-    studentCount.textContent =
-      formatNumber(data.uniqueStudents) + " คน";
-
+    studentCount.textContent = formatNumber(data.uniqueStudents) + " คน";
 
     heading.appendChild(title);
     heading.appendChild(studentCount);
 
-
     const metrics = document.createElement("div");
-
     metrics.className = "room-stat-metrics";
 
-
-    addMetric(
-      metrics,
-      "งานทั้งหมด",
-      formatNumber(data.totalAssignments)
-    );
-
-    addMetric(
-      metrics,
-      "งานที่ต้องส่งรวม",
-      formatNumber(data.totalRequired)
-    );
-
-    addMetric(
-      metrics,
-      "ส่งแล้ว",
-      formatNumber(data.totalSubmitted)
-    );
-
-    addMetric(
-      metrics,
-      "ยังไม่ส่ง",
-      formatNumber(data.totalMissing)
-    );
+    addMetric(metrics, "งานทั้งหมด", formatNumber(data.totalAssignments));
+    addMetric(metrics, "งานที่ต้องส่งรวม", formatNumber(data.totalRequired));
+    addMetric(metrics, "ส่งแล้ว", formatNumber(data.totalSubmitted));
+    addMetric(metrics, "ยังไม่ส่ง", formatNumber(data.totalMissing));
 
     addMetric(
       metrics,
@@ -830,46 +887,27 @@ function renderSubjectRooms(
       formatNumber(data.noPermissionStudents) + " คน"
     );
 
-
-    // แถบเปอร์เซ็นต์ส่งงาน
-
     const progressSection = document.createElement("div");
-
     progressSection.className = "room-progress-section";
 
-
     const progressLabels = document.createElement("div");
-
     progressLabels.className = "room-progress-labels";
 
-
     const submittedLabel = document.createElement("span");
-
     submittedLabel.textContent =
-      "ส่งแล้ว " +
-      formatPercent(data.submittedPercent) +
-      "%";
-
+      "ส่งแล้ว " + formatPercent(data.submittedPercent) + "%";
 
     const missingLabel = document.createElement("span");
-
     missingLabel.textContent =
-      "ยังไม่ส่ง " +
-      formatPercent(data.missingPercent) +
-      "%";
-
+      "ยังไม่ส่ง " + formatPercent(data.missingPercent) + "%";
 
     progressLabels.appendChild(submittedLabel);
     progressLabels.appendChild(missingLabel);
 
-
     const progressTrack = document.createElement("div");
-
     progressTrack.className = "room-progress-track";
 
-
     const progressFill = document.createElement("div");
-
     progressFill.className = "room-progress-fill";
 
     const percent = Math.max(
@@ -879,13 +917,10 @@ function renderSubjectRooms(
 
     progressFill.style.width = percent + "%";
 
-
     progressTrack.appendChild(progressFill);
-
 
     progressSection.appendChild(progressLabels);
     progressSection.appendChild(progressTrack);
-
 
     card.appendChild(heading);
     card.appendChild(metrics);
@@ -899,25 +934,19 @@ function renderSubjectRooms(
 
 
 /* =====================================================
-   19. สร้างช่องข้อมูลตัวเลขในการ์ด
+   20. สร้างช่องข้อมูลตัวเลขในการ์ด
    ===================================================== */
 
 function addMetric(container, label, value) {
 
   const item = document.createElement("div");
-
   item.className = "room-stat-metric";
 
-
   const metricValue = document.createElement("strong");
-
   metricValue.textContent = value;
 
-
   const metricLabel = document.createElement("span");
-
   metricLabel.textContent = label;
-
 
   item.appendChild(metricValue);
   item.appendChild(metricLabel);
@@ -928,7 +957,7 @@ function addMetric(container, label, value) {
 
 
 /* =====================================================
-   20. แจ้งเตือนเมื่อโหลดสถิติไม่สำเร็จ
+   21. แจ้งเตือนเมื่อโหลดสถิติไม่สำเร็จ
    ===================================================== */
 
 function showStatsError() {
@@ -953,7 +982,7 @@ function showStatsError() {
 
 
 /* =====================================================
-   21. ปุ่มโหลดสถิติใหม่ (ถ้ามี)
+   22. ปุ่มโหลดสถิติใหม่
    ===================================================== */
 
 const refreshStatsButton =
@@ -975,14 +1004,12 @@ if (refreshStatsButton) {
 
 
 /* =====================================================
-   22. เริ่มต้นระบบ
+   23. เริ่มต้นระบบ
    ===================================================== */
 
 document.addEventListener("DOMContentLoaded", function () {
 
   console.log("Student Learning Dashboard is ready.");
-
-  // โหลดสถิติหน้าแรก
 
   loadDashboardStats();
 
