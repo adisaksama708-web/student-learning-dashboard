@@ -30,7 +30,9 @@
   <main class="relative max-w-2xl mx-auto px-4 py-8">
    <!-- Header -->
    <div class="text-center mb-8 fade-in">
-    <h1 data-template-id="main-title" class="canva-text font-semibold" style="color: rgb(55, 65, 81); font-weight: 600; font-style: normal; font-size: 20px;">ระบบตรวจสอบการส่งงาน
+    <div class="inline-flex items-center justify-center w-16 h-16 rounded-full bg-purple-100 mb-4 overflow-hidden">
+    </div>
+    <h1 data-template-id="main-title" class="canva-text font-semibold" style="color: rgb(55, 65, 81); font-weight: 600; font-style: normal; font-size: 32px;">ระบบตรวจสอบการส่งงาน
 ภาคเรียนที่ 2
 วิชาสังคมศึกษาและประวัติศาสตร์</h1>
     <p data-template-id="subtitle" class="canva-text mt-2" style="color: rgb(100, 116, 139); font-weight: 300; font-style: normal; font-size: 16px;">สำหรับนักเรียนใช้ตรวจสอบสถานะการส่งงานของตนเอง</p>
@@ -39,13 +41,13 @@
    <div data-template-id="search-card" class="canva-card rounded-2xl shadow-md p-6 mb-6" style="background: rgb(255, 255, 255);">
     <form id="search-form" class="space-y-4">
      <div>
-      <label data-template-id="subject-label" class="canva-text block mb-1" for="subject-select" style="color: rgb(124, 58, 237); font-weight: 500; font-style: normal; font-size: 12px;">เลือกวิชา</label> <select id="subject-select" class="w-full border border-purple-200 rounded-lg px-4 py-3 text-[12px] focus:ring-2 focus:ring-purple-400 focus:border-purple-400 outline-none bg-white"> <option value="history" selected="">ประวัติศาสตร์</option> <option value="social">สังคมศึกษา</option> </select>
+      <label data-template-id="subject-label" class="canva-text block text-lg mb-1" for="subject-select" style="color: rgb(124, 58, 237); font-weight: 500; font-style: normal; font-size: 18px;">เลือกวิชา</label> <select id="subject-select" class="w-full border border-purple-200 rounded-lg px-4 py-3 text-lg focus:ring-2 focus:ring-purple-400 focus:border-purple-400 outline-none bg-white"> <option value="history" selected="">ประวัติศาสตร์</option> <option value="social">สังคมศึกษา</option> </select>
      </div>
      <div>
-      <label data-template-id="room-label" class="canva-text block mb-1" for="room-select" style="color: rgb(124, 58, 237); font-weight: 500; font-style: normal; font-size: 12px;">เลือกห้องเรียน</label> <select id="room-select" class="w-full border border-blue-200 rounded-lg px-4 py-3 text-[12px] focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none bg-white"> <option value="6" selected="">ม.2/6</option><option value="7">ม.2/7</option><option value="12">ม.2/12</option> </select>
+      <label data-template-id="room-label" class="canva-text block text-lg mb-1" for="room-select" style="color: rgb(124, 58, 237); font-weight: 500; font-style: normal; font-size: 18px;">เลือกห้องเรียน</label> <select id="room-select" class="w-full border border-blue-200 rounded-lg px-4 py-3 text-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none bg-white"> <option value="6" selected="">ม.2/6</option><option value="7">ม.2/7</option><option value="12">ม.2/12</option> </select>
      </div>
      <div>
-      <label data-template-id="id-label" class="canva-text block mb-1" for="student-id" style="color: rgb(124, 58, 237); font-weight: 500; font-style: normal; font-size: 12px;">รหัสนักเรียน</label> <input id="student-id" type="text" data-template-id="id-input" class="canva-input w-full border border-blue-200 rounded-lg px-4 py-3 focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none" placeholder="กรอกรหัสนักเรียน" style="color: rgb(17, 24, 39); font-weight: 400; font-style: normal; font-size: 12px;">
+      <label data-template-id="id-label" class="canva-text block text-lg mb-1" for="student-id" style="color: rgb(124, 58, 237); font-weight: 500; font-style: normal; font-size: 18px;">รหัสนักเรียน</label> <input id="student-id" type="text" data-template-id="id-input" class="canva-input w-full border border-blue-200 rounded-lg px-4 py-3 text-lg focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none" placeholder="กรอกรหัสนักเรียน" style="color: rgb(17, 24, 39); font-weight: 400; font-style: normal; font-size: 18px;">
      </div>
      <button data-template-id="search-btn" type="submit" class="canva-button w-full py-3 rounded-lg font-medium text-white transition hover:opacity-90" style="background: rgb(124, 58, 237); color: rgb(255, 255, 255); font-weight: 500; font-style: normal; font-size: 16px;">ค้นหา</button>
     </form>
