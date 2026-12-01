@@ -7,30 +7,59 @@
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.263.0/dist/umd/lucide.min.js"></script>
   <style>
     body { font-family: 'Mitr', sans-serif; font-size: 14px; line-height: 1.5; }
+    h1[data-template-id="main-title"] { font-size: clamp(21px, 5.5vw, 25px); line-height: 1.25; }
+    #subtitle { font-size: 14px; }
+    .website-stats .stats-number { font-size: clamp(18px, 4.5vw, 22px); }
+    .website-stats .stats-label, .website-stats .room-stat-values, .website-stats .stats-subtitle { font-size: 11px; }
+    .website-stats .room-stat-title { font-size: 13px; }
     @keyframes fadeIn { from { opacity: 0; transform: translateY(16px); } to { opacity: 1; transform: translateY(0); } }
     .fade-in { animation: fadeIn 0.4s ease-out forwards; }
     .card-hover { transition: transform 0.2s, box-shadow 0.2s; }
     .card-hover:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
     .website-stats { width: 100%; padding: 10px 4px; box-sizing: border-box; font-family: 'Mitr', sans-serif; color: #263445; }
-    .stats-header { margin-bottom: 10px; }.stats-title { font-size: 16px; font-weight: 600; margin-bottom: 2px; }.stats-subtitle { font-size: 10px; color: #7b8794; }
-    .stats-grid { position: relative; min-height: 78px; width: 100%; touch-action: pan-y; user-select: none; cursor: grab; }.stats-grid.is-dragging { cursor: grabbing; }.stats-slide { display: none; grid-template-columns: minmax(0, 1fr); gap: 6px; width: 100%; }.stats-slide.is-active { display: grid; animation: fadeIn 0.35s ease-out; }.stats-card { width: 100%; min-width: 0; padding: 10px 6px; border-radius: 9px; text-align: center; background: #fff; border: 1px solid #edf0f4; box-shadow: 0 2px 8px rgba(0,0,0,.04); }.views-card { border-top: 3px solid #5289d9; }.submitted-card { border-top: 3px solid #59aa7b; }.missing-card { border-top: 3px solid #e9a34b; }.stats-icon { font-size: 18px; margin-bottom: 5px; }.stats-number { font-size: clamp(20px, 4vw, 26px); font-weight: 700; line-height: 1.1; margin-bottom: 3px; color: #263445; }.stats-label { font-size: 10px; color: #748091; font-weight: 400; }.stats-dots { display: flex; justify-content: center; gap: 5px; margin-top: 7px; }.stats-dot { width: 6px; height: 6px; border: 0; padding: 0; border-radius: 50%; background: #cbd5e1; cursor: pointer; }.stats-dot.is-active { background: #3973c6; transform: scale(1.25); }.stats-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 9px; font-size: 10px; color: #8993a1; }.stats-footer button { border: none; background: #edf3fc; color: #3973c6; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 10px; }.stats-footer button:hover { background: #dce9fa; }
+    .stats-header { margin-bottom: 10px; }.stats-title { font-size: 16px; font-weight: 600; margin-bottom: 2px; }.stats-subtitle { font-size: 10px; color: #7b8794; }.stats-toggle { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 8px; margin: 4px 0; border: 1px solid #dfd1b5; border-radius: 8px; background: rgba(255,251,235,.72); color: #59677a; font: 600 13px 'Mitr', sans-serif; text-align: left; cursor: pointer; transition: background .2s, color .2s; } #stats-title-toggle { border: 0; background: transparent; padding-left: 0; padding-right: 0; cursor: default; } #stats-room-toggle { margin-top: 22px; } #stats-overview .stats-card { border: 0; box-shadow: none; background: transparent; }.stats-toggle:hover, .stats-toggle:focus-visible { background: rgba(255,251,235,.9); color: #6d28d9; outline: 2px solid #a78bfa; outline-offset: 2px; }.stats-more { padding: 3px 7px; border: 1px solid #8b5cf6; border-radius: 5px; color: #6d28d9; font-size: 10px; white-space: nowrap; }.stats-details { scroll-margin-top: 12px; }.stats-options { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }.stats-options button { border: 0; background: transparent; color: #59677a; padding: 3px 4px; cursor: pointer; font: 500 11px 'Mitr', sans-serif; text-decoration: underline; }.stats-options button:hover, .stats-options button:focus-visible { color: #6d28d9; outline: 2px solid #c4b5fd; outline-offset: 2px; }
+    #main-menu [data-template-id], #main-menu [data-section], #main-menu [data-room-filter], #main-menu > button { transition: background .18s ease, color .18s ease; }
+    /* Menu items stay neutral until JavaScript marks exactly one item active. */
+    #main-menu [data-template-id]:not(.menu-active), #main-menu [data-section]:not(.menu-active), #main-menu [data-room-filter]:not(.menu-active), #main-menu > button:not(.menu-active) { background: transparent !important; color: #374151 !important; border-radius: 0.5rem; }
+    #main-menu .menu-active { background: #7c3aed !important; color: #ffffff !important; border-radius: 0.75rem; }
+    #main-menu #stats-all-rooms.menu-active, #main-menu #stats-all-rooms.menu-active:hover, #main-menu #stats-all-rooms.menu-active:focus-visible { background: #7c3aed !important; color: #374151 !important; }
+    #main-menu .menu-active:hover, #main-menu .menu-active:focus-visible { background: #6d28d9 !important; color: #ffffff !important; }
+    #main-menu .menu-active-group { background: transparent !important; color: inherit !important; }
+    #main-menu .menu-active-group.menu-active { background: #7c3aed !important; color: #ffffff !important; }
+    #main-menu .menu-active-group .menu-active { background: #7c3aed !important; color: #ffffff !important; }
+    .stats-grid { position: relative; min-height: 78px; width: 100%; padding: 8px; box-sizing: border-box; border-radius: 12px; background: #fff; touch-action: pan-y; user-select: none; cursor: grab; }.stats-grid.is-dragging { cursor: grabbing; }.stats-slide { display: none; grid-template-columns: minmax(0, 1fr); gap: 6px; width: 100%; }.stats-slide.is-active { display: grid; animation: fadeIn 0.35s ease-out; }.stats-card { width: 100%; min-width: 0; padding: 10px 6px; border-radius: 9px; overflow: hidden; text-align: center; background: #fff !important; border: 1px solid #edf0f4; box-shadow: 0 2px 8px rgba(0,0,0,.04); }.stats-slide:nth-child(1) .stats-card { background-color: #eefaf3 !important; background-image: none !important; border-color: #cfeeda; border-top: 3px solid #35a66f !important; }.stats-slide:nth-child(2) .stats-card { background-color: #eff8ff !important; background-image: none !important; border-color: #cfe8f7; border-top: 3px solid #4f8fd9 !important; }.stats-slide:nth-child(3) .stats-card { background-color: #f5f0ff !important; background-image: none !important; border-color: #e2d5fa; border-top: 3px solid #8b5cf6 !important; }.stats-slide:nth-child(4) .stats-card { background-color: #fff1f2 !important; background-image: none !important; border-color: #fecdd3; border-top: 3px solid #e25567 !important; }.views-card { border-top-color: #35a66f !important; }.submitted-card { border-top-color: #8b5cf6 !important; }.missing-card { border-top-color: #e25567 !important; }.stats-icon { font-size: 18px; margin-bottom: 5px; }.stats-number { font-size: clamp(20px, 4vw, 26px); font-weight: 700; line-height: 1.1; margin-bottom: 3px; color: #263445; }.stats-label { font-size: 10px; color: #748091; font-weight: 400; }.stats-dots { display: flex; justify-content: center; gap: 5px; margin-top: 12px; margin-bottom: 20px; }.stats-dot { width: 6px; height: 6px; border: 0; padding: 0; border-radius: 50%; background: #ddd6fe; cursor: pointer; transition: background .25s ease, transform .25s ease, box-shadow .25s ease; }.stats-dot.is-active { background: #6d28d9; transform: scale(1.25); box-shadow: 0 0 0 2px rgba(109,40,217,.14); }.stats-footer { display: flex; justify-content: space-between; align-items: center; gap: 8px; margin-top: 9px; font-size: 10px; color: #8993a1; }.stats-footer button { border: none; background: #edf3fc; color: #3973c6; padding: 5px 8px; border-radius: 6px; cursor: pointer; font-size: 10px; }.stats-footer button:hover { background: #dce9fa; }
     .subject-room-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }.subject-group-title { grid-column: 1 / -1; margin: 4px 2px 0; font-size: 12px; font-weight: 600; color: #59677a; }.room-stat-card { min-width: 0; padding: 10px; border-radius: 9px; background: #fff; border: 1px solid #edf0f4; box-shadow: 0 2px 8px rgba(0,0,0,.04); }.room-stat-title { font-size: 12px; font-weight: 600; color: #263445; margin-bottom: 6px; }.room-stat-values { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; color: #748091; }.room-stat-values strong { display: block; font-size: 16px; line-height: 1.1; }.room-stat-total strong { color: #3973c6; }.room-stat-submitted strong { color: #31845a; }.room-stat-missing strong { color: #c27a20; }.stats-loading { opacity: .65; pointer-events: none; } @media (max-width: 600px) { .website-stats { padding: 8px; } .stats-grid { gap: 5px; } .stats-card { padding: 9px 5px; } .stats-footer { flex-wrap: wrap; } .subject-room-stats { grid-template-columns: 1fr; } }
   </style>
-  <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js" type="text/javascript"></script>
   <script src="https://cdn.tailwindcss.com/3.4.17" type="text/javascript"></script>
+  <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js" type="text/javascript"></script>
   <script src="/_sdk/e746cd90acb29547.data_sdk.js" type="text/javascript" integrity="sha512-3qg4XrnZ+DHHDqlfl9H5WIpC33Y0S2tniEmR2WjUlfD0LjLsPUhmnfEw6Ya65LbFfP2jz4d/te/E5XB/7dAWew=="></script>
   <script src="/_sdk/22f0b72085544fab.editing_sdk.js" type="text/javascript" integrity="sha512-pUX7cJjiFntyXV3IyztB+4gEAnaxU4qXeY2gClJaIhIeeJOGZHJhYBHWU51NLl0m5GWA4LYHHI8Lm/KUAXRBXQ=="></script>
   <script src="/_sdk/cbc63610615fae2d.resizing_sdk.js" type="text/javascript" integrity="sha512-aESJn8Z1nmJyvFuJ1zqWPO6MbK3I4XJjufjtVfN7WHGZNM6Obv6RhazkVVKDoNn8xk8YGlGPnZX3MQiv4imh9g=="></script>
  </head>
  <body data-template-id="__page-root" class="min-h-screen w-full" style="background: linear-gradient(rgb(220, 213, 255), rgb(251, 246, 255), rgb(255, 254, 231));">
   <div aria-hidden="true" class="pointer-events-none fixed inset-0 flex items-center justify-center overflow-hidden opacity-[0.12]">
-   <img data-template-id="world-map-background" class="canva-image absolute inset-0 w-full h-full object-cover" loading="lazy" src="canva://MAHVX41Tyck/1">
+   <img data-template-id="world-map-background" class="canva-image absolute inset-0 w-full h-full object-cover" loading="lazy" src="canva://MAHVX41Tyck/1" alt="แผนที่โลกไม้สีสันบนพื้นหลังสีขาว">
    <div class="absolute inset-0 bg-white/75"></div>
   </div>
   <main class="relative max-w-2xl mx-auto px-4 py-6">
+   <nav data-template-id="top-navigation" class="canva-menu sticky top-0 z-40 mb-5 flex items-center justify-between gap-2 rounded-2xl bg-white/95 p-2 shadow-md backdrop-blur" aria-label="เมนูหลัก" style="background: rgb(255, 255, 255);">
+    <button data-template-id="back-button" id="back-button" type="button" class="canva-button inline-flex items-center gap-1 rounded-xl px-3 py-2 text-sm font-medium text-purple-700 hover:bg-purple-50 focus:outline-none focus:ring-2 focus:ring-purple-400" aria-label="กลับ" style="color: rgb(124, 58, 237); font-weight: 500; font-size: 14px;"><i data-lucide="arrow-left" style="width:18px;height:18px;"></i><span data-template-id="back-button-label" class="canva-text" style="color: rgb(124, 58, 237); font-weight: 500; font-size: 14px;">กลับ</span></button>
+    <div class="flex items-center gap-2">
+     <button data-template-id="home-button" id="home-button" type="button" class="canva-button rounded-xl px-3 py-2 text-sm font-medium text-purple-700 hover:bg-purple-50 focus:outline-none focus:ring-2 focus:ring-purple-400" aria-label="หน้าหลัก" style="color: rgb(124, 58, 237); font-weight: 500; font-size: 14px;">หน้าหลัก</button> <button data-template-id="menu-button" id="menu-button" type="button" class="canva-button rounded-xl bg-purple-600 px-3 py-2 text-sm font-medium text-white hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-400" aria-label="เปิดเมนู" style="background: rgb(124, 58, 237); color: rgb(255, 255, 255); font-weight: 500; font-size: 14px;">เมนู</button>
+    </div>
+    <div id="main-menu" class="absolute right-2 top-14 hidden w-64 rounded-xl border border-purple-100 bg-white p-2 shadow-xl" role="menu">
+     <button data-template-id="self-check-menu-item" id="self-check-menu-item" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">ตรวจสอบงานตัวเอง</button> <button data-template-id="stats-menu-item" id="stats-menu-item" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">ภาพรวมข้อมูล</button> <button id="stats-all-rooms" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem">สถิติการส่งงานรายห้อง</button>
+     <div id="stats-submenu" class="hidden ml-4 border-l-2 border-purple-100 pl-2" role="group" aria-label="ตัวเลือกสถิติรายห้อง">
+      <button id="stats-social" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem">สังคมศึกษา</button><button id="stats-history" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem">ประวัติศาสตร์</button><button id="stats-all-filter" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem">แสดงทั้งหมด</button>
+     </div>
+     <div id="result-menu-items" class="hidden my-1 border-t border-purple-100 pt-1 ml-4 border-l-2 border-purple-100 pl-2">
+      <button data-template-id="student-info-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="info-card" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">ข้อมูลนักเรียน</button> <button data-template-id="announcement-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="announcements-section" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">ประกาศสำคัญ</button> <button data-template-id="assignment-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="assignment-section" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">ส่งงาน</button> <button data-template-id="summary-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="summary-section" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">สรุปการส่งงาน</button> <button data-template-id="exam-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="exam-section" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">คะแนนสอบ</button> <button data-template-id="grade-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="grade-section" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">เกรดของนักเรียน</button> <button data-template-id="show-all-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="all" role="menuitem" style="color: rgb(55, 65, 81); font-weight: 500; font-size: 14px;">แสดงทั้งหมด</button>
+     </div>
+    </div>
+   </nav>
    <!-- Header -->
    <div class="text-center mb-6 fade-in">
-    <h1 data-template-id="main-title" class="canva-text font-semibold" style="color: rgb(55, 65, 81); font-weight: 600; font-style: normal; font-size: 20px;">ระบบตรวจสอบการส่งงาน
+    <h1 data-template-id="main-title" class="canva-text font-semibold" style="color: rgb(55, 65, 81); font-weight: 600; font-style: normal;">ระบบตรวจสอบการส่งงาน
 ภาคเรียนที่ 2
 วิชาสังคมศึกษาและประวัติศาสตร์</h1>
     <p data-template-id="subtitle" class="canva-text mt-2" style="color: rgb(100, 116, 139); font-weight: 300; font-style: normal; font-size: 14px;">สำหรับนักเรียนใช้ตรวจสอบสถานะการส่งงานของตนเอง</p>
@@ -39,13 +68,13 @@
    <div data-template-id="search-card" class="canva-card rounded-2xl shadow-md p-5 mb-5" style="background: rgb(255, 255, 255);">
     <form id="search-form" class="space-y-3.5">
      <div>
-      <label data-template-id="subject-label" class="canva-text block mb-1" for="subject-select" style="color: rgb(124, 58, 237); font-weight: 500; font-style: normal; font-size: 12px;">เลือกวิชา</label> <select id="subject-select" class="w-full border border-purple-200 rounded-lg px-3.5 py-2.5 text-[15px] focus:ring-2 focus:ring-purple-400 focus:border-purple-400 outline-none bg-white"> <option value="history" selected="">ประวัติศาสตร์</option> <option value="social">สังคมศึกษา</option> </select>
+      <label data-template-id="subject-label" class="canva-text block mb-1" for="subject-select" style="color: rgb(124, 58, 237); font-weight: 500; font-style: normal; font-size: 15px;">เลือกวิชา</label> <select id="subject-select" class="w-full border border-purple-200 rounded-lg px-3.5 py-2.5 text-[15px] focus:ring-2 focus:ring-purple-400 focus:border-purple-400 outline-none bg-white"> <option value="history" selected="">ประวัติศาสตร์</option> <option value="social">สังคมศึกษา</option> </select>
      </div>
      <div>
-      <label data-template-id="room-label" class="canva-text block mb-1" for="room-select" style="color: rgb(124, 58, 237); font-weight: 500; font-style: normal; font-size: 12px;">เลือกห้องเรียน</label> <select id="room-select" class="w-full border border-blue-200 rounded-lg px-3.5 py-2.5 text-[15px] focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none bg-white"> <option value="6" selected="">ม.2/6</option><option value="7">ม.2/7</option><option value="12">ม.2/12</option> </select>
+      <label data-template-id="room-label" class="canva-text block mb-1" for="room-select" style="color: rgb(124, 58, 237); font-weight: 500; font-style: normal; font-size: 15px;">เลือกห้องเรียน</label> <select id="room-select" class="w-full border border-blue-200 rounded-lg px-3.5 py-2.5 text-[15px] focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none bg-white"> <option value="6" selected="">ม.2/6</option><option value="7">ม.2/7</option><option value="12">ม.2/12</option> </select>
      </div>
      <div>
-      <label data-template-id="id-label" class="canva-text block mb-1" for="student-id" style="color: rgb(124, 58, 237); font-weight: 500; font-style: normal; font-size: 12px;">รหัสนักเรียน</label> <input id="student-id" type="text" data-template-id="id-input" class="canva-input w-full border border-blue-200 rounded-lg px-3.5 py-2.5 focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none" placeholder="กรอกรหัสนักเรียน" style="color: rgb(17, 24, 39); font-weight: 400; font-style: normal; font-size: 15px;">
+      <label data-template-id="id-label" class="canva-text block mb-1" for="student-id" style="color: rgb(124, 58, 237); font-weight: 500; font-style: normal; font-size: 15px;">รหัสนักเรียน</label> <input id="student-id" type="text" data-template-id="id-input" class="canva-input w-full border border-blue-200 rounded-lg px-3.5 py-2.5 focus:ring-2 focus:ring-blue-400 focus:border-blue-400 outline-none" placeholder="กรอกรหัสนักเรียน" style="color: rgb(17, 24, 39); font-weight: 400; font-style: normal; font-size: 15px;">
      </div>
      <button data-template-id="search-btn" type="submit" class="canva-button w-full py-3 rounded-lg font-medium text-white transition hover:opacity-90" style="background: rgb(124, 58, 237); color: rgb(255, 255, 255); font-weight: 500; font-style: normal; font-size: 16px;">ค้นหา</button>
     </form>
@@ -80,14 +109,14 @@
     </div>
     <!-- Announcements Section -->
     <div id="announcements-section" class="hidden">
-     <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2"><i data-lucide="bell" style="width:24px;height:24px;color:#7c3aed;"></i>ประกาศสำคัญ</h2>
+     <h2 class="text-base font-semibold text-gray-800 mb-4 flex items-center gap-2"><i data-lucide="bell" style="width:20px;height:20px;color:#7c3aed;"></i>ประกาศสำคัญ</h2>
      <div data-template-id="announcements-card" class="canva-card rounded-2xl shadow-md p-6 fade-in" style="background: rgb(255, 255, 255);">
       <div id="announcements-content"></div>
      </div>
     </div>
     <!-- Assignment Section -->
     <div id="assignment-section" class="hidden">
-     <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2"><i data-lucide="check-circle-2" style="width:24px;height:24px;color:#7c3aed;"></i>ส่งงาน</h2>
+     <h2 class="text-base font-semibold text-gray-800 mb-4 flex items-center gap-2"><i data-lucide="check-circle-2" style="width:20px;height:20px;color:#7c3aed;"></i>ส่งงาน</h2>
      <div id="assignment-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6"></div>
     </div>
     <!-- Summary Card -->
@@ -104,14 +133,14 @@
     </div>
     <!-- Exam Section -->
     <div id="exam-section" class="hidden">
-     <h2 class="text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2"><i data-lucide="clipboard-list" style="width:24px;height:24px;color:#7c3aed;"></i>คะแนนสอบ</h2>
+     <h2 class="text-base font-semibold text-gray-800 mb-4 flex items-center gap-2"><i data-lucide="clipboard-list" style="width:20px;height:20px;color:#7c3aed;"></i>คะแนนสอบ</h2>
      <div data-template-id="exam-card" class="canva-card rounded-2xl shadow-md p-6 fade-in" style="background: rgb(255, 255, 255);">
       <div class="grid grid-cols-1 sm:grid-cols-2 gap-3" id="exam-grid"></div>
      </div>
     </div>
     <!-- Grade Section -->
     <div id="grade-section" class="hidden">
-     <h2 data-template-id="grade-heading" class="canva-text text-lg font-semibold text-gray-800 mb-4 flex items-center gap-2" style="color: rgb(17, 24, 39); font-weight: 600;"><i data-lucide="award" style="width:24px;height:24px;color:#d97706;"></i><span>เกรดของนักเรียน</span></h2>
+     <h2 data-template-id="grade-heading" class="canva-text text-base font-semibold text-gray-800 mb-4 flex items-center gap-2" style="color: rgb(17, 24, 39); font-weight: 600;"><i data-lucide="award" style="width:20px;height:20px;color:#d97706;"></i><span>เกรดของนักเรียน</span></h2>
      <div data-template-id="grade-card" class="canva-card rounded-2xl shadow-md p-6 fade-in border-2 border-amber-400 bg-gradient-to-br from-amber-50 to-yellow-100 text-center" style="background: rgb(255, 251, 235); color: rgb(146, 64, 14);">
       <div id="grade-content" class="flex flex-col items-center justify-center gap-3 text-center"></div>
      </div>
@@ -119,41 +148,48 @@
    </div>
    <!-- Usage Statistics -->
    <section class="website-stats" aria-labelledby="stats-title">
-    <div class="stats-header">
-     <div class="stats-title" id="stats-title">สถิติการเข้าดูเว็บไซต์ และการส่งงาน</div>
+    <div id="stats-title-toggle" class="stats-toggle" role="heading" aria-level="2">
+     <span id="stats-title">ภาพรวมข้อมูล</span>
+    </div>
+    <div id="stats-overview" class="stats-details">
      <div class="stats-subtitle">ภาพรวมข้อมูลการใช้งานเว็บไซต์</div>
+     <div class="stats-grid" aria-label="สไลด์สถิติ" aria-live="polite">
+      <div class="stats-slide is-active">
+       <div class="stats-card views-card">
+        <div class="stats-number" id="totalViews">--</div>
+        <div class="stats-label">สถิติการเข้าดูเว็บไซต์</div>
+       </div>
+      </div>
+      <div class="stats-slide">
+       <div class="stats-card" style="border-top: 3px solid #3973c6;">
+        <div class="stats-number" id="totalAssignments">--</div>
+        <div class="stats-label">งานทั้งหมด</div>
+       </div>
+      </div>
+      <div class="stats-slide">
+       <div class="stats-card submitted-card">
+        <div class="stats-number" id="totalSubmitted">--</div>
+        <div class="stats-label">งานที่ส่ง</div>
+       </div>
+      </div>
+      <div class="stats-slide">
+       <div class="stats-card missing-card">
+        <div class="stats-number" id="totalMissing">--</div>
+        <div class="stats-label">งานที่ยังไม่ส่ง</div>
+       </div>
+      </div>
+     </div>
+     <div class="stats-dots" aria-label="เลือกชุดสถิติ">
+      <button class="stats-dot is-active" type="button" aria-label="ชุดที่ 1" aria-current="true"></button><button class="stats-dot" type="button" aria-label="ชุดที่ 2"></button><button class="stats-dot" type="button" aria-label="ชุดที่ 3"></button><button class="stats-dot" type="button" aria-label="ชุดที่ 4"></button>
+     </div>
     </div>
-    <div class="stats-grid" aria-label="สไลด์สถิติ" aria-live="polite">
-     <div class="stats-slide is-active">
-      <div class="stats-card views-card">
-       <div class="stats-number" id="totalViews">--</div>
-       <div class="stats-label">ครั้งที่เข้าดู</div>
-      </div>
+    <button id="stats-room-toggle" class="stats-toggle" type="button" aria-expanded="false" aria-controls="stats-room-panel"><span>สถิติการส่งงานรายห้อง</span><span class="stats-more">กดดูเพิ่มเติม</span></button>
+    <div id="stats-room-panel" class="hidden stats-details">
+     <div class="stats-options" role="group" aria-label="ตัวเลือกสถิติรายห้อง">
+      <button type="button" data-room-filter="social">สังคมศึกษา</button><button type="button" data-room-filter="history">ประวัติศาสตร์</button><button type="button" data-room-filter="all">แสดงทั้งหมด</button>
      </div>
-     <div class="stats-slide">
-      <div class="stats-card" style="border-top: 3px solid #3973c6;">
-       <div class="stats-number" id="totalAssignments">--</div>
-       <div class="stats-label">งานทั้งหมด</div>
-      </div>
-     </div>
-     <div class="stats-slide">
-      <div class="stats-card submitted-card">
-       <div class="stats-number" id="totalSubmitted">--</div>
-       <div class="stats-label">งานที่ส่ง</div>
-      </div>
-     </div>
-     <div class="stats-slide">
-      <div class="stats-card missing-card">
-       <div class="stats-number" id="totalMissing">--</div>
-       <div class="stats-label">งานที่ยังไม่ส่ง</div>
-      </div>
-     </div>
+     <div id="subject-room-stats" class="subject-room-stats hidden" aria-live="polite"></div>
     </div>
-    <div class="stats-dots" aria-label="เลือกชุดสถิติ">
-     <button class="stats-dot is-active" type="button" aria-label="ชุดที่ 1" aria-current="true"></button> <button class="stats-dot" type="button" aria-label="ชุดที่ 2"></button> <button class="stats-dot" type="button" aria-label="ชุดที่ 3"></button> <button class="stats-dot" type="button" aria-label="ชุดที่ 4"></button>
-    </div>
-    <div class="stats-subtitle" style="font-size:13px;font-weight:600;color:#59677a;margin-top:14px;margin-bottom:4px;">สถิติการส่งงานรายห้อง</div>
-    <div id="subject-room-stats" class="subject-room-stats" aria-live="polite"></div>
     <div class="stats-footer">
      <span id="statsStatus">กำลังโหลดข้อมูล...</span><button id="stats-refresh-btn" type="button" onclick="loadWebsiteStats()">รีเฟรชข้อมูล</button>
     </div>
@@ -289,6 +325,68 @@
 
     const subjectSelect = document.getElementById('subject-select');
     const roomSelect = document.getElementById('room-select');
+    const statsRoomPanel = document.getElementById('stats-room-panel');
+    const statsSubmenu = document.getElementById('stats-submenu');
+    const statsOverview = document.getElementById('stats-overview');
+    const statsTitleToggle = document.getElementById('stats-title-toggle');
+    const statsRoomToggle = document.getElementById('stats-room-toggle');
+    const subjectRoomStats = document.getElementById('subject-room-stats');
+    const setActiveMenu = (item, group = null) => {
+      document.querySelectorAll('#main-menu .menu-active, #main-menu .menu-active-group').forEach((el) => el.classList.remove('menu-active', 'menu-active-group'));
+      if (item) item.classList.add('menu-active');
+      if (group) group.classList.add('menu-active-group');
+    };
+    const setStatsExpanded = (toggle, panel, expanded) => {
+      panel.classList.toggle('hidden', !expanded);
+      toggle.setAttribute('aria-expanded', String(expanded));
+      if (expanded) panel.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    statsRoomToggle.addEventListener('click', () => { setActiveMenu(statsRoomToggle); setStatsExpanded(statsRoomToggle, statsRoomPanel, statsRoomPanel.classList.contains('hidden')); });
+    const filterRoomStats = (filter) => {
+      subjectRoomStats.classList.remove('hidden');
+      document.querySelectorAll('#subject-room-stats .subject-group-title, #subject-room-stats .room-stat-card').forEach((el) => {
+        const matches = filter === 'all' || (filter === 'social' && el.textContent.includes('สังคมศึกษา')) || (filter === 'history' && el.textContent.includes('ประวัติศาสตร์'));
+        el.classList.toggle('hidden', !matches);
+      });
+      subjectRoomStats.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    document.querySelectorAll('[data-room-filter]').forEach(button => button.addEventListener('click', () => filterRoomStats(button.dataset.roomFilter)));
+
+    const formCard = document.querySelector('[data-template-id="search-card"]');
+    const resultSections = ['info-card', 'announcements-section', 'assignment-section', 'summary-section', 'exam-section', 'grade-section'];
+    const resultMenuItems = document.getElementById('result-menu-items');
+    const showHome = () => {
+      document.getElementById('results').classList.add('hidden');
+      document.getElementById('error-state').classList.add('hidden');
+      document.getElementById('loading').classList.add('hidden');
+      resultMenuItems.classList.add('hidden');
+      formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    const showResultSection = (section) => {
+      resultSections.forEach(id => {
+        const element = document.querySelector(`[data-template-id="${id}"]`) || document.getElementById(id);
+        if (element) element.classList.toggle('hidden', section !== 'all' && id !== section);
+      });
+      mainMenu.classList.remove('hidden');
+      menuButton.focus();
+    };
+    document.getElementById('home-button').addEventListener('click', showHome);
+    document.getElementById('back-button').addEventListener('click', () => {
+      if (document.getElementById('results').classList.contains('hidden')) showHome();
+      else { document.getElementById('results').classList.add('hidden'); formCard.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+    });
+    const menuButton = document.getElementById('menu-button');
+    const mainMenu = document.getElementById('main-menu');
+    menuButton.addEventListener('click', (event) => { event.stopPropagation(); mainMenu.classList.toggle('hidden'); });
+    document.addEventListener('click', (event) => { if (!mainMenu.contains(event.target) && event.target !== menuButton) mainMenu.classList.add('hidden'); });
+    document.getElementById('self-check-menu-item').addEventListener('click', () => { setActiveMenu(document.getElementById('self-check-menu-item')); mainMenu.classList.add('hidden'); showHome(); });
+    document.getElementById('stats-menu-item').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-menu-item')); statsSubmenu.classList.remove('hidden'); setStatsExpanded(statsRoomToggle, statsRoomPanel, true); });
+    document.getElementById('stats-all-rooms').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-all-rooms')); statsSubmenu.classList.remove('hidden'); setStatsExpanded(statsRoomToggle, statsRoomPanel, true); });
+    document.getElementById('stats-social').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-social'), document.getElementById('stats-all-rooms')); filterRoomStats('social'); });
+    document.getElementById('stats-history').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-history'), document.getElementById('stats-all-rooms')); filterRoomStats('history'); });
+    document.getElementById('stats-all-filter').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-all-filter'), document.getElementById('stats-all-rooms')); filterRoomStats('all'); });
+    document.querySelectorAll('[data-section]').forEach(button => button.addEventListener('click', () => { setActiveMenu(button); statsRoomPanel.classList.add('hidden'); statsSubmenu.classList.add('hidden'); showResultSection(button.dataset.section); }));
+    window.addEventListener('popstate', showHome);
     subjectSelect.addEventListener('change', () => {
       if (subjectSelect.value === 'history') {
         roomSelect.innerHTML = '<option value="6">ม.2/6</option><option value="7">ม.2/7</option><option value="12">ม.2/12</option>';
@@ -488,6 +586,7 @@
         }
 
         document.getElementById('results').classList.remove('hidden');
+        resultMenuItems.classList.remove('hidden');
       } catch (err) {
         document.getElementById('loading').classList.add('hidden');
         document.getElementById('error-state').classList.remove('hidden');
