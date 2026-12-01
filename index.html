@@ -1,167 +1,1393 @@
 
-<!DOCTYPE html>
-<html lang="th">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0">
-  <meta name="theme-color" content="#f5f7fb">
+// =====================================================
+// ระบบตรวจสอบการส่งงานและคะแนนนักเรียน
+// เพิ่มสถานะไม่มีสิทธิ์ส่ง + อ่านคะแนนเฉลี่ยจาก Google Sheets
+// Canva ทำหน้าที่แสดงผลเท่านั้น
+// =====================================================
 
-  <title>ระบบติดตามผลการเรียน</title>
 
-  <meta name="description" content="ระบบติดตามผลการเรียนและตรวจสอบการส่งงานของนักเรียน">
+// =====================================================
+// ตั้งค่าห้องเรียนและชื่อชีต
+// =====================================================
 
-  <link rel="stylesheet" href="style.css">
-</head>
+var ROOM_CONFIG = {
+  "สังคม": {
+    "10": {
+      workSheet: "สังคมห้อง 10",
+      scoreSheet: "คะแนนสังคมห้อง 10"
+    },
+    "12": {
+      workSheet: "สังคมห้อง 12",
+      scoreSheet: "คะแนนสังคมห้อง 12"
+    }
+  },
 
-<body>
+  "ประวัติศาสตร์": {
+    "6": {
+      workSheet: "ประวัติศาสตร์ห้อง 6",
+      scoreSheet: "คะแนนประวัติศาสตร์ห้อง 6"
+    },
+    "7": {
+      workSheet: "ประวัติศาสตร์ห้อง 7",
+      scoreSheet: "คะแนนประวัติศาสตร์ห้อง 7"
+    },
+    "12": {
+      workSheet: "ประวัติศาสตร์ห้อง 12",
+      scoreSheet: "คะแนนประวัติศาสตร์ห้อง 12"
+    }
+  }
+};
 
-  <div class="app-container">
 
-    <!-- HEADER -->
-    <header class="header">
-      <div class="header-content">
-        <div class="brand">
-          <div class="brand-logo">S</div>
-          <div>
-            <h1>ระบบติดตามผลการเรียน</h1>
-            <p>Student Learning Dashboard</p>
-          </div>
-        </div>
-      </div>
-    </header>
+// =====================================================
+// กำหนดช่องบันทึกเวลาอัปเดตของแต่ละห้อง
+// =====================================================
 
-    <!-- MAIN -->
-    <main class="main-content">
+var ROOM_TIME_MAP = {
+  "สังคมห้อง 10": "P2",
+  "สังคมห้อง 12": "Q2",
+  "ประวัติศาสตร์ห้อง 6": "R2",
+  "ประวัติศาสตร์ห้อง 7": "S2",
+  "ประวัติศาสตร์ห้อง 12": "T2"
+};
 
-      <!-- SEARCH SECTION -->
-      <section class="search-section">
 
-        <div class="section-heading">
-          <h2>ตรวจสอบข้อมูลการเรียน</h2>
-          <p>กรอกข้อมูลเพื่อเข้าสู่ระบบติดตามผลการเรียน</p>
-        </div>
+// =====================================================
+// ตั้งค่าตำแหน่งแถวค่าเฉลี่ยในชีตคะแนน
+// =====================================================
 
-        <form id="studentForm">
+var SCORE_AVERAGE_ROW = 45;
 
-          <div class="form-group">
-            <label for="subject">รายวิชา</label>
-            <select id="subject" name="subject" required>
-              <option value="">เลือกรายวิชา</option>
-              <option value="สังคม">สังคมศึกษา</option>
-              <option value="ประวัติศาสตร์">ประวัติศาสตร์</option>
-            </select>
-          </div>
 
-          <div class="form-group">
-            <label for="room">ห้องเรียน</label>
-            <select id="room" name="room" required>
-              <option value="">เลือกห้องเรียน</option>
-            </select>
-          </div>
+// =====================================================
+// ตรวจสอบว่าสีพื้นหลังเป็นสีดำหรือไม่
+// =====================================================
 
-          <div class="form-group">
-            <label for="studentId">รหัสนักเรียน</label>
-            <input
-              type="text"
-              id="studentId"
-              name="studentId"
-              placeholder="กรอกรหัสนักเรียน"
-              required
-              autocomplete="off"
-            >
-          </div>
+function isBlackBackground(color) {
+  var value = String(color || "")
+    .toLowerCase()
+    .trim();
 
-          <button type="submit" id="searchButton">
-            ตรวจสอบข้อมูล
-          </button>
+  return (
+    value === "#000000" ||
+    value === "#000" ||
+    value === "black"
+  );
+}
 
-        </form>
 
-        <div id="message" class="message"></div>
+// =====================================================
+// doGet รับข้อมูลจาก Canva
+// =====================================================
 
-      </section>
+function doGet(e) {
+  try {
 
-      <!-- STUDENT INFORMATION -->
-      <section id="studentSection" hidden>
+    var action = e && e.parameter
+      ? String(e.parameter.action || "").trim().toLowerCase()
+      : "";
 
-        <div class="student-card">
-          <div class="student-heading">
-            <h2>ข้อมูลนักเรียน</h2>
-            <span id="studentSubject"></span>
-          </div>
 
-          <h3 id="studentName">-</h3>
+    // =================================================
+    // เรียกดูสถิติ
+    // =================================================
 
-          <div class="student-details">
-            <p>รหัสนักเรียน: <strong id="studentCode">-</strong></p>
-            <p>ชั้นเรียน: <strong id="studentRoom">-</strong></p>
-            <p>เลขที่: <strong id="studentNumber">-</strong></p>
-          </div>
-        </div>
+    if (action === "stats") {
 
-        <!-- SUMMARY -->
-        <div class="summary-grid">
+      var stats = getViewStats();
 
-          <div class="summary-card">
-            <span>ส่งงานแล้ว</span>
-            <strong id="submittedCount">0</strong>
-          </div>
+      var callback = e && e.parameter
+        ? String(e.parameter.callback || "").trim()
+        : "";
 
-          <div class="summary-card">
-            <span>งานทั้งหมด</span>
-            <strong id="totalAssignments">0</strong>
-          </div>
 
-          <div class="summary-card">
-            <span>ไม่มีสิทธิ์ส่ง</span>
-            <strong id="noPermissionCount">0</strong>
-          </div>
+      if (callback !== "") {
 
-        </div>
+        if (!/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(callback)) {
+          return output({
+            success: false,
+            error: "INVALID_CALLBACK",
+            message: "ชื่อ callback ไม่ถูกต้อง"
+          });
+        }
 
-        <!-- LATEST UPDATE -->
-        <div class="update-card">
-          <h3>อัปเดตข้อมูลล่าสุด</h3>
-          <p id="latestWorkUpdate">กำลังตรวจสอบข้อมูล</p>
-        </div>
+        return outputJsonp(stats, callback);
+      }
 
-        <!-- ASSIGNMENTS -->
-        <div class="content-card">
-          <div class="card-heading">
-            <h2>สถานะการส่งงาน</h2>
-          </div>
+      return output(stats);
+    }
 
-          <div id="assignmentList"></div>
-        </div>
 
-        <!-- SCORES -->
-        <div class="content-card">
-          <div class="card-heading">
-            <h2>ผลคะแนนการเรียน</h2>
-          </div>
+    // =================================================
+    // รับข้อมูลจาก Canva
+    // =================================================
 
-          <div id="scoreList"></div>
-        </div>
+    var room = e && e.parameter
+      ? String(e.parameter.room || "").trim()
+      : "";
 
-        <!-- ANNOUNCEMENT -->
-        <div class="announcement-card">
-          <h2>ประกาศจากครู</h2>
-          <p id="announcement">ไม่มีประกาศ</p>
-        </div>
+    var studentId = e && e.parameter
+      ? String(e.parameter.studentId || "").trim()
+      : "";
 
-      </section>
+    var subject = e && e.parameter
+      ? String(e.parameter.subject || "").trim()
+      : "";
 
-    </main>
 
-    <!-- FOOTER -->
-    <footer class="footer">
-      <p>ระบบติดตามผลการเรียน</p>
-      <p>Student Learning Dashboard</p>
-    </footer>
+    if (room === "" || studentId === "") {
+      return output({
+        success: false,
+        found: false,
+        error: "MISSING_PARAMETERS",
+        message: "กรุณาระบุ room และ studentId"
+      });
+    }
 
-  </div>
 
-  <script src="script.js"></script>
+    subject = normalizeSubject(subject);
 
-</body>
-</html>
+
+    if (subject === "") {
+      return output({
+        success: false,
+        found: false,
+        error: "MISSING_SUBJECT",
+        message: "กรุณาระบุ subject เป็น สังคม หรือ ประวัติศาสตร์"
+      });
+    }
+
+
+    // =================================================
+    // ตรวจสอบห้องเรียน
+    // =================================================
+
+    if (!ROOM_CONFIG[subject] || !ROOM_CONFIG[subject][room]) {
+      return output({
+        success: false,
+        found: false,
+        error: "INVALID_ROOM",
+        message: "ไม่พบห้องนี้สำหรับวิชาที่เลือก",
+        subject: subject,
+        room: room,
+        availableRooms: Object.keys(ROOM_CONFIG[subject] || {})
+      });
+    }
+
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    var config = ROOM_CONFIG[subject][room];
+
+    var workSheet = ss.getSheetByName(config.workSheet);
+
+    var scoreSheet = ss.getSheetByName(config.scoreSheet);
+
+
+    if (!workSheet) {
+      return output({
+        success: false,
+        found: false,
+        error: "WORK_SHEET_NOT_FOUND",
+        message: "ไม่พบชีตข้อมูลการส่งงาน",
+        sheetName: config.workSheet
+      });
+    }
+
+
+    if (!scoreSheet) {
+      return output({
+        success: false,
+        found: false,
+        error: "SCORE_SHEET_NOT_FOUND",
+        message: "ไม่พบชีตคะแนน",
+        sheetName: config.scoreSheet
+      });
+    }
+
+
+    // =================================================
+    // อ่านข้อมูลการส่งงาน
+    // =================================================
+
+    var workRange = workSheet.getDataRange();
+
+    var workData = workRange.getValues();
+
+    var workColors = workRange.getBackgrounds();
+
+
+    if (workData.length < 4) {
+      return output({
+        success: false,
+        found: false,
+        error: "NO_WORK_DATA",
+        message: "ชีตห้องนี้ยังไม่มีข้อมูลนักเรียน"
+      });
+    }
+
+
+    var workHeaders = workData[2];
+
+    var studentRow = null;
+
+    var studentRowIndex = -1;
+
+
+    // ค้นหารหัสนักเรียนจากคอลัมน์ B
+    for (var i = 3; i < workData.length; i++) {
+
+      var currentStudentId = String(
+        workData[i][1] || ""
+      ).trim();
+
+      if (currentStudentId === studentId) {
+        studentRow = workData[i];
+        studentRowIndex = i;
+        break;
+      }
+    }
+
+
+    if (!studentRow) {
+      return output({
+        success: true,
+        found: false,
+        error: "STUDENT_NOT_FOUND",
+        message: "ไม่พบรหัสนักเรียนในห้องนี้",
+        subject: subject,
+        room: room,
+        studentId: studentId
+      });
+    }
+
+
+    // =================================================
+    // ตรวจสอบสถานะการส่งงาน
+    // =================================================
+
+    var assignments = [];
+
+    var submitted = 0;
+
+    var noPermissionAssignments = 0;
+
+
+    // ตรวจสอบคอลัมน์ E ถึง V
+    for (var c = 4; c <= 21; c++) {
+
+      if (c >= workHeaders.length) break;
+
+
+      var header = String(
+        workHeaders[c] || ""
+      ).trim();
+
+      if (header === "") continue;
+
+
+      var checked =
+        studentRow[c] === true ||
+        String(studentRow[c]).toUpperCase() === "TRUE";
+
+
+      var color = "";
+
+      if (
+        workColors[studentRowIndex] &&
+        workColors[studentRowIndex][c]
+      ) {
+        color = String(
+          workColors[studentRowIndex][c]
+        ).toLowerCase().trim();
+      }
+
+
+      var status = "missing";
+
+      var statusText = "ยังไม่ส่ง";
+
+      var scoreDelta = 0;
+
+      var statusBackgroundColor = "";
+
+      var statusTextColor = "";
+
+
+      // -----------------------------------------------
+      // ไม่มีสิทธิ์ส่งงาน: ช่องพื้นหลังสีดำ
+      // -----------------------------------------------
+
+      if (isBlackBackground(color)) {
+
+        status = "no_permission";
+
+        statusText = "ไม่มีสิทธิ์ส่ง";
+
+        statusBackgroundColor = "#000000";
+
+        statusTextColor = "#FFFFFF";
+
+        noPermissionAssignments++;
+
+
+      } else if (checked && color === "#c27ba0") {
+
+        status = "done";
+
+        statusText = "ส่งแล้ว -1 คะแนน";
+
+        scoreDelta = -1;
+
+        submitted++;
+
+
+      } else if (checked && color === "#93c47d") {
+
+        status = "done";
+
+        statusText = "ส่งแล้ว +1 คะแนน";
+
+        scoreDelta = 1;
+
+        submitted++;
+
+
+      } else if (
+        checked &&
+        (color === "#ffff00" || color === "#ff0")
+      ) {
+
+        status = "late";
+
+        statusText = "ส่งช้า";
+
+        submitted++;
+
+
+      } else if (checked) {
+
+        status = "done";
+
+        statusText = "ส่งแล้ว";
+
+        submitted++;
+
+
+      } else if (
+        color === "#ff0000" ||
+        color === "#f00"
+      ) {
+
+        status = "absent";
+
+        statusText = "ไม่มาโรงเรียน";
+      }
+
+
+      assignments.push({
+        name: header,
+        status: status,
+        statusText: statusText,
+        scoreDelta: scoreDelta,
+        statusBackgroundColor: statusBackgroundColor,
+        statusTextColor: statusTextColor
+      });
+    }
+
+
+    // =================================================
+    // อ่านคะแนนนักเรียนและคะแนนเฉลี่ยของห้อง
+    // =================================================
+
+    var scoreData = scoreSheet.getDataRange().getValues();
+
+    var scores = [];
+
+    var announcement = "";
+
+    var scoreStudentFound = false;
+
+    var scoreStudentRowNumber = null;
+
+
+    // อ่านหัวตารางคะแนน แถวที่ 3
+    var scoreHeaders = scoreData.length >= 3
+      ? scoreData[2]
+      : [];
+
+
+    // -----------------------------------------------
+    // อ่านค่าเฉลี่ยจากแถว 45 ของคอลัมน์ D-P
+    // ใช้ค่าที่ Google Sheets คำนวณไว้แล้ว
+    // ไม่มีการคำนวณค่าเฉลี่ยใน Apps Script หรือ Canva
+    // -----------------------------------------------
+
+    var averageValues = scoreSheet
+      .getRange(SCORE_AVERAGE_ROW, 4, 1, 13)
+      .getDisplayValues()[0];
+
+
+    // เก็บค่าเฉลี่ยแยกตามคอลัมน์
+    var scoreAverages = {};
+
+
+    for (var a = 3; a <= 15; a++) {
+
+      if (a === 11) continue;
+
+      var averageHeader = String(
+        scoreHeaders[a] || ""
+      ).trim();
+
+      if (averageHeader === "") continue;
+
+
+      var averageValue = averageValues[a - 3];
+
+      scoreAverages[averageHeader] =
+        averageValue === "" ? null : averageValue;
+    }
+
+
+    // -----------------------------------------------
+    // ค้นหาข้อมูลนักเรียนในชีตคะแนน
+    // -----------------------------------------------
+
+    if (scoreData.length >= 4) {
+
+      for (var r = 3; r < scoreData.length; r++) {
+
+        var scoreStudentId = String(
+          scoreData[r][1] || ""
+        ).trim();
+
+
+        if (scoreStudentId === studentId) {
+
+          scoreStudentFound = true;
+
+          scoreStudentRowNumber = r + 1;
+
+
+          // อ่านคะแนน D-P ยกเว้น L
+          for (var sc = 3; sc <= 15; sc++) {
+
+            if (sc === 11 || sc >= scoreHeaders.length) {
+              continue;
+            }
+
+
+            var scoreHeader = String(
+              scoreHeaders[sc] || ""
+            ).trim();
+
+            if (scoreHeader === "") continue;
+
+
+            var value = scoreData[r][sc];
+
+            if (
+              value === "" ||
+              value === null ||
+              value === undefined
+            ) {
+              continue;
+            }
+
+
+            // ค่าเฉลี่ยห้องจากแถว 45 ในคอลัมน์เดียวกัน
+            var classAverage = averageValues[sc - 3];
+
+            if (classAverage === "") {
+              classAverage = null;
+            }
+
+
+            scores.push({
+              name: scoreHeader,
+
+              score: value,
+
+              // ค่าเฉลี่ยของห้อง อ่านจาก Google Sheets
+              classAverage: classAverage,
+
+              // ระบุแถวต้นทางของค่าเฉลี่ย
+              classAverageRow: SCORE_AVERAGE_ROW
+            });
+          }
+
+
+          // ประกาศจากคอลัมน์ L
+          if (scoreData[r].length > 11) {
+            announcement = scoreData[r][11] || "";
+          }
+
+          break;
+        }
+      }
+    }
+
+
+    // =================================================
+    // บันทึกสถิติการเข้าดูเว็บไซต์
+    // =================================================
+
+    logStudentView({
+      subject: subject,
+      room: room,
+      studentId: studentRow[1] || "",
+      name: studentRow[2] || "",
+      totalAssignments: assignments.length,
+      submitted: submitted,
+      noPermission: noPermissionAssignments
+    });
+
+
+    // =================================================
+    // อ่านเวลาอัปเดตล่าสุด
+    // =================================================
+
+    var latestUpdate = getLatestWorkUpdate(
+      config.workSheet,
+      ss
+    );
+
+
+    // =================================================
+    // ส่งข้อมูลกลับ Canva
+    // =================================================
+
+    return output({
+
+      success: true,
+
+      found: true,
+
+      subject: subject,
+
+      room: room,
+
+      number: studentRow[0] || "",
+
+      studentId: studentRow[1] || "",
+
+      name: studentRow[2] || "",
+
+      nickname: studentRow[3] || "",
+
+      submitted: submitted,
+
+      totalAssignments: assignments.length,
+
+      noPermissionAssignments: noPermissionAssignments,
+
+      assignments: assignments,
+
+      // คะแนนรายบุคคล พร้อมค่าเฉลี่ยของห้องในแต่ละรายการ
+      scores: scores,
+
+      // ค่าเฉลี่ยห้องแยกตามชื่อหัวข้อคะแนน
+      scoreAverages: scoreAverages,
+
+      // แถวที่ใช้เก็บค่าเฉลี่ยใน Google Sheets
+      scoreAverageRow: SCORE_AVERAGE_ROW,
+
+      // ตรวจสอบว่าพบข้อมูลคะแนนของนักเรียนหรือไม่
+      scoreStudentFound: scoreStudentFound,
+
+      scoreStudentRowNumber: scoreStudentRowNumber,
+
+      announcement: announcement,
+
+      latestWorkUpdate: latestUpdate.text,
+
+      latestWorkUpdateAt: latestUpdate.timestamp,
+
+      latestWorkUpdateCell: latestUpdate.cell,
+
+      latestWorkUpdateRaw: latestUpdate.raw,
+
+      workSheet: config.workSheet,
+
+      scoreSheet: config.scoreSheet
+
+    });
+
+
+  } catch (error) {
+
+    return output({
+      success: false,
+      found: false,
+      error: "SERVER_ERROR",
+      message: error.message,
+      stack: error.stack
+    });
+  }
+}
+
+
+// =====================================================
+// แปลงชื่อวิชา
+// =====================================================
+
+function normalizeSubject(subject) {
+
+  subject = String(subject || "")
+    .trim()
+    .toLowerCase();
+
+
+  if (
+    subject === "สังคม" ||
+    subject === "สังคมศึกษา" ||
+    subject === "social"
+  ) {
+    return "สังคม";
+  }
+
+
+  if (
+    subject === "ประวัติศาสตร์" ||
+    subject === "history"
+  ) {
+    return "ประวัติศาสตร์";
+  }
+
+
+  return "";
+}
+
+
+// =====================================================
+// บันทึกสถิติการเข้าดูเว็บไซต์
+// =====================================================
+
+function logStudentView(data) {
+
+  try {
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    var sheet = ss.getSheetByName("สถิติการเข้าดู");
+
+
+    if (!sheet) {
+      sheet = ss.insertSheet("สถิติการเข้าดู");
+    }
+
+
+    if (sheet.getLastRow() === 0) {
+
+      sheet.getRange(1, 1, 1, 8).setValues([[
+        "วัน",
+        "เวลา",
+        "วิชา",
+        "ห้อง",
+        "รหัสนักเรียน",
+        "ชื่อ",
+        "จำนวนงานที่ยังส่ง",
+        "จำนวนงานที่ส่ง"
+      ]]);
+    }
+
+
+    var now = new Date();
+
+    var timeZone =
+      ss.getSpreadsheetTimeZone() || "Asia/Bangkok";
+
+
+    var date = Utilities.formatDate(
+      now,
+      timeZone,
+      "dd/MM/yyyy"
+    );
+
+
+    var time = Utilities.formatDate(
+      now,
+      timeZone,
+      "HH:mm:ss"
+    );
+
+
+    var totalAssignments = Number(
+      data.totalAssignments || 0
+    );
+
+
+    var submitted = Number(
+      data.submitted || 0
+    );
+
+
+    var noPermission = Number(
+      data.noPermission || 0
+    );
+
+
+    // ไม่นับงานที่ไม่มีสิทธิ์ส่งเป็นงานค้าง
+    var missing = Math.max(
+      0,
+      totalAssignments - submitted - noPermission
+    );
+
+
+    var lock = LockService.getScriptLock();
+
+    lock.waitLock(10000);
+
+
+    try {
+
+      sheet.appendRow([
+        date,
+        time,
+        data.subject || "",
+        data.room || "",
+        data.studentId || "",
+        data.name || "",
+        missing,
+        submitted
+      ]);
+
+    } finally {
+
+      lock.releaseLock();
+    }
+
+
+  } catch (error) {
+
+    console.log(
+      "ไม่สามารถบันทึกสถิติ: " + error.message
+    );
+  }
+}
+
+
+
+// =====================================================
+// ดึงสถิติรวมและแยกตามวิชา/ห้อง
+// คำนวณจากจำนวนชิ้นงานจริง
+// ไม่นับช่องสีดำ (ไม่มีสิทธิ์ส่ง)
+// ไม่แก้ไขข้อมูลใน Google Sheets
+// =====================================================
+
+function getViewStats() {
+
+  try {
+
+    var ss = SpreadsheetApp.getActiveSpreadsheet();
+
+    var statsByRoom = {
+      "สังคม": {},
+      "ประวัติศาสตร์": {}
+    };
+
+    var totalAssignments = 0;
+    var totalStudents = 0;
+    var totalRequired = 0;
+    var totalSubmitted = 0;
+    var totalMissing = 0;
+    var totalNoPermissionStudents = 0;
+    var totalNoPermissionSlots = 0;
+
+
+    // =================================================
+    // วนตรวจสอบทุกวิชาและทุกห้อง
+    // =================================================
+
+    Object.keys(ROOM_CONFIG).forEach(function(subject) {
+
+      Object.keys(ROOM_CONFIG[subject]).forEach(function(room) {
+
+        var sheetName =
+          ROOM_CONFIG[subject][room].workSheet;
+
+        var roomSheet = ss.getSheetByName(sheetName);
+
+        if (!roomSheet) {
+          throw new Error("ไม่พบชีต: " + sheetName);
+        }
+
+
+        // -----------------------------------------------
+        // อ่านหัวข้องาน E-V แถวที่ 3
+        // -----------------------------------------------
+
+        var headers = roomSheet
+          .getRange(3, 5, 1, 18)
+          .getDisplayValues()[0];
+
+        var taskColumns = [];
+
+        for (var c = 0; c < 18; c++) {
+
+          var header = String(headers[c] || "").trim();
+
+          if (header !== "") {
+            taskColumns.push(c);
+          }
+
+        }
+
+        var roomTotalAssignments = taskColumns.length;
+
+
+        // -----------------------------------------------
+        // อ่านข้อมูลนักเรียนและสถานะงาน
+        // -----------------------------------------------
+
+        var lastRow = roomSheet.getLastRow();
+
+        var roomStudents = 0;
+        var roomRequired = 0;
+        var roomSubmitted = 0;
+        var roomMissing = 0;
+        var roomNoPermissionStudents = 0;
+        var roomNoPermissionSlots = 0;
+
+
+        if (lastRow >= 4) {
+
+          var numberOfRows = lastRow - 3;
+
+          // รหัสนักเรียนคอลัมน์ B
+          var studentIds = roomSheet
+            .getRange(4, 2, numberOfRows, 1)
+            .getDisplayValues();
+
+          // สถานะงานคอลัมน์ E-V
+          var workValues = roomSheet
+            .getRange(4, 5, numberOfRows, 18)
+            .getValues();
+
+          // สีพื้นหลังคอลัมน์ E-V
+          var workBackgrounds = roomSheet
+            .getRange(4, 5, numberOfRows, 18)
+            .getBackgrounds();
+
+
+          // ---------------------------------------------
+          // วนตรวจสอบนักเรียนแต่ละคน
+          // ---------------------------------------------
+
+          for (var i = 0; i < numberOfRows; i++) {
+
+            var studentId = String(
+              studentIds[i][0] || ""
+            ).trim();
+
+            // ไม่นับแถวที่ไม่มีรหัสนักเรียน
+            if (studentId === "") {
+              continue;
+            }
+
+            roomStudents++;
+
+            var hasNoPermission = false;
+
+
+            // -------------------------------------------
+            // วนตรวจสอบงานแต่ละชิ้นของนักเรียน
+            // -------------------------------------------
+
+            for (var j = 0; j < taskColumns.length; j++) {
+
+              var col = taskColumns[j];
+
+              var color = workBackgrounds[i][col];
+
+              var value = workValues[i][col];
+
+
+              // ช่องสีดำ: ไม่มีสิทธิ์ส่ง
+              // ไม่นำมาคำนวณจำนวนงานที่ต้องส่ง
+
+              if (isBlackBackground(color)) {
+
+                roomNoPermissionSlots++;
+
+                hasNoPermission = true;
+
+                continue;
+              }
+
+
+              // ช่องที่ไม่ใช่สีดำ = งานที่ต้องส่ง
+              roomRequired++;
+
+
+              // ตรวจสอบว่ามีการทำเครื่องหมายส่งแล้วหรือไม่
+              var checked =
+                value === true ||
+                String(value).toUpperCase() === "TRUE";
+
+
+              if (checked) {
+
+                roomSubmitted++;
+
+              } else {
+
+                // รวมช่องที่ยังไม่ส่ง
+                // รวมถึงสถานะไม่มาโรงเรียนด้วย
+                roomMissing++;
+
+              }
+
+            }
+
+
+            if (hasNoPermission) {
+              roomNoPermissionStudents++;
+            }
+
+          }
+
+        }
+
+
+        // -----------------------------------------------
+        // คำนวณเปอร์เซ็นต์ของแต่ละห้อง
+        // -----------------------------------------------
+
+        var submittedPercent = roomRequired > 0
+          ? Math.round(
+              (roomSubmitted / roomRequired) * 10000
+            ) / 100
+          : 0;
+
+        var missingPercent = roomRequired > 0
+          ? Math.round(
+              (roomMissing / roomRequired) * 10000
+            ) / 100
+          : 0;
+
+
+        // -----------------------------------------------
+        // บันทึกสถิติรายห้อง
+        // -----------------------------------------------
+
+        statsByRoom[subject][room] = {
+
+          subject: subject,
+
+          room: room,
+
+          // จำนวนนักเรียนในห้อง
+          uniqueStudents: roomStudents,
+
+          // จำนวนหัวข้องาน
+          totalAssignments: roomTotalAssignments,
+
+          // จำนวนชิ้นงานที่ต้องส่งจริง
+          totalRequired: roomRequired,
+
+          // จำนวนชิ้นงานที่ส่งแล้ว
+          totalSubmitted: roomSubmitted,
+
+          // จำนวนชิ้นงานที่ยังไม่ส่ง
+          totalMissing: roomMissing,
+
+          // จำนวนช่องที่ไม่มีสิทธิ์ส่ง
+          totalNoPermission: roomNoPermissionSlots,
+
+          // จำนวนนักเรียนที่มีช่องไม่มีสิทธิ์ส่งอย่างน้อยหนึ่งช่อง
+          noPermissionStudents: roomNoPermissionStudents,
+
+          // เปอร์เซ็นต์การส่ง
+          submittedPercent: submittedPercent,
+
+          // เปอร์เซ็นต์การไม่ส่ง
+          missingPercent: missingPercent
+
+        };
+
+
+        // -----------------------------------------------
+        // รวมสถิติทุกห้อง
+        // -----------------------------------------------
+
+        totalAssignments += roomTotalAssignments;
+
+        totalStudents += roomStudents;
+
+        totalRequired += roomRequired;
+
+        totalSubmitted += roomSubmitted;
+
+        totalMissing += roomMissing;
+
+        totalNoPermissionStudents += roomNoPermissionStudents;
+
+        totalNoPermissionSlots += roomNoPermissionSlots;
+
+      });
+
+    });
+
+
+    // =================================================
+    // คำนวณเปอร์เซ็นต์รวมทุกห้อง
+    // =================================================
+
+    var totalSubmittedPercent = totalRequired > 0
+      ? Math.round(
+          (totalSubmitted / totalRequired) * 10000
+        ) / 100
+      : 0;
+
+    var totalMissingPercent = totalRequired > 0
+      ? Math.round(
+          (totalMissing / totalRequired) * 10000
+        ) / 100
+      : 0;
+
+
+    // =================================================
+    // จำนวนผู้เข้าชมเว็บไซต์
+    // =================================================
+
+    var logSheet = ss.getSheetByName("สถิติการเข้าดู");
+
+    var totalViews = 0;
+
+    if (logSheet && logSheet.getLastRow() >= 2) {
+
+      var logData = logSheet
+        .getRange(2, 1, logSheet.getLastRow() - 1, 8)
+        .getDisplayValues();
+
+      logData.forEach(function(row) {
+
+        if (row.some(function(value) {
+          return String(value).trim() !== "";
+        })) {
+
+          totalViews++;
+
+        }
+
+      });
+
+    }
+
+
+    // =================================================
+    // ส่งข้อมูลกลับ Canva
+    // =================================================
+
+    return {
+
+      success: true,
+
+      totalViews: totalViews,
+
+      // จำนวนหัวข้องานรวมทุกห้อง
+      totalAssignments: totalAssignments,
+
+      // จำนวนนักเรียนรวม
+      totalStudents: totalStudents,
+
+      // จำนวนชิ้นงานที่ต้องส่งจริง
+      totalRequired: totalRequired,
+
+      // จำนวนชิ้นงานที่ส่งแล้ว
+      totalSubmitted: totalSubmitted,
+
+      // จำนวนชิ้นงานที่ยังไม่ส่ง
+      totalMissing: totalMissing,
+
+      // จำนวนช่องไม่มีสิทธิ์ส่ง
+      totalNoPermissionSlots: totalNoPermissionSlots,
+
+      // จำนวนเปอร์เซ็นต์รวม
+      submittedPercent: totalSubmittedPercent,
+
+      missingPercent: totalMissingPercent,
+
+      totalNoPermissionStudents: totalNoPermissionStudents,
+
+      // สถิติแยกตามวิชาและห้อง
+      bySubject: statsByRoom
+
+    };
+
+
+  } catch (error) {
+
+    return {
+
+      success: false,
+
+      error: "STATS_ERROR",
+
+      message: error.message
+
+    };
+
+  }
+
+}
+
+
+
+// =====================================================
+// บันทึกเวลาที่ครูแก้ไขสถานะงาน
+// ทำงานเมื่อแก้ไขคอลัมน์ E-V ตั้งแต่แถว 4
+// =====================================================
+
+function onEdit(e) {
+
+  try {
+
+    if (!e || !e.range) {
+      return;
+    }
+
+
+    var sheet = e.range.getSheet();
+
+    var sheetName = sheet.getName();
+
+
+    if (!ROOM_TIME_MAP[sheetName]) {
+      return;
+    }
+
+
+    var editedRange = e.range;
+
+    var firstRow = editedRange.getRow();
+
+    var lastRow = editedRange.getLastRow();
+
+    var firstColumn = editedRange.getColumn();
+
+    var lastColumn = editedRange.getLastColumn();
+
+
+    if (lastRow < 4) {
+      return;
+    }
+
+
+    var overlapsWorkColumns =
+      firstColumn <= 22 && lastColumn >= 5;
+
+
+    if (!overlapsWorkColumns) {
+      return;
+    }
+
+
+    var ss = e.source;
+
+    var statsSheet = ss.getSheetByName("สถิติการเข้าดู");
+
+
+    if (!statsSheet) {
+      throw new Error("ไม่พบชีตสถิติการเข้าดู");
+    }
+
+
+    var now = new Date();
+
+    var timeZone =
+      ss.getSpreadsheetTimeZone() || "Asia/Bangkok";
+
+
+    var day = Utilities.formatDate(
+      now,
+      timeZone,
+      "dd"
+    );
+
+
+    var month = Utilities.formatDate(
+      now,
+      timeZone,
+      "MM"
+    );
+
+
+    var year = Number(
+      Utilities.formatDate(now, timeZone, "yyyy")
+    ) + 543;
+
+
+    var time = Utilities.formatDate(
+      now,
+      timeZone,
+      "HH:mm:ss"
+    );
+
+
+    var thaiTime =
+      day + "/" +
+      month + "/" +
+      year + " " +
+      time;
+
+
+    var targetCell = statsSheet.getRange(
+      ROOM_TIME_MAP[sheetName]
+    );
+
+
+    targetCell.setNumberFormat("@");
+
+    targetCell.setValue(thaiTime);
+
+
+  } catch (error) {
+
+    console.log(
+      "ไม่สามารถบันทึกเวลาอัปเดตงาน: " + error.message
+    );
+  }
+}
+
+
+// =====================================================
+// อ่านวันและเวลาที่ครูอัปเดตงานล่าสุด
+// =====================================================
+
+function getLatestWorkUpdate(sheetName, ss) {
+
+  try {
+
+    var cellAddress = ROOM_TIME_MAP[
+      String(sheetName || "").trim()
+    ];
+
+
+    if (!cellAddress) {
+
+      return {
+        text: "ยังไม่มีข้อมูลการอัปเดต",
+        timestamp: "",
+        cell: "",
+        raw: ""
+      };
+    }
+
+
+    var statsSheet = ss.getSheetByName("สถิติการเข้าดู");
+
+
+    if (!statsSheet) {
+
+      return {
+        text: "ยังไม่มีข้อมูลการอัปเดต",
+        timestamp: "",
+        cell: cellAddress,
+        raw: ""
+      };
+    }
+
+
+    var savedTime = String(
+      statsSheet.getRange(cellAddress).getDisplayValue() || ""
+    ).trim();
+
+
+    if (savedTime === "") {
+
+      return {
+        text: "ยังไม่มีข้อมูลการอัปเดต",
+        timestamp: "",
+        cell: cellAddress,
+        raw: ""
+      };
+    }
+
+
+    return {
+
+      text: "ครูอัปเดตสถานะงานล่าสุด " + savedTime,
+
+      timestamp: savedTime,
+
+      cell: cellAddress,
+
+      raw: savedTime
+
+    };
+
+
+  } catch (error) {
+
+    console.log(
+      "ไม่สามารถดึงเวลาอัปเดตงาน: " + error.message
+    );
+
+
+    return {
+
+      text: "ไม่สามารถตรวจสอบเวลาอัปเดตได้",
+
+      timestamp: "",
+
+      cell: "",
+
+      raw: ""
+
+    };
+  }
+}
+
+
+// =====================================================
+// ส่งข้อมูล JSON
+// =====================================================
+
+function output(obj) {
+
+  return ContentService
+    .createTextOutput(JSON.stringify(obj))
+    .setMimeType(ContentService.MimeType.JSON);
+
+}
+
+
+// =====================================================
+// ส่งข้อมูล JSONP สำหรับ Canva
+// =====================================================
+
+function outputJsonp(obj, callback) {
+
+  var json = JSON.stringify(obj);
+
+  var result = callback + "(" + json + ");";
+
+
+  return ContentService
+    .createTextOutput(result)
+    .setMimeType(ContentService.MimeType.JAVASCRIPT);
+
+}
+
+function respond(e, obj) {
+  var callback = e && e.parameter
+    ? String(e.parameter.callback || "").trim()
+    : "";
+
+  if (callback) {
+    if (!/^[a-zA-Z_$][a-zA-Z0-9_$]*$/.test(callback)) {
+      return output({
+        success: false,
+        error: "INVALID_CALLBACK",
+        message: "ชื่อ callback ไม่ถูกต้อง"
+      });
+    }
+
+    return outputJsonp(obj, callback);
+  }
+
+  return output(obj);
+}
