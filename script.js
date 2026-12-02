@@ -368,26 +368,27 @@ function renderStudent(data) {
 }
 
 
+
 /* =====================================================
    12. ระบบป๊อปอัปคะแนนและงานค้าง
    ===================================================== */
 
-
 // สร้างหน้าต่างป๊อปอัป
-
 function createPopupElement() {
 
   let popup = document.getElementById("studentPopupOverlay");
 
-  if (popup) return popup;
+  if (!popup) {
+    popup = document.createElement("div");
+    popup.id = "studentPopupOverlay";
+  }
 
-  popup = document.createElement("div");
-
-  popup.id = "studentPopupOverlay";
-
+  // สร้างเนื้อหาภายในหน้าต่าง
   popup.innerHTML = `
-    <div class="student-popup-box" role="dialog"
-         aria-modal="true" aria-labelledby="studentPopupTitle">
+    <div class="student-popup-box"
+         role="dialog"
+         aria-modal="true"
+         aria-labelledby="studentPopupTitle">
 
       <div class="student-popup-heading">
         <div class="student-popup-icon">!</div>
@@ -406,34 +407,40 @@ function createPopupElement() {
     </div>
   `;
 
-  const style = document.createElement("style");
+  // เพิ่ม CSS หากยังไม่มี
+  let style = document.getElementById("studentPopupStyles");
 
-  style.id = "studentPopupStyles";
+  if (!style) {
+    style = document.createElement("style");
+    style.id = "studentPopupStyles";
+    document.head.appendChild(style);
+  }
 
   style.textContent = `
     #studentPopupOverlay {
-      position: fixed;
-      inset: 0;
-      z-index: 99999;
+      position: fixed !important;
+      inset: 0 !important;
+      z-index: 2147483647 !important;
       display: none;
       align-items: center;
       justify-content: center;
       padding: 20px;
-      background: rgba(15, 23, 42, 0.55);
+      background: rgba(15, 23, 42, 0.60);
       backdrop-filter: blur(4px);
-    }
-
-    #studentPopupOverlay.active {
-      display: flex;
+      -webkit-backdrop-filter: blur(4px);
+      box-sizing: border-box;
     }
 
     .student-popup-box {
       width: 100%;
       max-width: 390px;
+      max-height: 85vh;
+      overflow-y: auto;
       padding: 25px 22px;
       border-radius: 18px;
       background: #ffffff;
       box-shadow: 0 15px 45px rgba(0,0,0,0.2);
+      box-sizing: border-box;
       animation: studentPopupAppear 0.25s ease;
     }
 
@@ -487,10 +494,6 @@ function createPopupElement() {
       cursor: pointer;
     }
 
-    .student-popup-confirm:hover {
-      opacity: 0.9;
-    }
-
     @keyframes studentPopupAppear {
       from {
         opacity: 0;
@@ -503,16 +506,16 @@ function createPopupElement() {
     }
   `;
 
-  document.head.appendChild(style);
-  document.body.appendChild(popup);
+  // ย้ายหน้าต่างไปไว้ใน body โดยตรง
+  if (popup.parentElement !== document.body) {
+    document.body.appendChild(popup);
+  }
 
   return popup;
-
 }
 
 
-// แสดงป๊อปอัป
-
+// แสดงหน้าต่างป๊อปอัป
 function showPopup(title, content, onConfirm) {
 
   const popup = createPopupElement();
@@ -526,11 +529,17 @@ function showPopup(title, content, onConfirm) {
   const confirmButton =
     popup.querySelector("#studentPopupConfirm");
 
+  if (!titleElement || !contentElement || !confirmButton) {
+    console.error("Popup elements are missing.");
+    return;
+  }
+
   titleElement.textContent = title || "ประกาศจากครู";
   contentElement.textContent = content ?? "";
 
   confirmButton.onclick = function () {
 
+    popup.style.setProperty("display", "none", "important");
     popup.classList.remove("active");
 
     if (typeof onConfirm === "function") {
@@ -539,13 +548,15 @@ function showPopup(title, content, onConfirm) {
 
   };
 
+  // บังคับให้แสดงผลเหนือองค์ประกอบอื่น
   popup.classList.add("active");
+  popup.style.setProperty("display", "flex", "important");
 
+  console.log("Popup displayed:", title, content);
 }
 
 
-// ตรวจสอบค่าที่ได้รับจาก Apps Script
-
+// ตรวจสอบสถานะป๊อปอัป
 function isPopupEnabled(value) {
 
   return (
@@ -560,71 +571,32 @@ function isPopupEnabled(value) {
 }
 
 
-// จัดลำดับป๊อปอัปคะแนนและงานค้าง
-
+// จัดลำดับการแสดงป๊อปอัป
 function showStudentPopups(data) {
 
-  // ---------------------------------------------------
-  // 1. อ่านข้อมูลป๊อปอัปคะแนนจาก Apps Script
-  // ---------------------------------------------------
+  console.log("Popup API data:", data.popup);
 
+  // 1. อ่านข้อมูลป๊อปอัปคะแนน
   const popupData =
     data.popup ??
     data.popupData ??
-    data.Popup ??
     {};
 
-  // รองรับชื่อหัวข้อจากหลายรูปแบบของ Response
-  const popupTitleValue =
-    popupData.title ??
-    popupData.Title ??
-    data.popupTitle ??
-    data.popup_title ??
-    data.S3 ??
-    data.s3 ??
-    "";
-
   const popupTitle = String(
-    popupTitleValue ?? ""
+    popupData.title ?? ""
   ).trim();
-
-  // รองรับข้อความจากคอลัมน์ S
-  const popupValueRaw =
-    popupData.value ??
-    popupData.Value ??
-    data.popupValue ??
-    data.popup_value ??
-    data.S ??
-    data.s ??
-    "";
 
   const popupValue = String(
-    popupValueRaw ?? ""
+    popupData.value ?? ""
   ).trim();
 
-  // ตรวจสอบสถานะการเปิดป๊อปอัป
-  const popupShow =
-    popupData.show ??
-    popupData.Show ??
-    data.popupShow ??
-    data.popup_show;
-
-  // ต้องมีหัวข้อและข้อความจึงจะแสดง
-  // ถ้า Apps Script ส่ง show มา ต้องเป็น true
-  // ถ้าไม่ได้ส่ง show มา ใช้การตรวจสอบข้อความแทน
   const hasScorePopup =
+    isPopupEnabled(popupData.show) &&
     popupTitle !== "" &&
-    popupValue !== "" &&
-    (
-      popupShow === undefined ||
-      isPopupEnabled(popupShow)
-    );
+    popupValue !== "";
 
 
-  // ---------------------------------------------------
-  // 2. ตรวจสอบรายการงานค้างของนักเรียน
-  // ---------------------------------------------------
-
+  // 2. ตรวจสอบงานค้าง
   const assignments = Array.isArray(data.assignments)
     ? data.assignments
     : [];
@@ -643,13 +615,13 @@ function showStudentPopups(data) {
   });
 
 
-  // ---------------------------------------------------
-  // 3. ฟังก์ชันแสดงป๊อปอัปงานค้าง
-  // ---------------------------------------------------
-
+  // 3. แสดงป๊อปอัปงานค้าง
   function showMissingPopup() {
 
-    if (missingAssignments.length === 0) return;
+    if (missingAssignments.length === 0) {
+      console.log("No missing assignments.");
+      return;
+    }
 
     const content = missingAssignments.map(function(item, index) {
 
@@ -675,23 +647,16 @@ function showStudentPopups(data) {
   }
 
 
-  // ---------------------------------------------------
-  // 4. เริ่มต้นลำดับการแสดงป๊อปอัป
-  // ---------------------------------------------------
-
+  // 4. แสดงคะแนนก่อน แล้วจึงแสดงงานค้าง
   if (hasScorePopup) {
 
     console.log("Showing personal score popup.");
 
-    // แสดงป๊อปอัปคะแนนก่อน
     showPopup(
       popupTitle,
       popupValue,
       function() {
-
-        // เมื่อกดรับทราบ จึงตรวจสอบและแสดงงานค้าง
         showMissingPopup();
-
       }
     );
 
@@ -699,13 +664,11 @@ function showStudentPopups(data) {
 
     console.log("No personal score popup.");
 
-    // ไม่มีข้อความคะแนน ให้แสดงงานค้างทันที
     showMissingPopup();
 
   }
 
 }
-
 
 /* =====================================================
    13. แสดงความคืบหน้าการส่งงาน
