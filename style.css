@@ -1,8 +1,6 @@
-
 /* =====================================================
    STUDENT LEARNING DASHBOARD
    Modern Academic Design
-   White & Soft Purple Theme
    Responsive for Mobile and Desktop
    ===================================================== */
 
@@ -14,7 +12,7 @@
   --primary-light: #fff1e6;
 
   --navy: #26334d;
-  --navy-light: #f5f1fc;
+  --navy-light: #eef2f8;
 
   --green: #58ad78;
   --green-light: #eaf7ef;
@@ -28,21 +26,26 @@
   --yellow: #e6ad42;
   --yellow-light: #fff8e8;
 
-  --background: #ffffff;
+  --background: #f5f7fb;
   --surface: #ffffff;
 
   --text: #26334d;
   --text-muted: #8490a3;
-  --border: #e2d8f2;
+  --border: #e9edf3;
 
-  --shadow: 0 8px 28px rgba(80, 55, 120, 0.06);
-  --shadow-hover: 0 14px 34px rgba(80, 55, 120, 0.11);
+  --shadow:
+    0 8px 28px rgba(38, 51, 77, 0.06);
+
+  --shadow-hover:
+    0 14px 34px rgba(38, 51, 77, 0.11);
 
   --radius: 18px;
   --radius-small: 12px;
 }
 
-/* GLOBAL */
+/* =====================================================
+   1. GLOBAL
+   ===================================================== */
 
 * {
   margin: 0;
@@ -87,7 +90,9 @@ img {
   display: none !important;
 }
 
-/* MAIN CONTAINER */
+/* =====================================================
+   2. MAIN CONTAINER
+   ===================================================== */
 
 .container,
 main {
@@ -100,7 +105,9 @@ section {
   margin-bottom: 28px;
 }
 
-/* HEADER */
+/* =====================================================
+   3. HEADER
+   ===================================================== */
 
 .topbar {
   background: rgba(255, 255, 255, 0.96);
@@ -178,12 +185,15 @@ section {
   white-space: nowrap;
 }
 
-/* WELCOME SECTION */
+/* =====================================================
+   4. WELCOME SECTION
+   ===================================================== */
 
 .welcome-section,
 .welcome-school {
-  background: #ffffff;
-  border: 1px solid #ddd2f5;
+  background:
+    linear-gradient(120deg, #fff 0%, #fff8f2 100%);
+  border: 1px solid #f5e6da;
   border-radius: 24px;
   padding: 35px;
   margin-top: 28px;
@@ -198,7 +208,7 @@ section {
   width: 220px;
   height: 220px;
   border-radius: 50%;
-  background: rgba(124, 58, 237, 0.06);
+  background: rgba(231, 123, 50, 0.07);
   right: -70px;
   top: -100px;
 }
@@ -222,7 +232,9 @@ section {
   z-index: 1;
 }
 
-/* SECTION HEADINGS */
+/* =====================================================
+   5. SECTION HEADINGS
+   ===================================================== */
 
 .section-heading {
   display: flex;
@@ -245,7 +257,9 @@ section {
   font-size: 12px;
 }
 
-/* LOGIN FORM */
+/* =====================================================
+   6. LOGIN FORM
+   ===================================================== */
 
 .login-section,
 .search-section,
@@ -347,7 +361,9 @@ button[type="submit"]:hover {
   color: var(--red);
 }
 
-/* OVERVIEW STATISTICS */
+/* =====================================================
+   7. OVERVIEW STATISTICS
+   ===================================================== */
 
 .stats-section {
   margin-top: 30px;
@@ -429,7 +445,9 @@ button[type="submit"]:hover {
   color: var(--primary);
 }
 
-/* ROOM STATISTICS */
+/* =====================================================
+   8. ROOM STATISTICS
+   ===================================================== */
 
 .subject-stat-group {
   margin-top: 25px;
@@ -542,7 +560,9 @@ button[type="submit"]:hover {
   transition: width 0.5s ease;
 }
 
-/* STUDENT PROFILE */
+/* =====================================================
+   9. STUDENT PROFILE
+   ===================================================== */
 
 #studentSection {
   margin-top: 30px;
@@ -593,7 +613,9 @@ button[type="submit"]:hover {
   overflow-wrap: anywhere;
 }
 
-/* ANNOUNCEMENT */
+/* =====================================================
+   10. ANNOUNCEMENT
+   ===================================================== */
 
 .announcement-section,
 .announcement-card {
@@ -619,7 +641,9 @@ button[type="submit"]:hover {
   overflow-wrap: anywhere;
 }
 
-/* ASSIGNMENTS */
+/* =====================================================
+   11. ASSIGNMENTS
+   ===================================================== */
 
 .assignment-section,
 .work-section,
@@ -687,7 +711,9 @@ button[type="submit"]:hover {
   color: var(--red);
 }
 
-/* SUBMISSION SUMMARY */
+/* =====================================================
+   12. SUBMISSION SUMMARY
+   ===================================================== */
 
 .summary-grid,
 .submission-summary {
@@ -762,7 +788,9 @@ button[type="submit"]:hover {
   transition: width 0.5s ease;
 }
 
-/* LATEST UPDATE */
+/* =====================================================
+   13. LATEST UPDATE
+   ===================================================== */
 
 .latest-update,
 .update-card {
@@ -787,7 +815,9 @@ button[type="submit"]:hover {
   margin-top: 4px;
 }
 
-/* SCORES */
+/* =====================================================
+   14. SCORES
+   ===================================================== */
 
 #scoreList {
   display: grid;
@@ -820,7 +850,9 @@ button[type="submit"]:hover {
   font-weight: 700;
 }
 
-/* GRADE SECTION */
+/* =====================================================
+   15. GRADE SECTION
+   ===================================================== */
 
 .grade-section,
 .grade-card {
@@ -846,23 +878,30 @@ button[type="submit"]:hover {
   font-size: 12px;
 }
 
-/* LINE CONTACT BUTTON */
+/* =====================================================
+   16. LINE CONTACT BUTTON
+   ===================================================== */
 
 .teacher-contact {
   position: fixed;
   right: 22px;
   bottom: 22px;
   z-index: 200;
+
   display: flex;
   align-items: center;
   justify-content: center;
+
   min-height: 48px;
   padding: 0 20px;
+
   border-radius: 30px;
   background: #06c755;
   color: white;
+
   font-size: 13px;
   font-weight: 600;
+
   box-shadow: 0 7px 20px rgba(6, 199, 85, 0.25);
   transition: 0.2s;
 }
@@ -872,7 +911,9 @@ button[type="submit"]:hover {
   transform: translateY(-3px);
 }
 
-/* FOOTER */
+/* =====================================================
+   17. FOOTER
+   ===================================================== */
 
 footer {
   margin-top: 45px;
@@ -895,7 +936,9 @@ footer img {
   margin-bottom: 8px;
 }
 
-/* RESPONSIVE TABLET */
+/* =====================================================
+   18. RESPONSIVE TABLET
+   ===================================================== */
 
 @media (max-width: 900px) {
   #studentForm {
@@ -919,7 +962,9 @@ footer img {
   }
 }
 
-/* RESPONSIVE MOBILE */
+/* =====================================================
+   19. RESPONSIVE MOBILE
+   ===================================================== */
 
 @media (max-width: 600px) {
   body {
@@ -1090,7 +1135,9 @@ footer img {
   }
 }
 
-/* SMALL MOBILE */
+/* =====================================================
+   20. SMALL MOBILE
+   ===================================================== */
 
 @media (max-width: 380px) {
   .container,
@@ -1116,13 +1163,15 @@ footer img {
   }
 }
 
-/* ACCESSIBILITY & INTERACTION */
+/* =====================================================
+   21. ACCESSIBILITY & INTERACTION
+   ===================================================== */
 
 button:focus-visible,
 a:focus-visible,
 input:focus-visible,
 select:focus-visible {
-  outline: 3px solid rgba(124, 58, 237, 0.20);
+  outline: 3px solid rgba(231, 123, 50, 0.25);
   outline-offset: 2px;
 }
 
@@ -1132,31 +1181,6 @@ button:disabled {
 }
 
 ::selection {
-  background: #e9ddff;
+  background: #ffe0c8;
   color: var(--navy);
-}
-/* FORCE OVERRIDE PURPLE GRADIENT */
-body,
-html {
-  background: #ffffff !important;
-}
-
-.welcome-section,
-.welcome-school {
-  background: #ffffff !important;
-  background-image: none !important;
-}
-
-.welcome-section::before,
-.welcome-school::before {
-  background: none !important;
-}
-
-.card,
-.dashboard-card,
-.content-card,
-.panel {
-  background: #ffffff !important;
-  border-color: #e3d9f5 !important;
-  box-shadow: 0 4px 14px rgba(91, 55, 145, 0.08) !important;
 }
