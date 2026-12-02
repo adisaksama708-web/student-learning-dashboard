@@ -562,32 +562,37 @@
         currentStudentHasPendingWork = false;
 
         // อ่าน record นักเรียนด้วยรหัสแบบ normalize string เท่านั้น ไม่ใช้เลขที่หรือข้อมูล global
-        const normalizeStudentId = (value) => String(value ?? '').trim();
-        const popupShowIsTrue = (value) => value === true || (typeof value === 'string' && ['true', '1'].includes(value.trim().toLowerCase()));
-        const studentRecordCandidates = [
-          data.student, data.Student, data.data?.student, data.data?.Student,
-          data.response?.student, data.Response?.student,
-          ...(Array.isArray(data.students) ? data.students : []),
-          ...(Array.isArray(data.data?.students) ? data.data.students : []),
-          ...(Array.isArray(data.response?.students) ? data.response.students : []),
-          ...(Array.isArray(data.response?.data?.students) ? data.response.data.students : [])
-        ];
-        const getRecordId = (student) => student && normalizeStudentId(
-          student.studentId ?? student.student_id ?? student.id ?? student['รหัสนักเรียน']
-        );
-        const matchedStudent = studentRecordCandidates.find((student) => getRecordId(student) === normalizeStudentId(studentId));
+const popupData = data.popup ?? data.popupData ?? {};
 
-        // จุดอ่านข้อมูลจริงจาก Response: จับคู่ด้วยรหัสนักเรียนปัจจุบันเท่านั้น
-        const recordPopup = matchedStudent?.popup ?? matchedStudent?.Popup ?? matchedStudent?.data?.popup ?? matchedStudent?.response?.popup;
-        // จุดอ่านหัวข้อจากเซลล์ S3 ที่ Apps Script ส่งมา (ใช้ชื่อฟิลด์เดิมที่ Response รองรับ)
-        const popupTitleValue = data.popupTitle ?? data.popup_title ?? data.S3 ?? data.s3 ?? data.popup?.title ?? data.popup?.Title ?? recordPopup?.title ?? recordPopup?.Title;
-        const popupTitle = popupTitleValue !== undefined && popupTitleValue !== null ? String(popupTitleValue).trim() : '';
-        // จุดอ่านค่าคอลัมน์ S ของนักเรียนปัจจุบันจาก record เดียวกัน รองรับตัวเลข 0
-        const popupShow = recordPopup?.show ?? recordPopup?.Show ?? matchedStudent?.popupShow ?? matchedStudent?.popup_show ?? matchedStudent?.show ?? matchedStudent?.Show;
-        const rawPopupValue = recordPopup?.value ?? recordPopup?.Value ?? matchedStudent?.popupValue ?? matchedStudent?.popup_value ?? matchedStudent?.S ?? matchedStudent?.s ?? matchedStudent?.คะแนน ?? matchedStudent?.score ?? matchedStudent?.value;
-        const popupValue = rawPopupValue !== undefined && rawPopupValue !== null ? String(rawPopupValue).trim() : '';
-        const studentPopupHasValue = Boolean(matchedStudent) && popupTitle !== '' && (popupShowIsTrue(popupShow) || (popupShow === undefined && popupValue !== '')) && popupValue !== '';
-        currentStudentHasScorePopup = studentPopupHasValue;
+const popupTitle = String(
+    popupData.title ?? popupData.Title ?? ''
+).trim();
+
+const popupValue = String(
+    popupData.value ?? popupData.Value ?? ''
+).trim();
+
+const popupShow = popupData.show ?? popupData.Show;
+
+const popupShowIsTrue = (value) =>
+    value === true ||
+    value === 1 ||
+    (
+        typeof value === 'string' &&
+        ['true', '1'].includes(value.trim().toLowerCase())
+    );
+
+const studentPopupHasValue =
+    popupTitle !== '' &&
+    popupValue !== '' &&
+    (
+        popupShow === undefined
+            ? true
+            : popupShowIsTrue(popupShow)
+    );
+
+currentStudentHasScorePopup = studentPopupHasValue;
+
         if (studentPopupHasValue) {
           // จุดเริ่มคิวคะแนนก่อน และส่งต่อไปป๊อปอัปงานเดิมหลังรับทราบเท่านั้น
           studentPopupScoreOpen = true;
