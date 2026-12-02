@@ -1135,3 +1135,28 @@ button:disabled {
   background: #e9ddff;
   color: var(--navy);
 }
+/* FORCE OVERRIDE PURPLE GRADIENT */
+body,
+html {
+  background: #ffffff !important;
+}
+
+.welcome-section,
+.welcome-school {
+  background: #ffffff !important;
+  background-image: none !important;
+}
+
+.welcome-section::before,
+.welcome-school::before {
+  background: none !important;
+}
+
+.card,
+.dashboard-card,
+.content-card,
+.panel {
+  background: #ffffff !important;
+  border-color: #e3d9f5 !important;
+  box-shadow: 0 4px 14px rgba(91, 55, 145, 0.08) !important;
+}
