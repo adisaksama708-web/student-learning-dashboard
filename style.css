@@ -18,7 +18,7 @@
     .card-hover { transition: transform 0.2s, box-shadow 0.2s; }
     .card-hover:hover { transform: translateY(-2px); box-shadow: 0 8px 24px rgba(0,0,0,0.12); }
     /* Added: student-specific popup styling, isolated from the existing announcement system. */
-    .studentPopup-overlay { position: fixed; inset: 0; z-index: 70; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(30, 24, 60, .42); backdrop-filter: blur(5px); }
+    .studentPopup-overlay { position: fixed; inset: 0; z-index: 10000; display: flex; align-items: center; justify-content: center; padding: 1rem; background: rgba(30, 24, 60, .42); backdrop-filter: blur(5px); }
     .studentPopup-overlay.hidden { display: none; }
     .studentPopup-card { width: min(100%, 430px); overflow: hidden; border: 1px solid rgba(124, 58, 237, .16); border-radius: 1.25rem; background: #fff; box-shadow: 0 24px 70px rgba(45, 35, 92, .24); animation: studentPopupIn .28s ease-out; }
     .studentPopup-accent { height: 7px; background: linear-gradient(90deg, #7c3aed, #a855f7, #f59e0b); }
