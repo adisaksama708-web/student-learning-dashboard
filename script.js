@@ -208,28 +208,34 @@
     const resultSections = ['info-card', 'announcements-section', 'assignment-section', 'summary-section', 'exam-section', 'grade-section'];
     const resultMenuItems = document.getElementById('result-menu-items');
    
+
 const showHome = () => {
-  // ซ่อนหน้าผลการค้นหาและสถานะต่าง ๆ
   document.getElementById('results').classList.add('hidden');
   document.getElementById('error-state').classList.add('hidden');
   document.getElementById('loading').classList.add('hidden');
 
-  // ซ่อนเมนูย่อย
-  resultMenuItems.classList.add('hidden');
-  mainMenu.classList.add('hidden');
+  if (resultMenuItems) {
+    resultMenuItems.classList.add('hidden');
+  }
 
-  // ล้างรหัสนักเรียน
-  document.getElementById('student-id').value = '';
+  const mainMenuElement = document.getElementById('main-menu');
+  if (mainMenuElement) {
+    mainMenuElement.classList.add('hidden');
+  }
 
-  // ล้างข้อมูลผลการค้นหาที่เก็บชั่วคราว
-  responseCache.clear();
+  const studentIdInput = document.getElementById('student-id');
+  if (studentIdInput) {
+    studentIdInput.value = '';
+  }
 
-  // กลับไปยังหน้ากรอกรหัสนักเรียน
-  formCard.scrollIntoView({
-    behavior: 'smooth',
-    block: 'start'
-  });
+  if (formCard) {
+    formCard.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start'
+    });
+  }
 };
+
 
    // ปุ่มหน้าแรก
 document.getElementById('home-button').addEventListener('click', () => {
@@ -248,17 +254,49 @@ document.getElementById('back-button').addEventListener('click', () => {
     showHome();
   }
 });
-    const menuButton = document.getElementById('menu-button');
-    const mainMenu = document.getElementById('main-menu');
-    menuButton.addEventListener('click', (event) => { event.stopPropagation(); mainMenu.classList.toggle('hidden'); });
-    document.addEventListener('click', (event) => { if (!mainMenu.contains(event.target) && event.target !== menuButton) mainMenu.classList.add('hidden'); });
-    document.getElementById('self-check-menu-item').addEventListener('click', () => { setActiveMenu(document.getElementById('self-check-menu-item')); mainMenu.classList.add('hidden'); showHome(); });
-    document.getElementById('pending-work-menu-item').addEventListener('click', () => {
-      setActiveMenu(document.getElementById('pending-work-menu-item'));
+
+const menuButton = document.getElementById('menu-button');
+const mainMenu = document.getElementById('main-menu');
+
+if (menuButton && mainMenu) {
+  menuButton.addEventListener('click', (event) => {
+    event.stopPropagation();
+    mainMenu.classList.toggle('hidden');
+  });
+
+  document.addEventListener('click', (event) => {
+    if (!mainMenu.contains(event.target) &&
+        !menuButton.contains(event.target)) {
       mainMenu.classList.add('hidden');
-      pendingWorkModal.classList.remove('hidden');
-      document.getElementById('pending-work-close').focus();
+    }
+  });
+
+  const selfCheckItem = document.getElementById('self-check-menu-item');
+
+  if (selfCheckItem) {
+    selfCheckItem.addEventListener('click', () => {
+      setActiveMenu(selfCheckItem);
+      mainMenu.classList.add('hidden');
+      showHome();
     });
+  }
+
+  const pendingWorkItem = document.getElementById('pending-work-menu-item');
+
+  if (pendingWorkItem) {
+    pendingWorkItem.addEventListener('click', () => {
+      setActiveMenu(pendingWorkItem);
+      mainMenu.classList.add('hidden');
+
+      if (pendingWorkModal) {
+        pendingWorkModal.classList.remove('hidden');
+      }
+
+      document.getElementById('pending-work-close')?.focus();
+    });
+  }
+}
+
     document.getElementById('stats-menu-item').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-menu-item')); statsSubmenu.classList.remove('hidden'); setStatsExpanded(statsRoomToggle, statsRoomPanel, true); });
     document.getElementById('stats-all-rooms').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-all-rooms')); statsSubmenu.classList.remove('hidden'); setStatsExpanded(statsRoomToggle, statsRoomPanel, true); });
     document.getElementById('stats-social').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-social'), document.getElementById('stats-all-rooms')); filterRoomStats('social'); });
