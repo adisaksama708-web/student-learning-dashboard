@@ -207,35 +207,47 @@
     const formCard = document.querySelector('[data-template-id="search-card"]');
     const resultSections = ['info-card', 'announcements-section', 'assignment-section', 'summary-section', 'exam-section', 'grade-section'];
     const resultMenuItems = document.getElementById('result-menu-items');
-    const showHome = () => {
-      document.getElementById('results').classList.add('hidden');
-      document.getElementById('error-state').classList.add('hidden');
-      document.getElementById('loading').classList.add('hidden');
-      resultMenuItems.classList.add('hidden');
-      formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    };
-    const showResultSection = (section) => {
-      resultSections.forEach(id => {
-        const element = document.querySelector(`[data-template-id="${id}"]`) || document.getElementById(id);
-        if (element) element.classList.toggle('hidden', section !== 'all' && id !== section);
-      });
-      const assignmentCards = document.querySelectorAll('#assignment-grid > [data-pending]');
-      const noPendingMessage = document.getElementById('no-pending-message');
-      if (section === 'all') {
-        assignmentCards.forEach(card => card.classList.remove('hidden'));
-        if (noPendingMessage) noPendingMessage.classList.add('hidden');
-      } else if (section === 'assignment-section') {
-        assignmentCards.forEach(card => card.classList.toggle('hidden', card.dataset.pending !== 'true'));
-        if (noPendingMessage) noPendingMessage.classList.toggle('hidden', [...assignmentCards].some(card => card.dataset.pending === 'true'));
-      }
-      mainMenu.classList.remove('hidden');
-      menuButton.focus();
-    };
-    document.getElementById('home-button').addEventListener('click', showHome);
-    document.getElementById('back-button').addEventListener('click', () => {
-      if (document.getElementById('results').classList.contains('hidden')) showHome();
-      else { document.getElementById('results').classList.add('hidden'); formCard.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
+   
+const showHome = () => {
+  // ซ่อนหน้าผลการค้นหาและสถานะต่าง ๆ
+  document.getElementById('results').classList.add('hidden');
+  document.getElementById('error-state').classList.add('hidden');
+  document.getElementById('loading').classList.add('hidden');
+
+  // ซ่อนเมนูย่อย
+  resultMenuItems.classList.add('hidden');
+  mainMenu.classList.add('hidden');
+
+  // ล้างรหัสนักเรียน
+  document.getElementById('student-id').value = '';
+
+  // ล้างข้อมูลผลการค้นหาที่เก็บชั่วคราว
+  responseCache.clear();
+
+  // กลับไปยังหน้ากรอกรหัสนักเรียน
+  formCard.scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
+};
+
+   // ปุ่มหน้าแรก
+document.getElementById('home-button').addEventListener('click', () => {
+  showHome();
+});
+
+// ปุ่มย้อนกลับ
+document.getElementById('back-button').addEventListener('click', () => {
+  if (!document.getElementById('results').classList.contains('hidden')) {
+    document.getElementById('results').classList.add('hidden');
+    formCard.scrollIntoView({
+      behavior: 'smooth',
+      block: 'start'
     });
+  } else {
+    showHome();
+  }
+});
     const menuButton = document.getElementById('menu-button');
     const mainMenu = document.getElementById('main-menu');
     menuButton.addEventListener('click', (event) => { event.stopPropagation(); mainMenu.classList.toggle('hidden'); });
@@ -253,7 +265,7 @@
     document.getElementById('stats-history').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-history'), document.getElementById('stats-all-rooms')); filterRoomStats('history'); });
     document.getElementById('stats-all-filter').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-all-filter'), document.getElementById('stats-all-rooms')); filterRoomStats('all'); });
     document.querySelectorAll('[data-section]').forEach(button => button.addEventListener('click', () => { setActiveMenu(button); statsRoomPanel.classList.add('hidden'); statsSubmenu.classList.add('hidden'); showResultSection(button.dataset.section); }));
-    window.addEventListener('popstate', showHome);
+   
     subjectSelect.addEventListener('change', () => {
       if (subjectSelect.value === 'history') {
         roomSelect.innerHTML = '<option value="6">ม.2/6</option><option value="7">ม.2/7</option><option value="12">ม.2/12</option>';
