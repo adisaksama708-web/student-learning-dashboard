@@ -207,103 +207,53 @@
     const formCard = document.querySelector('[data-template-id="search-card"]');
     const resultSections = ['info-card', 'announcements-section', 'assignment-section', 'summary-section', 'exam-section', 'grade-section'];
     const resultMenuItems = document.getElementById('result-menu-items');
-   
-
-const showHome = () => {
-  document.getElementById('results').classList.add('hidden');
-  document.getElementById('error-state').classList.add('hidden');
-  document.getElementById('loading').classList.add('hidden');
-
-  if (resultMenuItems) {
-    resultMenuItems.classList.add('hidden');
-  }
-
-  const mainMenuElement = document.getElementById('main-menu');
-  if (mainMenuElement) {
-    mainMenuElement.classList.add('hidden');
-  }
-
-  const studentIdInput = document.getElementById('student-id');
-  if (studentIdInput) {
-    studentIdInput.value = '';
-  }
-
-  if (formCard) {
-    formCard.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start'
-    });
-  }
-};
-
-
-   // ปุ่มหน้าแรก
-document.getElementById('home-button').addEventListener('click', () => {
-  showHome();
-});
-
-// ปุ่มย้อนกลับ
-document.getElementById('back-button').addEventListener('click', () => {
-  if (!document.getElementById('results').classList.contains('hidden')) {
-    document.getElementById('results').classList.add('hidden');
-    formCard.scrollIntoView({
-      behavior: 'smooth',
-      block: 'start'
-    });
-  } else {
-    showHome();
-  }
-});
-
-const menuButton = document.getElementById('menu-button');
-const mainMenu = document.getElementById('main-menu');
-
-if (menuButton && mainMenu) {
-  menuButton.addEventListener('click', (event) => {
-    event.stopPropagation();
-    mainMenu.classList.toggle('hidden');
-  });
-
-  document.addEventListener('click', (event) => {
-    if (!mainMenu.contains(event.target) &&
-        !menuButton.contains(event.target)) {
-      mainMenu.classList.add('hidden');
-    }
-  });
-
-  const selfCheckItem = document.getElementById('self-check-menu-item');
-
-  if (selfCheckItem) {
-    selfCheckItem.addEventListener('click', () => {
-      setActiveMenu(selfCheckItem);
-      mainMenu.classList.add('hidden');
-      showHome();
-    });
-  }
-
-  const pendingWorkItem = document.getElementById('pending-work-menu-item');
-
-  if (pendingWorkItem) {
-    pendingWorkItem.addEventListener('click', () => {
-      setActiveMenu(pendingWorkItem);
-      mainMenu.classList.add('hidden');
-
-      if (pendingWorkModal) {
-        pendingWorkModal.classList.remove('hidden');
+    const showHome = () => {
+      document.getElementById('results').classList.add('hidden');
+      document.getElementById('error-state').classList.add('hidden');
+      document.getElementById('loading').classList.add('hidden');
+      resultMenuItems.classList.add('hidden');
+      formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
+    const showResultSection = (section) => {
+      resultSections.forEach(id => {
+        const element = document.querySelector(`[data-template-id="${id}"]`) || document.getElementById(id);
+        if (element) element.classList.toggle('hidden', section !== 'all' && id !== section);
+      });
+      const assignmentCards = document.querySelectorAll('#assignment-grid > [data-pending]');
+      const noPendingMessage = document.getElementById('no-pending-message');
+      if (section === 'all') {
+        assignmentCards.forEach(card => card.classList.remove('hidden'));
+        if (noPendingMessage) noPendingMessage.classList.add('hidden');
+      } else if (section === 'assignment-section') {
+        assignmentCards.forEach(card => card.classList.toggle('hidden', card.dataset.pending !== 'true'));
+        if (noPendingMessage) noPendingMessage.classList.toggle('hidden', [...assignmentCards].some(card => card.dataset.pending === 'true'));
       }
-
-      document.getElementById('pending-work-close')?.focus();
+      mainMenu.classList.remove('hidden');
+      menuButton.focus();
+    };
+    document.getElementById('home-button').addEventListener('click', showHome);
+    document.getElementById('back-button').addEventListener('click', () => {
+      if (document.getElementById('results').classList.contains('hidden')) showHome();
+      else { document.getElementById('results').classList.add('hidden'); formCard.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     });
-  }
-}
-
+    const menuButton = document.getElementById('menu-button');
+    const mainMenu = document.getElementById('main-menu');
+    menuButton.addEventListener('click', (event) => { event.stopPropagation(); mainMenu.classList.toggle('hidden'); });
+    document.addEventListener('click', (event) => { if (!mainMenu.contains(event.target) && event.target !== menuButton) mainMenu.classList.add('hidden'); });
+    document.getElementById('self-check-menu-item').addEventListener('click', () => { setActiveMenu(document.getElementById('self-check-menu-item')); mainMenu.classList.add('hidden'); showHome(); });
+    document.getElementById('pending-work-menu-item').addEventListener('click', () => {
+      setActiveMenu(document.getElementById('pending-work-menu-item'));
+      mainMenu.classList.add('hidden');
+      pendingWorkModal.classList.remove('hidden');
+      document.getElementById('pending-work-close').focus();
+    });
     document.getElementById('stats-menu-item').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-menu-item')); statsSubmenu.classList.remove('hidden'); setStatsExpanded(statsRoomToggle, statsRoomPanel, true); });
     document.getElementById('stats-all-rooms').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-all-rooms')); statsSubmenu.classList.remove('hidden'); setStatsExpanded(statsRoomToggle, statsRoomPanel, true); });
     document.getElementById('stats-social').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-social'), document.getElementById('stats-all-rooms')); filterRoomStats('social'); });
     document.getElementById('stats-history').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-history'), document.getElementById('stats-all-rooms')); filterRoomStats('history'); });
     document.getElementById('stats-all-filter').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-all-filter'), document.getElementById('stats-all-rooms')); filterRoomStats('all'); });
     document.querySelectorAll('[data-section]').forEach(button => button.addEventListener('click', () => { setActiveMenu(button); statsRoomPanel.classList.add('hidden'); statsSubmenu.classList.add('hidden'); showResultSection(button.dataset.section); }));
-   
+    window.addEventListener('popstate', showHome);
     subjectSelect.addEventListener('change', () => {
       if (subjectSelect.value === 'history') {
         roomSelect.innerHTML = '<option value="6">ม.2/6</option><option value="7">ม.2/7</option><option value="12">ม.2/12</option>';
