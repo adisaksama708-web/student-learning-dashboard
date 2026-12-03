@@ -209,6 +209,64 @@
 อดิศักดิ์ สามา</p>
    </footer>
   </main>
+
+   ใหม่สำหรับครู
+   
+<!-- TEACHER LOGIN BUTTON -->
+<button type="button" id="teacher-login-open" class="teacher-login-open">
+  <i data-lucide="graduation-cap"></i>
+  <span>เข้าสู่ระบบครู</span>
+</button>
+
+<!-- TEACHER LOGIN MODAL -->
+<div id="teacher-login-modal" class="teacher-login-modal" hidden>
+  <div class="teacher-login-backdrop" id="teacher-login-backdrop"></div>
+
+  <div class="teacher-login-box">
+    <button type="button" id="teacher-login-close" class="teacher-login-close">
+      <i data-lucide="x"></i>
+    </button>
+
+    <div class="teacher-login-icon">
+      <i data-lucide="graduation-cap"></i>
+    </div>
+
+    <h2>เข้าสู่ระบบครู</h2>
+    <p>ระบบจัดการข้อมูลการเรียนรู้</p>
+
+    <form id="teacher-login-form">
+      <label for="teacher-username">ชื่อผู้ใช้</label>
+      <input
+        type="text"
+        id="teacher-username"
+        value="Adisak"
+        autocomplete="username"
+        required
+      >
+
+      <label for="teacher-password">รหัสผ่าน</label>
+      <input
+        type="password"
+        id="teacher-password"
+        placeholder="กรอกรหัสผ่าน"
+        autocomplete="current-password"
+        required
+      >
+
+      <p id="teacher-login-message" role="status"></p>
+
+      <button type="submit" class="teacher-login-submit">
+        เข้าสู่ระบบ
+      </button>
+    </form>
+
+    <div class="teacher-login-footer">
+      สำหรับครูและผู้ดูแลระบบเท่านั้น
+    </div>
+  </div>
+</div>
+ถึงตรงนี้สำหรับครู
+   
 <script src="script.js"></script>
  
 </body></html>
