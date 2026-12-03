@@ -84,5 +84,5 @@ nav[data-template-id="top-navigation"],
 
   box-shadow: 0 3px 12px rgba(73, 48, 120, 0.12) !important;
 
-  z-index: 9999 !important;
+  z-index: 100 !important;
 }
