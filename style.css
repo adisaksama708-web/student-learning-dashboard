@@ -89,3 +89,165 @@ nav[data-template-id="top-navigation"],
 
   z-index: 100 !important;
 }
+
+สำหรับครู
+/* =====================================
+   TEACHER LOGIN
+===================================== */
+
+.teacher-login-open {
+  position: fixed;
+  top: 78px;
+  right: 16px;
+  z-index: 95;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  padding: 10px 17px;
+  border: 0;
+  border-radius: 12px;
+  background: #7c3aed;
+  color: #fff;
+  font: 500 14px 'Mitr', sans-serif;
+  box-shadow: 0 4px 12px rgba(73,48,120,.2);
+  cursor: pointer;
+}
+
+.teacher-login-open:hover {
+  background: #6d28d9;
+}
+
+.teacher-login-modal[hidden] {
+  display: none !important;
+}
+
+.teacher-login-modal {
+  position: fixed;
+  inset: 0;
+  z-index: 11000;
+  display: grid;
+  place-items: center;
+  padding: 18px;
+}
+
+.teacher-login-backdrop {
+  position: absolute;
+  inset: 0;
+  background: rgba(25,18,40,.58);
+  backdrop-filter: blur(4px);
+}
+
+.teacher-login-box {
+  position: relative;
+  z-index: 1;
+  width: 100%;
+  max-width: 390px;
+  padding: 30px 25px;
+  border-radius: 22px;
+  background: #fff;
+  box-shadow: 0 15px 50px rgba(0,0,0,.2);
+  font-family: 'Mitr', sans-serif;
+  animation: studentPopupIn .25s ease;
+}
+
+.teacher-login-close {
+  position: absolute;
+  top: 14px;
+  right: 14px;
+  border: 0;
+  background: transparent;
+  color: #777;
+  cursor: pointer;
+}
+
+.teacher-login-icon {
+  width: 58px;
+  height: 58px;
+  display: grid;
+  place-items: center;
+  margin: 0 auto 14px;
+  border-radius: 18px;
+  background: #f1eafe;
+  color: #7c3aed;
+  font-size: 27px;
+}
+
+.teacher-login-box h2 {
+  margin: 0;
+  text-align: center;
+  color: #352052;
+  font-size: 23px;
+}
+
+.teacher-login-box > p {
+  margin: 5px 0 24px;
+  text-align: center;
+  color: #8993a1;
+  font-size: 13px;
+}
+
+.teacher-login-box label {
+  display: block;
+  margin: 13px 0 6px;
+  color: #374151;
+  font-size: 13px;
+}
+
+.teacher-login-box input {
+  width: 100%;
+  box-sizing: border-box;
+  padding: 12px 14px;
+  border: 1px solid #ddd6fe;
+  border-radius: 10px;
+  outline: none;
+  font: 14px 'Mitr', sans-serif;
+}
+
+.teacher-login-box input:focus {
+  border-color: #7c3aed;
+  box-shadow: 0 0 0 3px #f1eafe;
+}
+
+.teacher-login-submit {
+  width: 100%;
+  margin-top: 15px;
+  padding: 12px;
+  border: 0;
+  border-radius: 11px;
+  background: #7c3aed;
+  color: #fff;
+  font: 500 15px 'Mitr', sans-serif;
+  cursor: pointer;
+}
+
+.teacher-login-submit:hover {
+  background: #6d28d9;
+}
+
+.teacher-login-footer {
+  margin-top: 18px;
+  text-align: center;
+  color: #9ca3af;
+  font-size: 11px;
+}
+
+#teacher-login-message {
+  min-height: 18px;
+  margin: 8px 0 0;
+  color: #dc2626;
+  font-size: 12px;
+}
+
+@media (max-width: 600px) {
+  .teacher-login-open {
+    top: 72px;
+    right: 10px;
+    padding: 8px 12px;
+    font-size: 12px;
+  }
+
+  .teacher-login-box {
+    padding: 27px 20px;
+  }
+}
+
