@@ -55,3 +55,113 @@
     #pending-work-list > div.pending-dark-card .pending-work-label { color: #172033; }
     #pending-work-total { margin: 0 20px 20px; color: #991b1b; font-size: 17px; font-weight: 700; text-align: center; }
     .subject-room-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }.subject-group-title { grid-column: 1 / -1; margin: 4px 2px 0; font-size: 12px; font-weight: 600; color: #59677a; }.room-stat-card { min-width: 0; padding: 10px; border-radius: 9px; background: #fff; border: 1px solid #edf0f4; box-shadow: 0 2px 8px rgba(0,0,0,.04); }.room-stat-title { font-size: 12px; font-weight: 600; color: #263445; margin-bottom: 6px; }.room-stat-values { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; color: #748091; }.room-stat-values strong { display: block; font-size: 16px; line-height: 1.1; }.room-stat-total strong { color: #3973c6; }.room-stat-submitted strong { color: #31845a; }.room-stat-missing strong { color: #c27a20; }.stats-loading { opacity: .65; pointer-events: none; } @media (max-width: 600px) { .website-stats { padding: 8px; } .stats-grid { gap: 5px; } .stats-card { padding: 9px 5px; } .stats-footer { flex-wrap: wrap; } .subject-room-stats { grid-template-columns: 1fr; } }
+
+/* =========================================
+   PURPLE - WHITE THEME
+   ธีมม่วงเข้ม ม่วงพาสเทล และสีขาว
+   ========================================= */
+
+:root {
+  --purple-dark: #493078;
+  --purple-main: #7046A8;
+  --purple-soft: #E9DDFB;
+  --purple-border: #D8C9F5;
+  --purple-pale: #F7F3FF;
+  --white: #FFFFFF;
+}
+
+/* พื้นหลังเว็บไซต์ */
+html,
+body {
+  background: linear-gradient(
+    180deg,
+    #F0E9FC 0%,
+    #FFFFFF 38%,
+    #FFFFFF 100%
+  ) !important;
+}
+
+/* พื้นที่เนื้อหาหลัก */
+main,
+#main-content {
+  background-color: transparent !important;
+}
+
+/* การ์ดและกรอบเนื้อหา */
+.card-hover,
+.stats-grid,
+.room-stat-card {
+  border-color: var(--purple-border) !important;
+}
+
+/* กรอบสถิติ */
+.stats-card {
+  border-color: var(--purple-border) !important;
+}
+
+/* เมนูที่ยังไม่ได้เลือก */
+#main-menu [data-template-id]:not(.menu-active),
+#main-menu [data-section]:not(.menu-active),
+#main-menu [data-room-filter]:not(.menu-active),
+#main-menu > button:not(.menu-active) {
+  background: #FFFFFF !important;
+  color: var(--purple-dark) !important;
+  border: 1px solid var(--purple-border) !important;
+  border-radius: 10px !important;
+}
+
+/* เมนูที่เลือกอยู่ */
+#main-menu .menu-active,
+#main-menu .menu-active-group.menu-active,
+#main-menu .menu-active-group .menu-active {
+  background: var(--purple-dark) !important;
+  color: #FFFFFF !important;
+  border: 1px solid var(--purple-dark) !important;
+  border-radius: 10px !important;
+}
+
+/* สีเมื่อชี้เมนู */
+#main-menu .menu-active:hover,
+#main-menu .menu-active:focus-visible {
+  background: var(--purple-main) !important;
+  color: #FFFFFF !important;
+}
+
+/* ปุ่มสำคัญ */
+.studentPopup-ack {
+  background: var(--purple-dark) !important;
+}
+
+.studentPopup-ack:hover {
+  background: var(--purple-main) !important;
+}
+
+/* เส้นขอบและสีเน้นของสถิติ */
+.stats-toggle {
+  border-color: var(--purple-border) !important;
+}
+
+.stats-more {
+  border-color: var(--purple-main) !important;
+  color: var(--purple-dark) !important;
+}
+
+/* สีตัวเลขและหัวข้อสถิติ */
+.stats-title,
+.room-stat-title {
+  color: var(--purple-dark);
+}
+
+/* สีพื้นหลังส่วนป๊อปอัป */
+.studentPopup-card {
+  border-color: var(--purple-border) !important;
+}
+
+.studentPopup-accent {
+  background: linear-gradient(
+    90deg,
+    #493078,
+    #8B6BC1,
+    #E9DDFB
+  ) !important;
+}
