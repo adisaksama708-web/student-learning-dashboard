@@ -45,6 +45,9 @@
     #assignment-grid > [data-pending] .assignment-status-bar { display: block; margin-top: 7px; padding: 4px 8px; border-radius: 999px; font-size: 11px; line-height: 1.35; font-weight: 600; background: rgba(255,255,255,.65); }
     #assignment-grid > [data-pending] .assignment-pending-label { display: none; }
     #pending-count { display: none; }
+#pending-work-modal {
+  z-index: 10000 !important;
+}
     #pending-work-modal > div { max-width: 365px; border-radius: 16px; }
     #pending-work-list { display: flex; flex-direction: column; gap: 16px; }
     #pending-work-list > div { border-left: 6px solid #ef4444; border-radius: 16px; background: #fee2e2; padding: 24px 22px 20px; box-shadow: 0 5px 12px rgba(127,29,29,.12); }
