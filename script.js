@@ -583,3 +583,54 @@ currentStudentHasScorePopup = studentPopupHasValue;
         document.getElementById('error-state').classList.remove('hidden');
       }
     });
+
+สำหรับครู
+
+/* =====================================
+   TEACHER LOGIN - UI
+===================================== */
+
+(function () {
+  const openBtn = document.getElementById('teacher-login-open');
+  const modal = document.getElementById('teacher-login-modal');
+  const closeBtn = document.getElementById('teacher-login-close');
+  const backdrop = document.getElementById('teacher-login-backdrop');
+  const form = document.getElementById('teacher-login-form');
+  const message = document.getElementById('teacher-login-message');
+
+  if (!openBtn || !modal) return;
+
+  function openTeacherLogin() {
+    modal.hidden = false;
+    document.body.style.overflow = 'hidden';
+
+    if (window.lucide) lucide.createIcons();
+
+    setTimeout(() => {
+      document.getElementById('teacher-username')?.focus();
+    }, 100);
+  }
+
+  function closeTeacherLogin() {
+    modal.hidden = true;
+    document.body.style.overflow = '';
+    message.textContent = '';
+  }
+
+  openBtn.addEventListener('click', openTeacherLogin);
+  closeBtn.addEventListener('click', closeTeacherLogin);
+  backdrop.addEventListener('click', closeTeacherLogin);
+
+  document.addEventListener('keydown', function (event) {
+    if (event.key === 'Escape' && !modal.hidden) {
+      closeTeacherLogin();
+    }
+  });
+
+  form.addEventListener('submit', function (event) {
+    event.preventDefault();
+
+    message.textContent =
+      'หน้าล็อกอินพร้อมแล้ว แต่ยังต้องเชื่อมต่อระบบตรวจสอบบัญชีครู';
+  });
+})();
