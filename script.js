@@ -208,32 +208,15 @@
     const resultSections = ['info-card', 'announcements-section', 'assignment-section', 'summary-section', 'exam-section', 'grade-section'];
     const resultMenuItems = document.getElementById('result-menu-items');
 
+
 const showHome = () => {
-  // ซ่อนผลการค้นหาและข้อความแจ้งเตือน
   document.getElementById('results').classList.add('hidden');
   document.getElementById('error-state').classList.add('hidden');
   document.getElementById('loading').classList.add('hidden');
-
-  // ล้างช่องกรอกรหัสนักเรียน
-  document.getElementById('student-id').value = '';
-
-  // ซ่อนเมนูผลการค้นหา
-  if (resultMenuItems) {
-    resultMenuItems.classList.add('hidden');
-  }
-
-  // ซ่อนเมนูหลัก
-  const menu = document.getElementById('main-menu');
-  if (menu) {
-    menu.classList.add('hidden');
-  }
-
-  // กลับไปยังหน้ากรอกรหัสนักเรียน
-  formCard.scrollIntoView({
-    behavior: 'smooth',
-    block: 'start'
-  });
+  resultMenuItems.classList.add('hidden');
+  formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
 };
+
 
     const showResultSection = (section) => {
       resultSections.forEach(id => {
@@ -252,7 +235,9 @@ const showHome = () => {
       mainMenu.classList.remove('hidden');
       menuButton.focus();
     };
-    document.getElementById('home-button').addEventListener('click', showHome);
+document.getElementById('home-button').addEventListener('click', () => {
+  window.location.reload();
+});
     document.getElementById('back-button').addEventListener('click', () => {
       if (document.getElementById('results').classList.contains('hidden')) showHome();
       else { document.getElementById('results').classList.add('hidden'); formCard.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
