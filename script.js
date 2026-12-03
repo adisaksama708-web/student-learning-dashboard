@@ -207,13 +207,34 @@
     const formCard = document.querySelector('[data-template-id="search-card"]');
     const resultSections = ['info-card', 'announcements-section', 'assignment-section', 'summary-section', 'exam-section', 'grade-section'];
     const resultMenuItems = document.getElementById('result-menu-items');
-    const showHome = () => {
-      document.getElementById('results').classList.add('hidden');
-      document.getElementById('error-state').classList.add('hidden');
-      document.getElementById('loading').classList.add('hidden');
-      resultMenuItems.classList.add('hidden');
-      formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
-    };
+
+const showHome = () => {
+  // ซ่อนผลการค้นหาและข้อความแจ้งเตือน
+  document.getElementById('results').classList.add('hidden');
+  document.getElementById('error-state').classList.add('hidden');
+  document.getElementById('loading').classList.add('hidden');
+
+  // ล้างช่องกรอกรหัสนักเรียน
+  document.getElementById('student-id').value = '';
+
+  // ซ่อนเมนูผลการค้นหา
+  if (resultMenuItems) {
+    resultMenuItems.classList.add('hidden');
+  }
+
+  // ซ่อนเมนูหลัก
+  const menu = document.getElementById('main-menu');
+  if (menu) {
+    menu.classList.add('hidden');
+  }
+
+  // กลับไปยังหน้ากรอกรหัสนักเรียน
+  formCard.scrollIntoView({
+    behavior: 'smooth',
+    block: 'start'
+  });
+};
+
     const showResultSection = (section) => {
       resultSections.forEach(id => {
         const element = document.querySelector(`[data-template-id="${id}"]`) || document.getElementById(id);
