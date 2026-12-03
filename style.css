@@ -55,3 +55,34 @@
     #pending-work-list > div.pending-dark-card .pending-work-label { color: #172033; }
     #pending-work-total { margin: 0 20px 20px; color: #991b1b; font-size: 17px; font-weight: 700; text-align: center; }
     .subject-room-stats { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 8px; margin-top: 10px; }.subject-group-title { grid-column: 1 / -1; margin: 4px 2px 0; font-size: 12px; font-weight: 600; color: #59677a; }.room-stat-card { min-width: 0; padding: 10px; border-radius: 9px; background: #fff; border: 1px solid #edf0f4; box-shadow: 0 2px 8px rgba(0,0,0,.04); }.room-stat-title { font-size: 12px; font-weight: 600; color: #263445; margin-bottom: 6px; }.room-stat-values { display: flex; justify-content: space-between; gap: 6px; font-size: 10px; color: #748091; }.room-stat-values strong { display: block; font-size: 16px; line-height: 1.1; }.room-stat-total strong { color: #3973c6; }.room-stat-submitted strong { color: #31845a; }.room-stat-missing strong { color: #c27a20; }.stats-loading { opacity: .65; pointer-events: none; } @media (max-width: 600px) { .website-stats { padding: 8px; } .stats-grid { gap: 5px; } .stats-card { padding: 9px 5px; } .stats-footer { flex-wrap: wrap; } .subject-room-stats { grid-template-columns: 1fr; } }
+
+/* =====================================
+   TOP NAVIGATION - FULL WIDTH
+   แถบเมนูเต็มความกว้างด้านบน
+===================================== */
+
+nav[data-template-id="top-navigation"],
+.canva-menu {
+  position: fixed !important;
+  top: 0 !important;
+  left: 0 !important;
+  right: 0 !important;
+
+  width: 100% !important;
+  max-width: none !important;
+
+  margin: 0 !important;
+  transform: none !important;
+
+  border-radius: 0 !important;
+  box-sizing: border-box !important;
+
+  padding: 12px 18px !important;
+
+  background: #ffffff !important;
+  border-bottom: 2px solid #D8C9F5 !important;
+
+  box-shadow: 0 3px 12px rgba(73, 48, 120, 0.12) !important;
+
+  z-index: 9999 !important;
+}
