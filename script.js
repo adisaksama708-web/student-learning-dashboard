@@ -113,7 +113,7 @@ const closePendingWorkModal = () => {
   pendingWorkModal.classList.add('hidden');
   studentPopupPendingWorkShown = true;
   document.getElementById('pending-work-close').blur();
-  // กลับไปหน้าสรุปเหมือนระบบเดิม
+  //กลับไปหน้าสรุปเหมือนระบบเดิม
   showResultSection('summary-section');
 };
 
