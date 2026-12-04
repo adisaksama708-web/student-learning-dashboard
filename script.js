@@ -900,137 +900,129 @@ if (document.readyState === "loading") {
 // TEACHER DASHBOARD - เปิดหน้าครูหลังเข้าสู่ระบบ
 // ==========================================
 
+
 (function () {
-  function initTeacherDashboard() {
+  // แสดงหน้าหลักครูหลังเข้าสู่ระบบ
+  window.addEventListener("teacherLoginSuccess", function (event) {
     const dashboard = document.getElementById("teacher-dashboard");
     if (!dashboard) return;
 
-    const roomButtons = dashboard.querySelectorAll(".teacher-room-button");
-    const detail = document.getElementById("teacher-room-detail");
-    const backButton = document.getElementById("teacher-room-back");
-    const selectionSection = roomButtons.length
-      ? roomButtons[0].closest("section")
+    dashboard.classList.remove("hidden");
+
+    const welcome = document.getElementById("teacher-welcome");
+    if (welcome) {
+      welcome.textContent =
+        "ยินดีต้อนรับ " + ((event.detail || {}).username || "ครูผู้สอน");
+    }
+
+    const studentMain = document.querySelector("main");
+    if (studentMain) {
+      studentMain.classList.add("hidden");
+    }
+
+    window.scrollTo(0, 0);
+  });
+
+  // ตรวจจับการคลิกปุ่มเลือกห้อง
+  document.addEventListener("click", function (event) {
+    const button = event.target.closest
+      ? event.target.closest(".teacher-room-button")
       : null;
 
-    const subjectLabel = document.getElementById("teacher-room-subject");
-    const roomTitle = document.getElementById("teacher-room-title");
-    const roomTotal = document.getElementById("teacher-room-total");
-    const studentList = document.getElementById("teacher-student-list");
-    const emptyMessage = document.getElementById("teacher-student-empty");
+    // ถ้าไม่ใช่ปุ่มเลือกห้อง ให้ข้าม
+    if (button) {
+      const subject = button.dataset.subject;
+      const room = button.dataset.room;
 
-    // แสดงหน้าหลักครูหลังเข้าสู่ระบบ
-    window.addEventListener("teacherLoginSuccess", function (event) {
-      const detailData = event.detail || {};
+      const rooms = window.teacherRoomData || [];
 
-      dashboard.classList.remove("hidden");
+      const selectedRoom = rooms.find(function (item) {
+        return item.subject === subject &&
+          String(item.room) === String(room);
+      });
 
-      const welcome = document.getElementById("teacher-welcome");
-      if (welcome) {
-        welcome.textContent =
-          "ยินดีต้อนรับ " + (detailData.username || "ครูผู้สอน");
+      if (!selectedRoom) {
+        alert("ไม่พบข้อมูลรายชื่อ กรุณาเข้าสู่ระบบใหม่อีกครั้ง");
+        return;
       }
 
-      const studentMain = document.querySelector("main");
-      if (studentMain) {
-        studentMain.classList.add("hidden");
+      const detail = document.getElementById("teacher-room-detail");
+      const selectionSection = button.closest("section");
+
+      const subjectLabel = document.getElementById("teacher-room-subject");
+      const roomTitle = document.getElementById("teacher-room-title");
+      const roomTotal = document.getElementById("teacher-room-total");
+      const studentList = document.getElementById("teacher-student-list");
+      const emptyMessage = document.getElementById("teacher-student-empty");
+
+      if (!detail || !studentList) {
+        alert("ไม่พบพื้นที่แสดงรายชื่อ กรุณาตรวจสอบ HTML");
+        return;
+      }
+
+      const students = selectedRoom.studentList || [];
+
+      if (subjectLabel) {
+        subjectLabel.textContent =
+          subject === "สังคม" ? "สังคมศึกษา" : "ประวัติศาสตร์";
+      }
+
+      if (roomTitle) {
+        roomTitle.textContent = "ห้อง " + room;
+      }
+
+      if (roomTotal) {
+        roomTotal.textContent = "นักเรียน " + students.length + " คน";
+      }
+
+      studentList.replaceChildren();
+
+      students.forEach(function (student, index) {
+        const tr = document.createElement("tr");
+
+        [
+          index + 1,
+          student.id || "-",
+          student.name || "-",
+          student.nickname || "-"
+        ].forEach(function (value) {
+          const td = document.createElement("td");
+          td.className = "px-3 py-3 text-gray-700";
+          td.textContent = value;
+          tr.appendChild(td);
+        });
+
+        studentList.appendChild(tr);
+      });
+
+      if (emptyMessage) {
+        emptyMessage.classList.toggle("hidden", students.length > 0);
+      }
+
+      if (selectionSection) {
+        selectionSection.classList.add("hidden");
+      }
+
+      detail.classList.remove("hidden");
+      window.scrollTo(0, 0);
+      return;
+    }
+
+    // ปุ่มกลับ
+    if (event.target.closest && event.target.closest("#teacher-room-back")) {
+      const detail = document.getElementById("teacher-room-detail");
+      const selection = document.querySelector(
+        "#teacher-dashboard .teacher-room-button"
+      );
+
+      if (detail) detail.classList.add("hidden");
+
+      if (selection) {
+        const section = selection.closest("section");
+        if (section) section.classList.remove("hidden");
       }
 
       window.scrollTo(0, 0);
-    });
-
-    // เมื่อกดเลือกห้องเรียน
-    roomButtons.forEach(function (button) {
-      button.addEventListener("click", function () {
-        const subject = button.dataset.subject;
-        const room = button.dataset.room;
-
-        const rooms = window.teacherRoomData || [];
-
-        const selectedRoom = rooms.find(function (item) {
-          return item.subject === subject &&
-                 String(item.room) === String(room);
-        });
-
-        if (!selectedRoom) {
-          alert("ยังไม่พบข้อมูลห้องเรียน กรุณาเข้าสู่ระบบใหม่อีกครั้ง");
-          return;
-        }
-
-        if (subjectLabel) {
-          subjectLabel.textContent =
-            subject === "สังคม" ? "สังคมศึกษา" : "ประวัติศาสตร์";
-        }
-
-        if (roomTitle) {
-          roomTitle.textContent = "ห้อง " + room;
-        }
-
-        const students = selectedRoom.studentList || [];
-
-        if (roomTotal) {
-          roomTotal.textContent = "นักเรียน " + students.length + " คน";
-        }
-
-        if (studentList) {
-          studentList.replaceChildren();
-
-          students.forEach(function (student, index) {
-            const tr = document.createElement("tr");
-
-            const values = [
-              index + 1,
-              student.id || "-",
-              student.name || "-",
-              student.nickname || "-"
-            ];
-
-            values.forEach(function (value) {
-              const td = document.createElement("td");
-              td.className = "px-3 py-3 text-gray-700";
-              td.textContent = value;
-              tr.appendChild(td);
-            });
-
-            studentList.appendChild(tr);
-          });
-        }
-
-        if (emptyMessage) {
-          emptyMessage.classList.toggle("hidden", students.length > 0);
-        }
-
-        if (selectionSection) {
-          selectionSection.classList.add("hidden");
-        }
-
-        if (detail) {
-          detail.classList.remove("hidden");
-        }
-
-        window.scrollTo(0, 0);
-      });
-    });
-
-    // ปุ่มกลับไปหน้าเลือกห้อง
-    if (backButton) {
-      backButton.addEventListener("click", function () {
-        if (detail) {
-          detail.classList.add("hidden");
-        }
-
-        if (selectionSection) {
-          selectionSection.classList.remove("hidden");
-        }
-
-        window.scrollTo(0, 0);
-      });
     }
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", initTeacherDashboard);
-  } else {
-    initTeacherDashboard();
-  }
+  });
 })();
-
