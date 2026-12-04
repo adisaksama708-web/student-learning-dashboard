@@ -420,6 +420,51 @@ document.addEventListener("DOMContentLoaded", function () {
     </section>
 
     <p class="mt-8 text-center text-xs text-gray-400">
+      
+<!-- TEACHER ROOM DETAIL -->
+<section id="teacher-room-detail" class="hidden mt-8">
+  <div class="rounded-2xl border border-purple-100 bg-white p-5 shadow-sm">
+
+    <div class="flex items-center justify-between gap-3">
+      <div>
+        <p class="text-sm font-medium text-purple-600" id="teacher-room-subject">
+          รายวิชา
+        </p>
+        <h2 class="mt-1 text-xl font-bold text-gray-800" id="teacher-room-title">
+          รายชื่อนักเรียน
+        </h2>
+        <p class="mt-1 text-sm text-gray-500" id="teacher-room-total">
+          นักเรียน 0 คน
+        </p>
+      </div>
+
+      <button type="button" id="teacher-room-back"
+        class="rounded-xl border border-purple-200 px-4 py-2 text-sm font-medium text-purple-700 hover:bg-purple-50">
+        กลับ
+      </button>
+    </div>
+
+    <div class="mt-5 overflow-x-auto">
+      <table class="w-full text-left text-sm">
+        <thead class="bg-purple-50 text-gray-700">
+          <tr>
+            <th class="rounded-l-lg px-3 py-3">ลำดับ</th>
+            <th class="px-3 py-3">รหัสนักเรียน</th>
+            <th class="px-3 py-3">ชื่อ-นามสกุล</th>
+            <th class="rounded-r-lg px-3 py-3">ชื่อเล่น</th>
+          </tr>
+        </thead>
+        <tbody id="teacher-student-list" class="divide-y divide-gray-100">
+        </tbody>
+      </table>
+    </div>
+
+    <p id="teacher-student-empty" class="hidden py-8 text-center text-gray-400">
+      ไม่พบรายชื่อนักเรียนในห้องนี้
+    </p>
+
+  </div>
+</section>
       Student Learning Dashboard · Teacher Management
     </p>
 
