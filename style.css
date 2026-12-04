@@ -858,3 +858,81 @@ nav[data-template-id="top-navigation"],
     padding: 12px 17px;
   }
 }
+
+/* TEACHER LOGIN CARD */
+.teacher-login-card {
+  width: min(90%, 380px);
+  margin: 35px auto;
+  padding: 30px 24px;
+  text-align: center;
+  background: #ffffff;
+  border: 1px solid #eee7f7;
+  border-radius: 22px;
+  box-shadow: 0 10px 30px rgba(90, 60, 130, 0.10);
+}
+
+.teacher-login-icon {
+  width: 65px;
+  height: 65px;
+  margin: 0 auto 15px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  color: #8054ad;
+  background: #f3edfa;
+  border-radius: 20px;
+}
+
+.teacher-login-icon svg {
+  width: 34px;
+  height: 34px;
+}
+
+.teacher-login-card h3 {
+  margin: 0 0 8px;
+  color: #352448;
+  font-size: 21px;
+  font-weight: 700;
+}
+
+.teacher-login-card p {
+  margin: 0 0 22px;
+  color: #777080;
+  font-size: 14px;
+  line-height: 1.7;
+}
+
+.teacher-login-open {
+  width: 100%;
+  min-height: 48px;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  border: none;
+  border-radius: 13px;
+  background: #8054ad;
+  color: white;
+  font-size: 16px;
+  font-weight: 600;
+  cursor: pointer;
+  transition: 0.2s ease;
+}
+
+.teacher-login-open:hover {
+  background: #69418f;
+  transform: translateY(-2px);
+  box-shadow: 0 5px 14px rgba(128, 84, 173, 0.2);
+}
+
+.teacher-login-open svg {
+  width: 19px;
+  height: 19px;
+}
+
+@media (max-width: 640px) {
+  .teacher-login-card {
+    margin: 25px auto;
+    padding: 25px 20px;
+  }
+}
