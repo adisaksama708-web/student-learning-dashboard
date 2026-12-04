@@ -299,5 +299,132 @@ document.addEventListener("DOMContentLoaded", function () {
   }
 });
 </script>
+
+
+<!-- ==========================================
+     TEACHER DASHBOARD
+     ใช้ธีมเดียวกับ Student Dashboard
+========================================== -->
+
+<section id="teacher-dashboard" class="hidden min-h-screen w-full">
+
+  <div class="mx-auto w-full max-w-6xl px-4 py-6 md:px-6">
+
+    <!-- HEADER -->
+    <header class="mb-6 flex flex-wrap items-center justify-between gap-4">
+      <div>
+        <p class="text-sm font-medium text-purple-600">TEACHER SYSTEM</p>
+        <h1 class="text-2xl font-bold text-gray-800">
+          ระบบจัดการชั้นเรียน
+        </h1>
+        <p id="teacher-welcome" class="mt-1 text-sm text-gray-500">
+          ยินดีต้อนรับครูผู้สอน
+        </p>
+      </div>
+
+      <button
+        type="button"
+        id="teacher-dashboard-logout"
+        class="rounded-xl border border-purple-200 bg-white px-4 py-2 text-sm font-semibold text-purple-700 shadow-sm hover:bg-purple-50">
+        ออกจากระบบ
+      </button>
+    </header>
+
+    <!-- OVERVIEW -->
+    <section class="mb-8">
+      <h2 class="mb-4 text-lg font-bold text-gray-800">
+        ภาพรวมข้อมูลผู้เรียน
+      </h2>
+
+      <div class="grid grid-cols-2 gap-3 md:grid-cols-4">
+
+        <div class="rounded-2xl border border-purple-100 bg-white p-5 shadow-sm">
+          <p class="text-sm text-gray-500">นักเรียนทั้งหมด</p>
+          <p id="teacher-total-students" class="mt-2 text-3xl font-bold text-purple-700">—</p>
+          <p class="mt-1 text-xs text-gray-400">คน</p>
+        </div>
+
+        <div class="rounded-2xl border border-purple-100 bg-white p-5 shadow-sm">
+          <p class="text-sm text-gray-500">ห้องเรียนทั้งหมด</p>
+          <p class="mt-2 text-3xl font-bold text-purple-700">5</p>
+          <p class="mt-1 text-xs text-gray-400">ห้อง</p>
+        </div>
+
+      </div>
+    </section>
+
+    <!-- ROOM SELECTION -->
+    <section>
+      <div class="mb-4">
+        <h2 class="text-lg font-bold text-gray-800">
+          เลือกห้องเรียน
+        </h2>
+        <p class="mt-1 text-sm text-gray-500">
+          เลือกห้องที่ต้องการตรวจสอบข้อมูลและจัดการเรียนการสอน
+        </p>
+      </div>
+
+      <div class="grid grid-cols-1 gap-3 md:grid-cols-2">
+
+        <button type="button" class="teacher-room-button rounded-2xl border border-purple-100 bg-white p-5 text-left shadow-sm transition hover:border-purple-400 hover:bg-purple-50" data-subject="สังคม" data-room="10">
+          <span class="flex items-center justify-between">
+            <span>
+              <span class="block text-xs font-medium text-purple-600">สังคมศึกษา</span>
+              <span class="mt-1 block text-lg font-bold text-gray-800">ห้อง 10</span>
+            </span>
+            <span class="text-2xl text-purple-500">›</span>
+          </span>
+        </button>
+
+        <button type="button" class="teacher-room-button rounded-2xl border border-purple-100 bg-white p-5 text-left shadow-sm transition hover:border-purple-400 hover:bg-purple-50" data-subject="สังคม" data-room="12">
+          <span class="flex items-center justify-between">
+            <span>
+              <span class="block text-xs font-medium text-purple-600">สังคมศึกษา</span>
+              <span class="mt-1 block text-lg font-bold text-gray-800">ห้อง 12</span>
+            </span>
+            <span class="text-2xl text-purple-500">›</span>
+          </span>
+        </button>
+
+        <button type="button" class="teacher-room-button rounded-2xl border border-purple-100 bg-white p-5 text-left shadow-sm transition hover:border-purple-400 hover:bg-purple-50" data-subject="ประวัติศาสตร์" data-room="6">
+          <span class="flex items-center justify-between">
+            <span>
+              <span class="block text-xs font-medium text-purple-600">ประวัติศาสตร์</span>
+              <span class="mt-1 block text-lg font-bold text-gray-800">ห้อง 6</span>
+            </span>
+            <span class="text-2xl text-purple-500">›</span>
+          </span>
+        </button>
+
+        <button type="button" class="teacher-room-button rounded-2xl border border-purple-100 bg-white p-5 text-left shadow-sm transition hover:border-purple-400 hover:bg-purple-50" data-subject="ประวัติศาสตร์" data-room="7">
+          <span class="flex items-center justify-between">
+            <span>
+              <span class="block text-xs font-medium text-purple-600">ประวัติศาสตร์</span>
+              <span class="mt-1 block text-lg font-bold text-gray-800">ห้อง 7</span>
+            </span>
+            <span class="text-2xl text-purple-500">›</span>
+          </span>
+        </button>
+
+        <button type="button" class="teacher-room-button rounded-2xl border border-purple-100 bg-white p-5 text-left shadow-sm transition hover:border-purple-400 hover:bg-purple-50 md:col-span-2" data-subject="ประวัติศาสตร์" data-room="12">
+          <span class="flex items-center justify-between">
+            <span>
+              <span class="block text-xs font-medium text-purple-600">ประวัติศาสตร์</span>
+              <span class="mt-1 block text-lg font-bold text-gray-800">ห้อง 12</span>
+            </span>
+            <span class="text-2xl text-purple-500">›</span>
+          </span>
+        </button>
+
+      </div>
+    </section>
+
+    <p class="mt-8 text-center text-xs text-gray-400">
+      Student Learning Dashboard · Teacher Management
+    </p>
+
+  </div>
+</section>
+
    
 </body></html>
