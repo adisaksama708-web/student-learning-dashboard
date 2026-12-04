@@ -973,20 +973,17 @@ if (document.readyState === "loading") {
     const dashboard = document.getElementById("teacher-dashboard");
     if (!dashboard) return;
 
-    // แสดงหน้าหลักครู
     dashboard.classList.remove("hidden");
 
-    // ซ่อนปุ่มเปิดหน้าระบบครู
-    const openButton = document.getElementById("teacher-login-open");
-    if (openButton) {
-      openButton.classList.add("hidden");
-    }
-
-    // แสดงข้อความต้อนรับ
     const welcome = document.getElementById("teacher-welcome");
     if (welcome) {
       welcome.textContent =
         "ยินดีต้อนรับ " + ((event.detail || {}).username || "ครูผู้สอน");
+    }
+
+    const studentMain = document.querySelector("main");
+    if (studentMain) {
+      studentMain.classList.add("hidden");
     }
 
     window.scrollTo(0, 0);
