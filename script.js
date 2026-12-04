@@ -620,7 +620,20 @@ function initTeacherLogin() {
     postForm.target = "teacher-login-frame";
     postForm.style.display = "none";
 
-    const fields = ["action", "username", "password", "nonce", "token"];
+    const fields = [
+  "action",
+  "username",
+  "password",
+  "nonce",
+  "token",
+  "subject",
+  "room",
+  "studentId",
+  "column",
+  "status",
+  "title",
+  "score"
+];
 
     fields.forEach(function (fieldName) {
       const input = document.createElement("input");
