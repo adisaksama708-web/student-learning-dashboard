@@ -210,9 +210,13 @@
      <span id="statsStatus">กำลังโหลดข้อมูล...</span><button id="stats-refresh-btn" type="button" onclick="loadWebsiteStats()">รีเฟรชข้อมูล</button>
     </div>
    </section>
-   <div class="mt-8 flex justify-center">
-    <a data-template-id="teacher-contact-button" class="canva-button inline-flex w-full max-w-sm items-center justify-center gap-2 rounded-xl bg-[#06C755] px-5 py-3 font-medium text-white shadow-md transition hover:bg-[#05b34c] hover:shadow-lg focus:outline-none focus:ring-2 focus:ring-[#06C755] focus:ring-offset-2" href="https://line.me/ti/p/-ujeXIC1hS" target="_blank" rel="noopener noreferrer" style="background: rgb(6, 199, 85); color: rgb(255, 255, 255); font-weight: 500; font-style: normal; font-size: 16px;"> <span aria-hidden="true" class="inline-flex h-6 w-6 items-center justify-center rounded-full bg-white text-[#06C755] font-bold text-sm">LINE</span> <span data-template-id="teacher-contact-label" class="canva-text" style="color: rgb(255, 255, 255); font-weight: 500; font-style: normal; font-size: 15px;">ติดต่อคุณครูผู้สอน</span> </a>
-   </div>
+  <!-- ปุ่มติดต่อครูเดิม: ซ่อนไว้ เพราะใช้ปุ่มลอยแทน -->
+<div class="hidden">
+  <a href="https://line.me/ti/p/-ujeXIC1hS"
+     data-template-id="teacher-contact-button">
+    ติดต่อคุณครูผู้สอน
+  </a>
+</div>
    <footer class="mt-6 text-center border-t border-purple-100 pt-6">
     <p data-template-id="teacher-credit" class="canva-text" style="color: rgb(55, 65, 81); font-weight: 500; font-style: normal; font-size: 14px;">คุณครูนที
 อดิศักดิ์ สามา</p>
