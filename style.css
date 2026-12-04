@@ -997,52 +997,6 @@ body.teacher-mode #contact-teacher {
   max-width: 80px;
 }
 
-/* ตรึงคอลัมน์นักเรียน */
-.teacher-jobs-table .teacher-sticky-col {
-  position: sticky !important;
-  background: #ffffff !important;
-  white-space: nowrap !important;
-  overflow: hidden;
-  text-overflow: ellipsis;
-}
-
-/* ตำแหน่งคอลัมน์ที่ 1-4 */
-.teacher-jobs-table .teacher-sticky-0 {
-  left: 0;
-  z-index: 5;
-}
-
-.teacher-jobs-table .teacher-sticky-1 {
-  left: 52px;
-  z-index: 5;
-}
-
-.teacher-jobs-table .teacher-sticky-2 {
-  left: 162px;
-  z-index: 5;
-}
-
-.teacher-jobs-table .teacher-sticky-3 {
-  left: 352px;
-  z-index: 5;
-}
-
-
-/* หัวตารางข้อมูลนักเรียนตรึงด้านบน */
-.teacher-jobs-table thead th.teacher-sticky-col {
-  position: sticky !important;
-  top: 0;
-  z-index: 20 !important;
-}
-
-/* ให้คอลัมน์ซ้ายอยู่เหนือช่องงาน */
-.teacher-jobs-table thead th.teacher-sticky-0,
-.teacher-jobs-table thead th.teacher-sticky-1,
-.teacher-jobs-table thead th.teacher-sticky-2,
-.teacher-jobs-table thead th.teacher-sticky-3 {
-  z-index: 30 !important;
-}
-
 /* หัวตารางฝั่งนักเรียน */
 .teacher-jobs-table .teacher-sticky-header {
   background: #f3f0ff !important;
@@ -1056,13 +1010,11 @@ body.teacher-mode #contact-teacher {
   white-space: nowrap !important;
 }
 
-
-
 /* หัวข้องาน: ตั้งตรง 90 องศา */
 .teacher-jobs-table .teacher-work-header {
-  width: 40px;
-  min-width: 40px;
-  max-width: 40px;
+  width: 60px;
+  min-width: 60px;
+  max-width: 60px;
   height: 155px;
   padding: 4px !important;
 
