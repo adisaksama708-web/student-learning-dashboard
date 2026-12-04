@@ -268,4 +268,36 @@
    
 <script src="script.js"></script>
  
+<script>
+document.addEventListener("DOMContentLoaded", function () {
+  const openButton = document.getElementById("teacher-login-open");
+  const closeButton = document.getElementById("teacher-login-close");
+  const backdrop = document.getElementById("teacher-login-backdrop");
+  const modal = document.getElementById("teacher-login-modal");
+
+  if (!openButton || !modal) {
+    alert("ไม่พบปุ่มหรือหน้าต่างเข้าสู่ระบบครูใน HTML");
+    return;
+  }
+
+  openButton.addEventListener("click", function () {
+    modal.hidden = false;
+    modal.style.display = "flex";
+  });
+
+  function closeModal() {
+    modal.hidden = true;
+    modal.style.display = "none";
+  }
+
+  if (closeButton) {
+    closeButton.addEventListener("click", closeModal);
+  }
+
+  if (backdrop) {
+    backdrop.addEventListener("click", closeModal);
+  }
+});
+</script>
+
 </body></html>
