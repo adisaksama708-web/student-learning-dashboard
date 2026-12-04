@@ -5,7 +5,7 @@
       if (event.ctrlKey) event.preventDefault();
     }, { passive: false });
 
-    lucide.createIcons();
+    lucide.createIcons(); 
 
     const API_URL = 'https://script.google.com/macros/s/AKfycbxq9SqfvsixFM403-dxUxnxzHQbOVIUFfxPuR5eHlAxXVxeRNhsJ74lObaPtkr4kHMf/exec';
     const responseCache = new Map();
@@ -959,6 +959,11 @@ if (document.readyState === "loading") {
       const subject = button.dataset.subject;
       const room = button.dataset.room;
 
+     window.teacherSelectedRoom = {
+  subject: subject,
+  room: room
+};
+     
       const rooms = window.teacherRoomData || [];
 
       const selectedRoom = rooms.find(function (item) {
@@ -1110,3 +1115,470 @@ if (document.readyState === "loading") {
   });
 
 })();
+
+
+// =====================================================
+// TEACHER DASHBOARD - WORK & SCORE MANAGEMENT
+// =====================================================
+
+(function () {
+  const APP_URL =
+    typeof WEB_APP_URL !== "undefined"
+      ? WEB_APP_URL
+      : typeof API_URL !== "undefined"
+        ? API_URL
+        : "";
+
+  const fields = [
+    "action",
+    "nonce",
+    "token",
+    "subject",
+    "room",
+    "studentId",
+    "column",
+    "status",
+    "title",
+    "score"
+  ];
+
+  let requestFrame = document.getElementById("teacher-data-frame");
+  let requestForm = document.getElementById("teacher-data-form");
+
+  if (!requestFrame) {
+    requestFrame = document.createElement("iframe");
+    requestFrame.id = "teacher-data-frame";
+    requestFrame.name = "teacher-data-frame";
+    requestFrame.style.display = "none";
+    document.body.appendChild(requestFrame);
+  }
+
+  if (!requestForm) {
+    requestForm = document.createElement("form");
+    requestForm.id = "teacher-data-form";
+    requestForm.method = "POST";
+    requestForm.target = "teacher-data-frame";
+    requestForm.style.display = "none";
+
+    fields.forEach(function (name) {
+      const input = document.createElement("input");
+      input.type = "hidden";
+      input.name = name;
+      input.id = "teacher-data-" + name;
+      requestForm.appendChild(input);
+    });
+
+    document.body.appendChild(requestForm);
+  }
+
+  requestForm.action = APP_URL;
+
+  function makeNonce() {
+    return typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : Date.now().toString(36) + Math.random().toString(36).slice(2);
+  }
+
+  function sendTeacherAction(action, values) {
+    return new Promise(function (resolve, reject) {
+      if (!APP_URL) {
+        reject(new Error("ไม่พบ URL ของ Google Apps Script"));
+        return;
+      }
+
+      const nonce = makeNonce();
+      let completed = false;
+
+      function finish(error, data) {
+        if (completed) return;
+        completed = true;
+        clearTimeout(timeout);
+        window.removeEventListener("message", listener);
+
+        if (error) reject(error);
+        else resolve(data);
+      }
+
+      function listener(event) {
+        const data = event.data;
+
+        if (
+          !data ||
+          data.type !== "TEACHER_ACTION_RESULT" ||
+          data.nonce !== nonce
+        ) return;
+
+        if (data.action !== action) return;
+
+        if (!data.success) {
+          finish(new Error(data.message || "ดำเนินการไม่สำเร็จ"));
+          return;
+        }
+
+        finish(null, data);
+      }
+
+      const timeout = setTimeout(function () {
+        finish(new Error("หมดเวลารอข้อมูลจาก Google Sheets"));
+      }, 25000);
+
+      window.addEventListener("message", listener);
+
+      fields.forEach(function (name) {
+        const input = document.getElementById("teacher-data-" + name);
+        if (input) input.value = "";
+      });
+
+      document.getElementById("teacher-data-action").value = action;
+      document.getElementById("teacher-data-nonce").value = nonce;
+      document.getElementById("teacher-data-token").value =
+        sessionStorage.getItem("teacherToken") || "";
+
+      Object.keys(values || {}).forEach(function (name) {
+        const input = document.getElementById("teacher-data-" + name);
+        if (input) input.value = values[name];
+      });
+
+      try {
+        requestForm.submit();
+      } catch (error) {
+        finish(new Error("ไม่สามารถส่งข้อมูลไป Google Sheets ได้"));
+      }
+    });
+  }
+
+  function selectedRoom() {
+    const room = window.teacherSelectedRoom;
+
+    if (!room || !room.subject || !room.room) {
+      throw new Error("กรุณาเลือกห้องเรียนก่อน");
+    }
+
+    return room;
+  }
+
+  function makeCell(text, className) {
+    const td = document.createElement("td");
+    td.className = className || "px-3 py-3 text-gray-700";
+    td.textContent = text == null ? "" : String(text);
+    return td;
+  }
+
+  function makeHeaderRow(head, titles) {
+    head.replaceChildren();
+
+    const tr = document.createElement("tr");
+
+    titles.forEach(function (title) {
+      const th = document.createElement("th");
+      th.className = "px-3 py-3 text-left text-sm font-semibold text-gray-700";
+      th.textContent = title;
+      tr.appendChild(th);
+    });
+
+    head.appendChild(tr);
+  }
+
+  function showError(error) {
+    alert(error.message || "เกิดข้อผิดพลาด");
+  }
+
+
+  // ===================================================
+  // LOAD WORK DATA
+  // ===================================================
+
+  async function loadTeacherWork() {
+    try {
+      const room = selectedRoom();
+
+      const data = await sendTeacherAction(
+        "teacher_get_room_work",
+        room
+      );
+
+      const head = document.getElementById("teacher-jobs-head");
+      const body = document.getElementById("teacher-jobs-body");
+
+      if (!head || !body) {
+        throw new Error("ไม่พบตารางจัดการงานใน HTML");
+      }
+
+      const assignments = data.assignments || [];
+      const students = data.students || [];
+
+      const titles = ["ลำดับ", "รหัสนักเรียน", "ชื่อ-นามสกุล", "ชื่อเล่น"]
+        .concat(assignments.map(function (item) {
+          return item.title;
+        }));
+
+      makeHeaderRow(head, titles);
+      body.replaceChildren();
+
+      const statusLabels = {
+        missing: "ยังไม่ส่ง",
+        submitted: "ส่งแล้ว",
+        late: "ส่งช้า",
+        absent: "ไม่มา",
+        no_permission: "ไม่มีสิทธิ์ส่ง"
+      };
+
+      students.forEach(function (student, index) {
+        const tr = document.createElement("tr");
+
+        tr.appendChild(makeCell(index + 1));
+        tr.appendChild(makeCell(student.id));
+        tr.appendChild(makeCell(student.name));
+        tr.appendChild(makeCell(student.nickname));
+
+        assignments.forEach(function (assignment, assignmentIndex) {
+          const td = makeCell("");
+          const select = document.createElement("select");
+
+          select.className =
+            "w-full min-w-28 rounded-lg border border-gray-300 p-2 text-sm";
+
+          select.dataset.studentId = student.id;
+          select.dataset.column = assignment.column;
+
+          const current =
+            student.statuses[assignment.column - 5] || "missing";
+
+          Object.keys(statusLabels).forEach(function (status) {
+            const option = document.createElement("option");
+            option.value = status;
+            option.textContent = statusLabels[status];
+            select.appendChild(option);
+          });
+
+          select.value = current;
+
+          select.addEventListener("change", async function () {
+            select.disabled = true;
+
+            try {
+              await sendTeacherAction(
+                "teacher_update_work_status",
+                {
+                  ...room,
+                  studentId: student.id,
+                  column: assignment.column,
+                  status: select.value
+                }
+              );
+            } catch (error) {
+              showError(error);
+              select.value = current;
+            } finally {
+              select.disabled = false;
+            }
+          });
+
+          td.appendChild(select);
+          tr.appendChild(td);
+        });
+
+        body.appendChild(tr);
+      });
+
+      if (students.length === 0) {
+        const tr = document.createElement("tr");
+        const td = makeCell("ไม่พบรายชื่อนักเรียน");
+        td.colSpan = Math.max(titles.length, 1);
+        tr.appendChild(td);
+        body.appendChild(tr);
+      }
+
+    } catch (error) {
+      showError(error);
+    }
+  }
+
+
+  // ===================================================
+  // ADD WORK
+  // ===================================================
+
+  async function addTeacherWork() {
+    const title = prompt("กรอกชื่อหัวข้องานใหม่");
+    if (title === null) return;
+
+    if (!title.trim()) {
+      alert("กรุณากรอกชื่อหัวข้องาน");
+      return;
+    }
+
+    try {
+      const room = selectedRoom();
+
+      const result = await sendTeacherAction(
+        "teacher_add_work",
+        {
+          ...room,
+          title: title.trim()
+        }
+      );
+
+      alert(result.message || "เพิ่มงานเรียบร้อย");
+      await loadTeacherWork();
+
+    } catch (error) {
+      showError(error);
+    }
+  }
+
+
+  // ===================================================
+  // LOAD SCORE DATA
+  // ===================================================
+
+  async function loadTeacherScores() {
+    try {
+      const room = selectedRoom();
+
+      const data = await sendTeacherAction(
+        "teacher_get_room_scores",
+        room
+      );
+
+      const head = document.getElementById("teacher-scores-head");
+      const body = document.getElementById("teacher-scores-body");
+
+      if (!head || !body) {
+        throw new Error("ไม่พบตารางจัดการคะแนนใน HTML");
+      }
+
+      const columns = data.columns || [];
+      const students = data.students || [];
+
+      const titles = ["ลำดับ", "รหัสนักเรียน", "ชื่อ-นามสกุล", "ชื่อเล่น"]
+        .concat(columns.map(function (item) {
+          return item.title;
+        }));
+
+      makeHeaderRow(head, titles);
+      body.replaceChildren();
+
+      students.forEach(function (student, index) {
+        const tr = document.createElement("tr");
+
+        tr.appendChild(makeCell(index + 1));
+        tr.appendChild(makeCell(student.id));
+        tr.appendChild(makeCell(student.name));
+        tr.appendChild(makeCell(student.nickname));
+
+        columns.forEach(function (column) {
+          const td = makeCell("");
+          const input = document.createElement("input");
+
+          input.type = "number";
+          input.step = "any";
+          input.className =
+            "w-24 rounded-lg border border-gray-300 p-2 text-sm";
+
+          const original = student.scores[column.column];
+          input.value = original == null ? "" : original;
+
+          input.addEventListener("change", async function () {
+            input.disabled = true;
+
+            try {
+              await sendTeacherAction(
+                "teacher_update_score",
+                {
+                  ...room,
+                  studentId: student.id,
+                  column: column.column,
+                  score: input.value
+                }
+              );
+            } catch (error) {
+              showError(error);
+              input.value = original == null ? "" : original;
+            } finally {
+              input.disabled = false;
+            }
+          });
+
+          td.appendChild(input);
+          tr.appendChild(td);
+        });
+
+        body.appendChild(tr);
+      });
+
+      if (students.length === 0) {
+        const tr = document.createElement("tr");
+        const td = makeCell("ไม่พบรายชื่อนักเรียน");
+        td.colSpan = Math.max(titles.length, 1);
+        tr.appendChild(td);
+        body.appendChild(tr);
+      }
+
+    } catch (error) {
+      showError(error);
+    }
+  }
+
+
+  // ===================================================
+  // ADD SCORE HEADER
+  // ===================================================
+
+  async function addTeacherScore() {
+    const title = prompt("กรอกชื่อหัวข้อคะแนนใหม่");
+    if (title === null) return;
+
+    if (!title.trim()) {
+      alert("กรุณากรอกหัวข้อคะแนน");
+      return;
+    }
+
+    try {
+      const room = selectedRoom();
+
+      const result = await sendTeacherAction(
+        "teacher_add_score",
+        {
+          ...room,
+          title: title.trim()
+        }
+      );
+
+      alert(result.message || "เพิ่มหัวข้อคะแนนเรียบร้อย");
+      await loadTeacherScores();
+
+    } catch (error) {
+      showError(error);
+    }
+  }
+
+
+  // ===================================================
+  // BUTTON EVENTS
+  // ===================================================
+
+  document.addEventListener("click", function (event) {
+    const target = event.target;
+    if (!target.closest) return;
+
+    if (target.closest("#teacher-open-jobs")) {
+      loadTeacherWork();
+    }
+
+    if (target.closest("#teacher-open-scores")) {
+      loadTeacherScores();
+    }
+
+    if (target.closest("#teacher-add-job")) {
+      addTeacherWork();
+    }
+
+    if (target.closest("#teacher-add-score")) {
+      addTeacherScore();
+    }
+  });
+
+  console.log("ระบบจัดการงานและคะแนนครูพร้อมทำงาน");
+})();
+
