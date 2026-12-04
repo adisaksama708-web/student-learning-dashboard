@@ -539,3 +539,268 @@ nav[data-template-id="top-navigation"],
 }
 
 /* END TEACHER DASHBOARD CSS */
+
+
+/* =====================================================
+   TEACHER STUDENT MANAGEMENT CSS
+===================================================== */
+
+#teacher-student-management {
+  min-height: 100vh;
+  padding: 24px 16px;
+  background: #f7f5fc;
+  color: #29213d;
+  box-sizing: border-box;
+}
+
+#teacher-student-management.hidden {
+  display: none !important;
+}
+
+.tsm-container {
+  max-width: 1100px;
+  margin: auto;
+}
+
+.tsm-heading {
+  margin-bottom: 22px;
+}
+
+.tsm-heading h2 {
+  font-size: 25px;
+  font-weight: 800;
+  margin: 18px 0 5px;
+}
+
+.tsm-heading p {
+  color: #817991;
+  font-size: 13px;
+  margin: 0;
+}
+
+#tsm-back-dashboard {
+  border: 1px solid #e2d9ef;
+  background: white;
+  color: #62418e;
+  padding: 10px 15px;
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+.tsm-panel {
+  background: white;
+  border: 1px solid #eee9f6;
+  border-radius: 16px;
+  padding: 20px;
+  box-shadow: 0 3px 12px rgba(40,20,70,.04);
+}
+
+.tsm-form-grid {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 15px;
+}
+
+.tsm-panel label,
+.tsm-editor label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  margin-bottom: 7px;
+}
+
+.tsm-panel select,
+.tsm-search-row input,
+.tsm-editor input {
+  width: 100%;
+  min-height: 43px;
+  padding: 10px 12px;
+  border: 1px solid #e5deef;
+  border-radius: 10px;
+  background: white;
+  color: #29213d;
+  font-family: inherit;
+  font-size: 13px;
+  box-sizing: border-box;
+  outline: none;
+}
+
+.tsm-panel select:focus,
+.tsm-search-row input:focus,
+.tsm-editor input:focus {
+  border-color: #8057b7;
+  box-shadow: 0 0 0 3px rgba(128,87,183,.10);
+}
+
+.tsm-search-row {
+  display: flex;
+  gap: 10px;
+  margin-top: 18px;
+}
+
+.tsm-search-row button,
+#tsm-add-button,
+#tsm-save-student {
+  border: 0;
+  border-radius: 10px;
+  background: #67439b;
+  color: white;
+  padding: 11px 18px;
+  font-weight: 700;
+  font-family: inherit;
+  cursor: pointer;
+  white-space: nowrap;
+}
+
+.tsm-actions {
+  display: flex;
+  justify-content: flex-end;
+  margin-top: 15px;
+}
+
+.tsm-result-header {
+  display: flex;
+  justify-content: space-between;
+  align-items: center;
+  gap: 10px;
+  margin: 25px 0 12px;
+}
+
+.tsm-result-header h3 {
+  font-size: 17px;
+  margin: 0;
+}
+
+#tsm-result-count {
+  color: #7650a8;
+  font-size: 12px;
+  font-weight: 700;
+}
+
+.tsm-message {
+  padding: 12px 14px;
+  border-radius: 10px;
+  background: #f0eafa;
+  color: #67439b;
+  font-size: 13px;
+  margin-bottom: 14px;
+}
+
+.tsm-table-wrap {
+  overflow-x: auto;
+  background: white;
+  border: 1px solid #eee9f6;
+  border-radius: 14px;
+}
+
+.tsm-table {
+  width: 100%;
+  border-collapse: collapse;
+  min-width: 620px;
+  font-size: 13px;
+}
+
+.tsm-table th {
+  background: #f1eafb;
+  color: #56377f;
+  text-align: left;
+  padding: 14px 12px;
+  white-space: nowrap;
+}
+
+.tsm-table td {
+  padding: 13px 12px;
+  border-top: 1px solid #f0edf4;
+  vertical-align: middle;
+}
+
+.tsm-table tbody tr:hover {
+  background: #faf8fd;
+}
+
+.tsm-empty {
+  text-align: center;
+  color: #8c8499;
+  padding: 28px !important;
+}
+
+.tsm-editor {
+  margin-top: 20px;
+  padding: 20px;
+  background: white;
+  border: 1px solid #e8def4;
+  border-radius: 16px;
+}
+
+.tsm-editor.hidden {
+  display: none !important;
+}
+
+.tsm-editor h3 {
+  margin: 0 0 18px;
+  font-size: 17px;
+}
+
+.tsm-editor input {
+  margin-bottom: 14px;
+}
+
+.tsm-editor-actions {
+  display: flex;
+  justify-content: flex-end;
+  gap: 10px;
+  margin-top: 5px;
+}
+
+#tsm-cancel-edit {
+  border: 1px solid #e2d9ef;
+  background: white;
+  color: #62418e;
+  padding: 11px 18px;
+  border-radius: 10px;
+  font-weight: 700;
+  cursor: pointer;
+}
+
+#tsm-editor-message {
+  font-size: 12px;
+  margin-bottom: 0;
+}
+
+@media (max-width: 600px) {
+  #teacher-student-management {
+    padding: 16px 12px;
+  }
+
+  .tsm-form-grid {
+    grid-template-columns: 1fr;
+  }
+
+  .tsm-search-row {
+    flex-direction: column;
+  }
+
+  .tsm-search-row button {
+    min-height: 42px;
+  }
+
+  .tsm-actions {
+    justify-content: stretch;
+  }
+
+  #tsm-add-button {
+    width: 100%;
+  }
+
+  .tsm-editor-actions {
+    flex-direction: column-reverse;
+  }
+
+  .tsm-editor-actions button {
+    width: 100%;
+    min-height: 42px;
+  }
+}
+
+/* END TEACHER STUDENT MANAGEMENT CSS */
