@@ -903,22 +903,33 @@ if (document.readyState === "loading") {
 (function () {
   function initTeacherDashboard() {
     const dashboard = document.getElementById("teacher-dashboard");
-
     if (!dashboard) return;
 
-    window.addEventListener("teacherLoginSuccess", function (event) {
-      const detail = event.detail || {};
+    const roomButtons = dashboard.querySelectorAll(".teacher-room-button");
+    const detail = document.getElementById("teacher-room-detail");
+    const backButton = document.getElementById("teacher-room-back");
+    const selectionSection = roomButtons.length
+      ? roomButtons[0].closest("section")
+      : null;
 
-      // ซ่อนหน้าต่างและเนื้อหาส่วนอื่น
+    const subjectLabel = document.getElementById("teacher-room-subject");
+    const roomTitle = document.getElementById("teacher-room-title");
+    const roomTotal = document.getElementById("teacher-room-total");
+    const studentList = document.getElementById("teacher-student-list");
+    const emptyMessage = document.getElementById("teacher-student-empty");
+
+    // แสดงหน้าหลักครูหลังเข้าสู่ระบบ
+    window.addEventListener("teacherLoginSuccess", function (event) {
+      const detailData = event.detail || {};
+
       dashboard.classList.remove("hidden");
 
-      // แสดงชื่อครู
       const welcome = document.getElementById("teacher-welcome");
       if (welcome) {
-        welcome.textContent = "ยินดีต้อนรับ " + (detail.username || "ครูผู้สอน");
+        welcome.textContent =
+          "ยินดีต้อนรับ " + (detailData.username || "ครูผู้สอน");
       }
 
-      // ซ่อนหน้าของนักเรียน
       const studentMain = document.querySelector("main");
       if (studentMain) {
         studentMain.classList.add("hidden");
@@ -926,6 +937,94 @@ if (document.readyState === "loading") {
 
       window.scrollTo(0, 0);
     });
+
+    // เมื่อกดเลือกห้องเรียน
+    roomButtons.forEach(function (button) {
+      button.addEventListener("click", function () {
+        const subject = button.dataset.subject;
+        const room = button.dataset.room;
+
+        const rooms = window.teacherRoomData || [];
+
+        const selectedRoom = rooms.find(function (item) {
+          return item.subject === subject &&
+                 String(item.room) === String(room);
+        });
+
+        if (!selectedRoom) {
+          alert("ยังไม่พบข้อมูลห้องเรียน กรุณาเข้าสู่ระบบใหม่อีกครั้ง");
+          return;
+        }
+
+        if (subjectLabel) {
+          subjectLabel.textContent =
+            subject === "สังคม" ? "สังคมศึกษา" : "ประวัติศาสตร์";
+        }
+
+        if (roomTitle) {
+          roomTitle.textContent = "ห้อง " + room;
+        }
+
+        const students = selectedRoom.studentList || [];
+
+        if (roomTotal) {
+          roomTotal.textContent = "นักเรียน " + students.length + " คน";
+        }
+
+        if (studentList) {
+          studentList.replaceChildren();
+
+          students.forEach(function (student, index) {
+            const tr = document.createElement("tr");
+
+            const values = [
+              index + 1,
+              student.id || "-",
+              student.name || "-",
+              student.nickname || "-"
+            ];
+
+            values.forEach(function (value) {
+              const td = document.createElement("td");
+              td.className = "px-3 py-3 text-gray-700";
+              td.textContent = value;
+              tr.appendChild(td);
+            });
+
+            studentList.appendChild(tr);
+          });
+        }
+
+        if (emptyMessage) {
+          emptyMessage.classList.toggle("hidden", students.length > 0);
+        }
+
+        if (selectionSection) {
+          selectionSection.classList.add("hidden");
+        }
+
+        if (detail) {
+          detail.classList.remove("hidden");
+        }
+
+        window.scrollTo(0, 0);
+      });
+    });
+
+    // ปุ่มกลับไปหน้าเลือกห้อง
+    if (backButton) {
+      backButton.addEventListener("click", function () {
+        if (detail) {
+          detail.classList.add("hidden");
+        }
+
+        if (selectionSection) {
+          selectionSection.classList.remove("hidden");
+        }
+
+        window.scrollTo(0, 0);
+      });
+    }
   }
 
   if (document.readyState === "loading") {
