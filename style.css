@@ -932,3 +932,175 @@ body.teacher-mode #contact-teacher {
     padding: 12px 17px;
   }
 }
+
+
+/* ==========================================
+   TEACHER JOB TABLE - STICKY STUDENT COLUMNS
+========================================== */
+
+/* พื้นที่เลื่อนตารางแนวนอน */
+.teacher-jobs-scroll {
+  width: 100%;
+  max-width: 100%;
+  overflow-x: auto !important;
+  overflow-y: auto;
+  position: relative;
+  isolation: isolate;
+  -webkit-overflow-scrolling: touch;
+}
+
+/* ตาราง */
+.teacher-jobs-table {
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
+  table-layout: fixed;
+  width: max-content;
+  min-width: 100%;
+}
+
+/* ช่องข้อมูลทั่วไป */
+.teacher-jobs-table th,
+.teacher-jobs-table td {
+  box-sizing: border-box;
+  border: 1px solid #e5e7eb;
+  padding: 5px 4px !important;
+  text-align: center;
+  vertical-align: middle;
+}
+
+/* ความกว้างคอลัมน์นักเรียน */
+.teacher-jobs-table th:nth-child(1),
+.teacher-jobs-table td:nth-child(1) {
+  width: 52px;
+  min-width: 52px;
+  max-width: 52px;
+}
+
+.teacher-jobs-table th:nth-child(2),
+.teacher-jobs-table td:nth-child(2) {
+  width: 110px;
+  min-width: 110px;
+  max-width: 110px;
+}
+
+.teacher-jobs-table th:nth-child(3),
+.teacher-jobs-table td:nth-child(3) {
+  width: 190px;
+  min-width: 190px;
+  max-width: 190px;
+}
+
+.teacher-jobs-table th:nth-child(4),
+.teacher-jobs-table td:nth-child(4) {
+  width: 80px;
+  min-width: 80px;
+  max-width: 80px;
+}
+
+/* ตรึงคอลัมน์นักเรียน */
+.teacher-jobs-table .teacher-sticky-col {
+  position: sticky !important;
+  background: #ffffff !important;
+  white-space: nowrap !important;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+/* ตำแหน่งคอลัมน์ที่ 1-4 */
+.teacher-jobs-table .teacher-sticky-0 {
+  left: 0;
+  z-index: 5;
+}
+
+.teacher-jobs-table .teacher-sticky-1 {
+  left: 52px;
+  z-index: 5;
+}
+
+.teacher-jobs-table .teacher-sticky-2 {
+  left: 162px;
+  z-index: 5;
+}
+
+.teacher-jobs-table .teacher-sticky-3 {
+  left: 352px;
+  z-index: 5;
+}
+
+/* หัวตารางฝั่งนักเรียน */
+.teacher-jobs-table .teacher-sticky-header {
+  background: #f3f0ff !important;
+  font-weight: 700;
+  z-index: 10 !important;
+}
+
+/* ชื่อและชื่อเล่นไม่ขึ้นบรรทัดใหม่ */
+.teacher-jobs-table td.teacher-sticky-2,
+.teacher-jobs-table td.teacher-sticky-3 {
+  white-space: nowrap !important;
+}
+
+/* หัวข้องานแนวตั้ง */
+.teacher-jobs-table .teacher-work-header {
+  width: 76px;
+  min-width: 76px;
+  max-width: 76px;
+  height: 155px;
+  padding: 6px 3px !important;
+  background: #f3f0ff;
+  font-size: 12px;
+  font-weight: 600;
+  white-space: normal;
+  overflow-wrap: anywhere;
+  writing-mode: vertical-rl;
+  text-orientation: mixed;
+  text-align: center;
+  vertical-align: middle;
+}
+
+/* ช่องงาน */
+.teacher-jobs-table .teacher-work-cell {
+  width: 76px;
+  min-width: 76px;
+  max-width: 76px;
+  padding: 4px !important;
+}
+
+/* ช่องเปลี่ยนสถานะ */
+.teacher-jobs-table .teacher-work-status {
+  display: block;
+  width: 100%;
+  min-width: 0 !important;
+  max-width: 100%;
+  padding: 5px 2px !important;
+  border: 1px solid #d1d5db;
+  border-radius: 6px;
+  background: #ffffff;
+  font-size: 10px !important;
+  line-height: 1.4;
+  cursor: pointer;
+}
+
+/* แสดงแถวสลับสี */
+.teacher-jobs-table tbody tr:nth-child(even) td {
+  background-color: #fafafa;
+}
+
+.teacher-jobs-table tbody tr:nth-child(even) td.teacher-sticky-col {
+  background-color: #f8f7fc !important;
+}
+
+/* มือถือ */
+@media (max-width: 640px) {
+  .teacher-jobs-scroll {
+    overflow-x: auto !important;
+  }
+
+  .teacher-jobs-table .teacher-work-header {
+    height: 140px;
+  }
+
+  .teacher-jobs-table .teacher-work-status {
+    font-size: 9px !important;
+  }
+}
