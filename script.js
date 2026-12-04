@@ -794,3 +794,167 @@ if (document.readyState === "loading") {
   startTeacherLoginSystem();
 }
 
+
+/* =====================================================
+   TEACHER DASHBOARD CONTROLLER
+   เพิ่มต่อท้าย script.js เดิม
+===================================================== */
+
+(function () {
+  "use strict";
+
+  function initTeacherDashboard() {
+    const dashboard = document.getElementById("teacher-dashboard");
+
+    if (!dashboard) {
+      console.error("ไม่พบส่วน teacher-dashboard ใน index.html");
+      return;
+    }
+
+    const displayName = document.getElementById("teacher-display-name");
+    const displayRole = document.getElementById("teacher-display-role");
+    const backButton = document.getElementById("teacher-back-home");
+    const logoutButton = document.getElementById("teacher-logout-button");
+    const pageContent = document.getElementById("teacher-page-content");
+
+    // แสดงแดชบอร์ดครูทับหน้าเดิม โดยไม่ลบหน้าเดิม
+    function openTeacherDashboard(detail) {
+      const username =
+        detail?.username ||
+        sessionStorage.getItem("teacherUsername") ||
+        "ครู";
+
+      const role =
+        detail?.role ||
+        sessionStorage.getItem("teacherRole") ||
+        "teacher";
+
+      if (displayName) {
+        displayName.textContent = username;
+      }
+
+      if (displayRole) {
+        displayRole.textContent =
+          role.toLowerCase() === "admin"
+            ? "ผู้ดูแลระบบ"
+            : "ครูผู้ใช้งาน";
+      }
+
+      dashboard.classList.remove("hidden");
+
+      // แสดงเป็นหน้าต่างเต็มจอ โดยไม่เปลี่ยนหน้าเดิม
+      Object.assign(dashboard.style, {
+        position: "fixed",
+        inset: "0",
+        zIndex: "99999",
+        overflowY: "auto",
+        background: "#f7f5fc",
+        width: "100%",
+        height: "100%",
+        boxSizing: "border-box"
+      });
+
+      document.body.style.overflow = "hidden";
+    }
+
+    // กลับไปยังหน้าหลักนักเรียน
+    function closeTeacherDashboard() {
+      dashboard.classList.add("hidden");
+      dashboard.style.position = "";
+      dashboard.style.inset = "";
+      dashboard.style.zIndex = "";
+      dashboard.style.overflowY = "";
+      dashboard.style.width = "";
+      dashboard.style.height = "";
+      dashboard.style.boxSizing = "";
+
+      document.body.style.overflow = "";
+    }
+
+    // รับสัญญาณเมื่อ Login สำเร็จ
+    window.addEventListener("teacherLoginSuccess", function (event) {
+      openTeacherDashboard(event.detail || {});
+    });
+
+    // ปุ่มกลับหน้าหลัก
+    if (backButton) {
+      backButton.addEventListener("click", function () {
+        closeTeacherDashboard();
+      });
+    }
+
+    // ปุ่มออกจากระบบ
+    if (logoutButton) {
+      logoutButton.addEventListener("click", function () {
+        const confirmed = window.confirm(
+          "ต้องการออกจากระบบครูใช่หรือไม่?"
+        );
+
+        if (!confirmed) return;
+
+        sessionStorage.removeItem("teacherToken");
+        sessionStorage.removeItem("teacherUsername");
+        sessionStorage.removeItem("teacherRole");
+        sessionStorage.removeItem("teacherPermissions");
+
+        closeTeacherDashboard();
+
+        // เปิดหน้าต่าง Login อีกครั้ง หากมีอยู่
+        const loginModal =
+          document.getElementById("teacher-login-modal");
+
+        if (loginModal) {
+          loginModal.classList.remove("hidden");
+        }
+      });
+    }
+
+    // เมนูจัดการข้อมูล
+    const menuButtons = dashboard.querySelectorAll(
+      "[data-teacher-page]"
+    );
+
+    menuButtons.forEach(function (button) {
+      button.addEventListener("click", function () {
+        const page = button.dataset.teacherPage;
+
+        const pageNames = {
+          students: "จัดการข้อมูลนักเรียน",
+          works: "จัดการงานและคะแนน",
+          overview: "ภาพรวมข้อมูล"
+        };
+
+        if (!pageContent) return;
+
+        pageContent.classList.remove("hidden");
+
+        pageContent.innerHTML = `
+          <h3 style="font-size:18px;font-weight:800;margin:0 0 10px;">
+            ${pageNames[page] || "เมนูจัดการ"}
+          </h3>
+          <p style="font-size:13px;color:#817991;margin:0;">
+            ส่วนนี้จะแสดงเครื่องมือจัดการข้อมูลในขั้นตอนถัดไป
+          </p>
+        `;
+
+        pageContent.scrollIntoView({
+          behavior: "smooth",
+          block: "start"
+        });
+      });
+    });
+  }
+
+  // รองรับกรณีไฟล์ถูกโหลดก่อนหรือหลัง DOM พร้อมใช้งาน
+  if (document.readyState === "loading") {
+    document.addEventListener(
+      "DOMContentLoaded",
+      initTeacherDashboard
+    );
+  } else {
+    initTeacherDashboard();
+  }
+
+})();
+
+/* END TEACHER DASHBOARD CONTROLLER */
