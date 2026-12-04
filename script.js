@@ -112,26 +112,9 @@
 const closePendingWorkModal = () => {
   pendingWorkModal.classList.add('hidden');
   studentPopupPendingWorkShown = true;
-
   document.getElementById('pending-work-close').blur();
-
-  // เปิดหน้าข้อมูลนักเรียน
-  const mainContent = document.querySelector('main');
-  if (mainContent) {
-    mainContent.classList.remove('hidden');
-  }
-
-  // เปิดส่วนแสดงผลนักเรียน
-  const results = document.getElementById('results');
-  if (results) {
-    results.classList.remove('hidden');
-  }
-
-  // แสดงข้อมูลทุกส่วน
-  showResultSection('all');
-
-  // แสดงเมนูหลัก
-  mainMenu.classList.remove('hidden');
+  // กลับไปหน้าสรุปเหมือนระบบเดิม
+  showResultSection('summary-section');
 };
 
     document.getElementById('pending-work-close').addEventListener('click', closePendingWorkModal);
