@@ -770,7 +770,9 @@ function initTeacherLogin() {
     if (!data.success) {
       console.error("Teacher overview:", data.message);
       return;
-    }
+    } 
+   // เก็บข้อมูลห้องเรียนและรายชื่อนักเรียน
+   window.teacherRoomData = data.rooms || [];
 
     // แสดงจำนวนนักเรียนทั้งหมด
     const totalElement = document.getElementById(
