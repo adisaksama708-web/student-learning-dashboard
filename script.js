@@ -108,12 +108,16 @@
       document.getElementById('pending-work-close').focus();
     };
     const closePendingWorkModal = () => {
-      pendingWorkModal.classList.add('hidden');
-      studentPopupPendingWorkShown = true;
-      document.getElementById('pending-work-close').blur();
-      // Only after closing the notice do students return to the summary with the menu visible.
-      showResultSection('summary-section');
-    };
+  pendingWorkModal.classList.add('hidden');
+  studentPopupPendingWorkShown = true;
+  document.getElementById('pending-work-close').blur();
+
+  // แสดงข้อมูลนักเรียนทั้งหมด ไม่บังคับให้กลับไปเฉพาะหน้าสรุป
+  const mainContent = document.querySelector('main');
+  if (mainContent) {
+    mainContent.classList.remove('hidden');
+  }
+};
     document.getElementById('pending-work-close').addEventListener('click', closePendingWorkModal);
     pendingWorkModal.addEventListener('click', (event) => {
       if (event.target === pendingWorkModal) closePendingWorkModal();
