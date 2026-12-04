@@ -967,21 +967,29 @@ if (document.readyState === "loading") {
 // TEACHER DASHBOARD - เปิดหน้าครูหลังเข้าสู่ระบบ
 // ==========================================
 
-
 (function () {
   // แสดงหน้าหลักครูหลังเข้าสู่ระบบ
   window.addEventListener("teacherLoginSuccess", function (event) {
     const dashboard = document.getElementById("teacher-dashboard");
     if (!dashboard) return;
 
+    // แสดงหน้าหลักครู
     dashboard.classList.remove("hidden");
 
+    // ซ่อนปุ่มเปิดหน้าระบบครู
+    const openButton = document.getElementById("teacher-login-open");
+    if (openButton) {
+      openButton.classList.add("hidden");
+    }
+
+    // แสดงข้อความต้อนรับ
     const welcome = document.getElementById("teacher-welcome");
     if (welcome) {
       welcome.textContent =
         "ยินดีต้อนรับ " + ((event.detail || {}).username || "ครูผู้สอน");
     }
 
+    // ซ่อนหน้าหลักนักเรียน
     const studentMain = document.querySelector("main");
     if (studentMain) {
       studentMain.classList.add("hidden");
@@ -989,6 +997,7 @@ if (document.readyState === "loading") {
 
     window.scrollTo(0, 0);
   });
+})();
 
   // ตรวจจับการคลิกปุ่มเลือกห้อง
   document.addEventListener("click", function (event) {
