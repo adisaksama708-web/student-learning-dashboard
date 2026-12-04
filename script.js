@@ -1319,7 +1319,7 @@ if (document.readyState === "loading") {
         missing: "ยังไม่ส่ง",
         submitted: "ส่งแล้ว",
         late: "ส่งช้า",
-        absent: "ไม่มา",
+        absent: "ไม่มาโรงเรียน",
         no_permission: "ไม่มีสิทธิ์ส่ง"
       };
 
