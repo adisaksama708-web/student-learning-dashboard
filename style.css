@@ -805,70 +805,17 @@ nav[data-template-id="top-navigation"],
 
 /* END TEACHER STUDENT MANAGEMENT CSS */
 
-/* ปุ่มติดต่อครูแบบลอย */
-#contact-teacher {
-  position: fixed !important;
-  right: 20px !important;
-  bottom: 20px !important;
-  z-index: 9999 !important;
-  border-radius: 999px !important;
-  padding: 12px 22px !important;
-  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18) !important;
-  display: flex;
-  align-items: center;
-  gap: 8px;
-}
 
-/* รองรับโทรศัพท์ */
-@media (max-width: 640px) {
-  #contact-teacher {
-    right: 14px !important;
-    bottom: 16px !important;
-    padding: 11px 17px !important;
-  }
-}
-#contact-teacher {
-  position: fixed;
-  right: 20px;
-  bottom: 22px;
-  z-index: 99999;
-  display: flex;
-  align-items: center;
-  gap: 9px;
-  padding: 13px 21px;
-  background: #06c755;
-  color: #fff;
-  border-radius: 50px;
-  font-weight: 600;
-  font-size: 15px;
-  text-decoration: none;
-  box-shadow: 0 5px 18px rgba(0,0,0,.2);
-  transition: .2s ease;
-}
-
-#contact-teacher:hover {
-  background: #05b34c;
-  transform: translateY(-3px);
-}
-
-@media (max-width: 640px) {
-  #contact-teacher {
-    right: 14px;
-    bottom: 16px;
-    padding: 12px 17px;
-  }
-}
-
-/* TEACHER LOGIN CARD */
+/* การ์ดเข้าสู่ระบบครูบนหน้าแรกนักเรียน */
 .teacher-login-card {
   width: min(90%, 380px);
   margin: 35px auto;
-  padding: 30px 24px;
+  padding: 28px 24px;
   text-align: center;
-  background: #ffffff;
+  background: #fff;
   border: 1px solid #eee7f7;
   border-radius: 22px;
-  box-shadow: 0 10px 30px rgba(90, 60, 130, 0.10);
+  box-shadow: 0 10px 30px rgba(90, 60, 130, .10);
 }
 
 .teacher-login-icon {
@@ -916,23 +863,39 @@ nav[data-template-id="top-navigation"],
   font-size: 16px;
   font-weight: 600;
   cursor: pointer;
-  transition: 0.2s ease;
+  transition: .2s ease;
 }
 
-.teacher-login-open:hover {
-  background: #69418f;
-  transform: translateY(-2px);
-  box-shadow: 0 5px 14px rgba(128, 84, 173, 0.2);
+/* ปุ่ม LINE ลอยมุมขวาล่าง */
+#contact-teacher {
+  position: fixed !important;
+  right: 20px !important;
+  bottom: 22px !important;
+  z-index: 99999 !important;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 9px;
+  padding: 13px 21px;
+  background: #06c755;
+  color: #fff;
+  border-radius: 50px;
+  font-size: 15px;
+  font-weight: 600;
+  text-decoration: none;
+  box-shadow: 0 5px 18px rgba(0,0,0,.2);
+  transition: .2s ease;
 }
 
-.teacher-login-open svg {
-  width: 19px;
-  height: 19px;
+#contact-teacher:hover {
+  background: #05b34c;
+  transform: translateY(-3px);
 }
 
 @media (max-width: 640px) {
-  .teacher-login-card {
-    margin: 25px auto;
-    padding: 25px 20px;
+  #contact-teacher {
+    right: 14px !important;
+    bottom: 16px !important;
+    padding: 12px 17px;
   }
 }
