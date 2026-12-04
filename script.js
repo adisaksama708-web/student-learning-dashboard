@@ -107,12 +107,16 @@
       pendingWorkModal.classList.remove('hidden');
       document.getElementById('pending-work-close').focus();
     };
-    const closePendingWorkModal = () => {
+const closePendingWorkModal = () => {
   pendingWorkModal.classList.add('hidden');
   studentPopupPendingWorkShown = true;
+
   document.getElementById('pending-work-close').blur();
 
-  // แสดงข้อมูลนักเรียนทั้งหมด ไม่บังคับให้กลับไปเฉพาะหน้าสรุป
+  // แสดงข้อมูลนักเรียนทั้งหมด
+  showResultSection('all');
+
+  // แสดงหน้าข้อมูลหลัก
   const mainContent = document.querySelector('main');
   if (mainContent) {
     mainContent.classList.remove('hidden');
@@ -219,22 +223,56 @@
       formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
     const showResultSection = (section) => {
-      resultSections.forEach(id => {
-        const element = document.querySelector(`[data-template-id="${id}"]`) || document.getElementById(id);
-        if (element) element.classList.toggle('hidden', section !== 'all' && id !== section);
-      });
-      const assignmentCards = document.querySelectorAll('#assignment-grid > [data-pending]');
-      const noPendingMessage = document.getElementById('no-pending-message');
-      if (section === 'all') {
-        assignmentCards.forEach(card => card.classList.remove('hidden'));
-        if (noPendingMessage) noPendingMessage.classList.add('hidden');
-      } else if (section === 'assignment-section') {
-        assignmentCards.forEach(card => card.classList.toggle('hidden', card.dataset.pending !== 'true'));
-        if (noPendingMessage) noPendingMessage.classList.toggle('hidden', [...assignmentCards].some(card => card.dataset.pending === 'true'));
-      }
-      mainMenu.classList.remove('hidden');
-      menuButton.focus();
-    };
+  resultSections.forEach(id => {
+    const element =
+      document.querySelector(`[data-template-id="${id}"]`) ||
+      document.getElementById(id);
+
+    if (element) {
+      element.classList.toggle(
+        'hidden',
+        section !== 'all' && id !== section
+      );
+    }
+  });
+
+  const assignmentCards = document.querySelectorAll(
+    '#assignment-grid > [data-pending]'
+  );
+
+  const noPendingMessage = document.getElementById('no-pending-message');
+
+  if (section === 'all') {
+    // แสดงรายการงานทุกชิ้น
+    assignmentCards.forEach(card => {
+      card.classList.remove('hidden');
+    });
+
+    if (noPendingMessage) {
+      noPendingMessage.classList.add('hidden');
+    }
+  } else if (section === 'assignment-section') {
+    // แสดงเฉพาะงานที่ยังต้องติดตาม
+    assignmentCards.forEach(card => {
+      card.classList.toggle(
+        'hidden',
+        card.dataset.pending !== 'true'
+      );
+    });
+
+    if (noPendingMessage) {
+      noPendingMessage.classList.toggle(
+        'hidden',
+        [...assignmentCards].some(
+          card => card.dataset.pending === 'true'
+        )
+      );
+    }
+  }
+
+  // คงเมนูหลักไว้และใช้งานได้ตามปกติ
+  mainMenu.classList.remove('hidden');
+};
     document.getElementById('home-button').addEventListener('click', showHome);
     document.getElementById('back-button').addEventListener('click', () => {
       if (document.getElementById('results').classList.contains('hidden')) showHome();
