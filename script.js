@@ -1054,6 +1054,46 @@ if (document.readyState === "loading") {
 
       window.scrollTo(0, 0);
     }
+     // ==========================================
+  // ปุ่มออกจากระบบครู
+  // ==========================================
+  document.addEventListener("click", async function (event) {
+    const logoutButton = event.target.closest("#teacher-logout");
+
+    if (!logoutButton) return;
+
+    const confirmLogout = confirm("ต้องการออกจากระบบครูใช่หรือไม่?");
+    if (!confirmLogout) return;
+
+    logoutButton.disabled = true;
+
+    try {
+      // แจ้งระบบให้ยกเลิกเซสชันครู
+      if (typeof window.teacherAuthLogout === "function") {
+        await window.teacherAuthLogout();
+      }
+
+      // ล้างข้อมูลเซสชันที่เก็บไว้
+      sessionStorage.clear();
+
+      // ซ่อนหน้าแดชบอร์ดครู
+      const dashboard = document.getElementById("teacher-dashboard");
+      if (dashboard) dashboard.classList.add("hidden");
+
+      // กลับไปหน้าแรกนักเรียน
+      const studentMain = document.querySelector("main");
+      if (studentMain) studentMain.classList.remove("hidden");
+
+      // ล้างข้อมูลห้องที่เลือก
+      window.teacherSelectedRoom = null;
+      window.teacherRoomData = [];
+
+      window.scrollTo(0, 0);
+
+    } catch (error) {
+      alert("ออกจากระบบไม่สำเร็จ กรุณาลองใหม่");
+      logoutButton.disabled = false;
+    }
   });
 })();
 
