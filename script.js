@@ -85,24 +85,13 @@
     let showPendingWorkPopupIfNeeded = () => {};
     const closeStudentPopup = () => {
   if (!studentPopupScoreOpen || studentPopupScoreHandled) return;
+
   studentPopupOverlay.classList.add('hidden');
   studentPopupScoreOpen = false;
   studentPopupScoreHandled = true;
   studentPopupScoreShown = true;
   studentPopupAck.blur();
-  // เปิดหน้าข้อมูลนักเรียนทั้งหมด
-  const mainContent = document.querySelector('main');
-  if (mainContent) {
-    mainContent.classList.remove('hidden');
-  }
-  const results = document.getElementById('results');
-  if (results) {
-    results.classList.remove('hidden');
-  }
-  showResultSection('all');
-  // คงเมนูหลักไว้
-  mainMenu.classList.remove('hidden');
-  // ส่งต่อไปป๊อปอัปงานค้างตามลำดับเดิม
+  // ส่งต่อไปป๊อปอัปงานค้าง
   showPendingWorkPopupIfNeeded();
 };
     studentPopupAck.addEventListener('click', closeStudentPopup);
@@ -619,9 +608,14 @@ currentStudentHasScorePopup = studentPopupHasValue;
           examSection.classList.add('hidden');
         }
 
-        document.getElementById('results').classList.remove('hidden');
-        resultMenuItems.classList.remove('hidden');
-        showResultSection('summary-section');
+        // แสดงหน้าผลลัพธ์ทั้งหมด
+document.getElementById('results').classList.remove('hidden');
+// แสดงเมนูหลัก
+resultMenuItems.classList.remove('hidden');
+// แสดงข้อมูลนักเรียนทุกส่วนตั้งแต่ค้นหาสำเร็จ
+showResultSection('all');
+// แสดงปุ่มเมนูตามปกติ
+mainMenu.classList.remove('hidden');
       } catch (err) {
         document.getElementById('loading').classList.add('hidden');
         document.getElementById('error-state').classList.remove('hidden');
