@@ -562,3 +562,196 @@ currentStudentHasScorePopup = studentPopupHasValue;
         document.getElementById('error-state').classList.remove('hidden');
       }
     });
+
+
+// =====================================================
+// TEACHER LOGIN SYSTEM
+// ระบบเข้าสู่ระบบครู
+// =====================================================
+
+function initTeacherLogin() {
+  // ป้องกันการผูก Event ซ้ำ
+  if (window.teacherLoginInitialized) return;
+  window.teacherLoginInitialized = true;
+
+  const loginForm = document.getElementById("teacher-login-form");
+  const usernameInput = document.getElementById("teacher-username");
+  const passwordInput = document.getElementById("teacher-password");
+  const messageBox = document.getElementById("teacher-login-message");
+
+  const modal = document.getElementById("teacher-login-modal");
+
+  if (!loginForm || !usernameInput || !passwordInput || !messageBox) {
+    console.error("ไม่พบองค์ประกอบ HTML ของระบบเข้าสู่ระบบครู");
+    return;
+  }
+
+  // URL ของ Google Apps Script
+  const appScriptUrl =
+    typeof WEB_APP_URL !== "undefined"
+      ? WEB_APP_URL
+      : typeof API_URL !== "undefined"
+        ? API_URL
+        : "";
+
+  if (!appScriptUrl) {
+    messageBox.textContent = "ไม่พบ URL ของระบบ กรุณาตรวจสอบการตั้งค่า";
+    return;
+  }
+
+  // สร้าง iframe สำหรับรับผลการตรวจสอบ
+  let loginFrame = document.getElementById("teacher-login-frame");
+
+  if (!loginFrame) {
+    loginFrame = document.createElement("iframe");
+    loginFrame.id = "teacher-login-frame";
+    loginFrame.name = "teacher-login-frame";
+    loginFrame.style.display = "none";
+    document.body.appendChild(loginFrame);
+  }
+
+  // สร้างฟอร์มสำหรับส่งข้อมูลไป Apps Script
+  let postForm = document.getElementById("teacher-login-post-form");
+
+  if (!postForm) {
+    postForm = document.createElement("form");
+    postForm.id = "teacher-login-post-form";
+    postForm.method = "POST";
+    postForm.target = "teacher-login-frame";
+    postForm.style.display = "none";
+
+    const fields = ["action", "username", "password", "nonce"];
+
+    fields.forEach(function (fieldName) {
+      const input = document.createElement("input");
+      input.type = "hidden";
+      input.name = fieldName;
+      input.id = "teacher-post-" + fieldName;
+      postForm.appendChild(input);
+    });
+
+    document.body.appendChild(postForm);
+  }
+
+  postForm.action = appScriptUrl;
+
+  function setMessage(message, color) {
+    messageBox.textContent = message;
+    messageBox.style.color = color || "#444";
+  }
+
+  function postField(name) {
+    return document.getElementById("teacher-post-" + name);
+  }
+
+  let pendingNonce = null;
+  let loginTimeout = null;
+  let isSubmitting = false;
+
+  // รับผลการตรวจสอบจาก Apps Script
+  window.addEventListener("message", function (event) {
+    const data = event.data;
+
+    if (!data || data.type !== "TEACHER_LOGIN_RESULT") return;
+    if (!pendingNonce || data.nonce !== pendingNonce) return;
+
+    clearTimeout(loginTimeout);
+    pendingNonce = null;
+    isSubmitting = false;
+
+    if (data.success === true && data.token) {
+      try {
+        sessionStorage.setItem("teacherToken", data.token);
+        sessionStorage.setItem("teacherUsername", data.username || "");
+        sessionStorage.setItem("teacherRole", data.role || "");
+        sessionStorage.setItem(
+          "teacherPermissions",
+          JSON.stringify(data.permissions || [])
+        );
+      } catch (error) {
+        setMessage("ไม่สามารถบันทึกข้อมูลการเข้าสู่ระบบได้", "#dc2626");
+        return;
+      }
+
+      setMessage("เข้าสู่ระบบสำเร็จ", "#16a34a");
+      passwordInput.value = "";
+
+      // แจ้งสถานะให้ส่วนอื่นของเว็บไซต์ทราบ
+      window.dispatchEvent(
+        new CustomEvent("teacherLoginSuccess", {
+          detail: {
+            username: data.username || "",
+            role: data.role || "",
+            permissions: data.permissions || []
+          }
+        })
+      );
+
+      // ปิดหน้าต่างเข้าสู่ระบบ
+      if (modal) {
+        modal.classList.add("hidden");
+      }
+
+    } else {
+      setMessage(
+        data.message || "ชื่อผู้ใช้หรือรหัสผ่านไม่ถูกต้อง",
+        "#dc2626"
+      );
+      passwordInput.value = "";
+    }
+  });
+
+  // เมื่อกดปุ่มเข้าสู่ระบบ
+  loginForm.addEventListener("submit", function (event) {
+    event.preventDefault();
+
+    if (isSubmitting) return;
+
+    const username = usernameInput.value.trim();
+    const password = passwordInput.value;
+
+    if (!username || !password) {
+      setMessage("กรุณากรอกชื่อผู้ใช้และรหัสผ่าน", "#dc2626");
+      return;
+    }
+
+    isSubmitting = true;
+    setMessage("กำลังตรวจสอบบัญชีครู...", "#2563eb");
+
+    pendingNonce =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : Date.now().toString(36) + Math.random().toString(36).slice(2);
+
+    postField("action").value = "teacher_login";
+    postField("username").value = username;
+    postField("password").value = password;
+    postField("nonce").value = pendingNonce;
+
+    loginTimeout = setTimeout(function () {
+      if (!pendingNonce) return;
+
+      pendingNonce = null;
+      isSubmitting = false;
+
+      setMessage(
+        "ไม่ได้รับคำตอบจากระบบ กรุณาตรวจสอบ Apps Script และลองอีกครั้ง",
+        "#dc2626"
+      );
+    }, 25000);
+
+    try {
+      postForm.submit();
+    } catch (error) {
+      clearTimeout(loginTimeout);
+      pendingNonce = null;
+      isSubmitting = false;
+      setMessage("ไม่สามารถเชื่อมต่อระบบเข้าสู่ระบบได้", "#dc2626");
+    }
+  });
+
+  console.log("ระบบเข้าสู่ระบบครูพร้อมทำงาน");
+}
+
+// เริ่มต้นระบบเข้าสู่ระบบครู
+initTeacherLogin();
