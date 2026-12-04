@@ -972,24 +972,20 @@ if (document.readyState === "loading") {
   window.addEventListener("teacherLoginSuccess", function (event) {
     const dashboard = document.getElementById("teacher-dashboard");
     if (!dashboard) return;
-
     dashboard.classList.remove("hidden");
-
     const welcome = document.getElementById("teacher-welcome");
     if (welcome) {
       welcome.textContent =
         "ยินดีต้อนรับ " + ((event.detail || {}).username || "ครูผู้สอน");
     }
-
     const studentMain = document.querySelector("main");
     if (studentMain) {
       studentMain.classList.add("hidden");
     }
-
     window.scrollTo(0, 0);
   });
-})();
 
+ 
   // ตรวจจับการคลิกปุ่มเลือกห้อง
   document.addEventListener("click", function (event) {
     const button = event.target.closest
