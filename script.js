@@ -84,15 +84,27 @@
     let currentStudentHasPendingWork = false;
     let showPendingWorkPopupIfNeeded = () => {};
     const closeStudentPopup = () => {
-      if (!studentPopupScoreOpen || studentPopupScoreHandled) return;
-      studentPopupOverlay.classList.add('hidden');
-      studentPopupScoreOpen = false;
-      studentPopupScoreHandled = true;
-      studentPopupScoreShown = true;
-      studentPopupAck.blur();
-      // จุดส่งต่อไปป๊อปอัปงานเดิม หลังปิดป๊อปอัปคะแนนแล้วเท่านั้น
-      showPendingWorkPopupIfNeeded();
-    };
+  if (!studentPopupScoreOpen || studentPopupScoreHandled) return;
+  studentPopupOverlay.classList.add('hidden');
+  studentPopupScoreOpen = false;
+  studentPopupScoreHandled = true;
+  studentPopupScoreShown = true;
+  studentPopupAck.blur();
+  // เปิดหน้าข้อมูลนักเรียนทั้งหมด
+  const mainContent = document.querySelector('main');
+  if (mainContent) {
+    mainContent.classList.remove('hidden');
+  }
+  const results = document.getElementById('results');
+  if (results) {
+    results.classList.remove('hidden');
+  }
+  showResultSection('all');
+  // คงเมนูหลักไว้
+  mainMenu.classList.remove('hidden');
+  // ส่งต่อไปป๊อปอัปงานค้างตามลำดับเดิม
+  showPendingWorkPopupIfNeeded();
+};
     studentPopupAck.addEventListener('click', closeStudentPopup);
     studentPopupOverlay.addEventListener('click', (event) => { if (event.target === studentPopupOverlay) closeStudentPopup(); });
 
