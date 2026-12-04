@@ -584,53 +584,70 @@ currentStudentHasScorePopup = studentPopupHasValue;
       }
     });
 
-สำหรับครู
 
-/* =====================================
-   TEACHER LOGIN - UI
-===================================== */
+/* =========================================
+   TEACHER LOGIN MODAL CONTROLS
+========================================= */
 
-(function () {
-  const openBtn = document.getElementById('teacher-login-open');
-  const modal = document.getElementById('teacher-login-modal');
-  const closeBtn = document.getElementById('teacher-login-close');
-  const backdrop = document.getElementById('teacher-login-backdrop');
-  const form = document.getElementById('teacher-login-form');
-  const message = document.getElementById('teacher-login-message');
+(function initTeacherLogin() {
+  function setup() {
+    const openButton = document.getElementById("teacher-login-open");
+    const closeButton = document.getElementById("teacher-login-close");
+    const backdrop = document.getElementById("teacher-login-backdrop");
+    const modal = document.getElementById("teacher-login-modal");
+    const form = document.getElementById("teacher-login-form");
+    const message = document.getElementById("teacher-login-message");
 
-  if (!openBtn || !modal) return;
-
-  function openTeacherLogin() {
-    modal.hidden = false;
-    document.body.style.overflow = 'hidden';
-
-    if (window.lucide) lucide.createIcons();
-
-    setTimeout(() => {
-      document.getElementById('teacher-username')?.focus();
-    }, 100);
-  }
-
-  function closeTeacherLogin() {
-    modal.hidden = true;
-    document.body.style.overflow = '';
-    message.textContent = '';
-  }
-
-  openBtn.addEventListener('click', openTeacherLogin);
-  closeBtn.addEventListener('click', closeTeacherLogin);
-  backdrop.addEventListener('click', closeTeacherLogin);
-
-  document.addEventListener('keydown', function (event) {
-    if (event.key === 'Escape' && !modal.hidden) {
-      closeTeacherLogin();
+    if (!openButton || !modal) {
+      console.error("ไม่พบปุ่มหรือหน้าต่างเข้าสู่ระบบครู");
+      return;
     }
-  });
 
-  form.addEventListener('submit', function (event) {
-    event.preventDefault();
+    // ป้องกันการผูก Event ซ้ำ
+    if (openButton.dataset.initialized === "true") return;
+    openButton.dataset.initialized = "true";
 
-    message.textContent =
-      'หน้าล็อกอินพร้อมแล้ว แต่ยังต้องเชื่อมต่อระบบตรวจสอบบัญชีครู';
-  });
+    // เปิดหน้าต่าง
+    openButton.addEventListener("click", function () {
+      modal.hidden = false;
+      if (message) message.textContent = "";
+
+      const username = document.getElementById("teacher-username");
+      if (username) username.focus();
+    });
+
+    // ปิดหน้าต่าง
+    function closeModal() {
+      modal.hidden = true;
+    }
+
+    if (closeButton) {
+      closeButton.addEventListener("click", closeModal);
+    }
+
+    if (backdrop) {
+      backdrop.addEventListener("click", closeModal);
+    }
+
+    // ป้องกันการส่งฟอร์มแล้วหน้าเว็บรีโหลด
+    if (form) {
+      form.addEventListener("submit", function (event) {
+        event.preventDefault();
+
+        if (message) {
+          message.textContent =
+            "หน้าต่างเข้าสู่ระบบทำงานแล้ว แต่ยังไม่ได้เชื่อมต่อระบบตรวจสอบบัญชีครู";
+        }
+      });
+    }
+
+    console.log("Teacher login modal initialized");
+  }
+
+  if (document.readyState === "loading") {
+    document.addEventListener("DOMContentLoaded", setup);
+  } else {
+    setup();
+  }
 })();
+
