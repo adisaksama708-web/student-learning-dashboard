@@ -107,21 +107,32 @@
       pendingWorkModal.classList.remove('hidden');
       document.getElementById('pending-work-close').focus();
     };
+
 const closePendingWorkModal = () => {
   pendingWorkModal.classList.add('hidden');
   studentPopupPendingWorkShown = true;
 
   document.getElementById('pending-work-close').blur();
 
-  // แสดงข้อมูลนักเรียนทั้งหมด
-  showResultSection('all');
-
-  // แสดงหน้าข้อมูลหลัก
+  // เปิดหน้าข้อมูลนักเรียน
   const mainContent = document.querySelector('main');
   if (mainContent) {
     mainContent.classList.remove('hidden');
   }
+
+  // เปิดส่วนแสดงผลนักเรียน
+  const results = document.getElementById('results');
+  if (results) {
+    results.classList.remove('hidden');
+  }
+
+  // แสดงข้อมูลทุกส่วน
+  showResultSection('all');
+
+  // แสดงเมนูหลัก
+  mainMenu.classList.remove('hidden');
 };
+
     document.getElementById('pending-work-close').addEventListener('click', closePendingWorkModal);
     pendingWorkModal.addEventListener('click', (event) => {
       if (event.target === pendingWorkModal) closePendingWorkModal();
