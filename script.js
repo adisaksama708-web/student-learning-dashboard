@@ -989,12 +989,6 @@ if (document.readyState === "loading") {
         "ยินดีต้อนรับ " + ((event.detail || {}).username || "ครูผู้สอน");
     }
 
-    // ซ่อนหน้าหลักนักเรียน
-    const studentMain = document.querySelector("main");
-    if (studentMain) {
-      studentMain.classList.add("hidden");
-    }
-
     window.scrollTo(0, 0);
   });
 })();
