@@ -620,7 +620,7 @@ function initTeacherLogin() {
     postForm.target = "teacher-login-frame";
     postForm.style.display = "none";
 
-    const fields = ["action", "username", "password", "nonce"];
+    const fields = ["action", "username", "password", "nonce", "token"];
 
     fields.forEach(function (fieldName) {
       const input = document.createElement("input");
@@ -747,6 +747,105 @@ function initTeacherLogin() {
       pendingNonce = null;
       isSubmitting = false;
       setMessage("ไม่สามารถเชื่อมต่อระบบเข้าสู่ระบบได้", "#dc2626");
+    }
+  });
+   
+  // ==========================================
+  // TEACHER DASHBOARD - LOAD GOOGLE SHEETS DATA
+  // ==========================================
+
+  let overviewNonce = null;
+  let overviewTimeout = null;
+
+  // รับข้อมูลภาพรวมจาก Apps Script
+  window.addEventListener("message", function (event) {
+    const data = event.data;
+
+    if (!data || data.type !== "TEACHER_OVERVIEW_RESULT") return;
+    if (!overviewNonce || data.nonce !== overviewNonce) return;
+
+    clearTimeout(overviewTimeout);
+    overviewNonce = null;
+
+    if (!data.success) {
+      console.error("Teacher overview:", data.message);
+      return;
+    }
+
+    // แสดงจำนวนนักเรียนทั้งหมด
+    const totalElement = document.getElementById(
+      "teacher-total-students"
+    );
+
+    if (totalElement) {
+      totalElement.textContent = Number(data.totalStudents || 0)
+        .toLocaleString("th-TH");
+    }
+
+    // แสดงจำนวนนักเรียนแยกตามห้อง
+    (data.rooms || []).forEach(function (room) {
+      const button = document.querySelector(
+        '.teacher-room-button[data-subject="' +
+        room.subject +
+        '"][data-room="' +
+        room.room +
+        '"]'
+      );
+
+      if (!button) return;
+
+      let count = button.querySelector(".teacher-room-count");
+
+      if (!count) {
+        count = document.createElement("span");
+        count.className = "teacher-room-count";
+        count.style.display = "block";
+        count.style.fontSize = "13px";
+        count.style.color = "#64748b";
+        count.style.marginTop = "5px";
+
+        const title = button.querySelector(".text-lg");
+
+        if (title) {
+          title.insertAdjacentElement("afterend", count);
+        }
+      }
+
+      count.textContent =
+        Number(room.students || 0).toLocaleString("th-TH") +
+        " คน";
+    });
+  });
+
+  // ขอข้อมูลเมื่อครูเข้าสู่ระบบสำเร็จ
+  window.addEventListener("teacherLoginSuccess", function () {
+
+    const token = sessionStorage.getItem("teacherToken");
+
+    if (!token) return;
+
+    overviewNonce =
+      typeof crypto !== "undefined" && crypto.randomUUID
+        ? crypto.randomUUID()
+        : Date.now().toString(36) + Math.random().toString(36).slice(2);
+
+    postField("action").value = "teacher_get_overview";
+    postField("token").value = token;
+    postField("nonce").value = overviewNonce;
+
+    clearTimeout(overviewTimeout);
+
+    overviewTimeout = setTimeout(function () {
+      overviewNonce = null;
+      console.error("หมดเวลารอข้อมูลภาพรวมจาก Google Sheets");
+    }, 25000);
+
+    try {
+      postForm.submit();
+    } catch (error) {
+      clearTimeout(overviewTimeout);
+      overviewNonce = null;
+      console.error("ไม่สามารถเรียกข้อมูลห้องเรียนได้", error);
     }
   });
 
