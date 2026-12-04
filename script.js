@@ -774,6 +774,18 @@ function initTeacherLogin() {
    // เก็บข้อมูลห้องเรียนและรายชื่อนักเรียน
    window.teacherRoomData = data.rooms || [];
 
+   console.log("ข้อมูลห้องเรียนทั้งหมด:", window.teacherRoomData);
+
+console.log(
+  "ข้อมูลนักเรียนห้องแรก:",
+  window.teacherRoomData[0]
+);
+
+console.log(
+  "รายชื่อนักเรียนห้องแรก:",
+  window.teacherRoomData[0]?.studentList
+);
+   
     // แสดงจำนวนนักเรียนทั้งหมด
     const totalElement = document.getElementById(
       "teacher-total-students"
