@@ -1038,3 +1038,62 @@ if (document.readyState === "loading") {
     }
   });
 })();
+
+// =====================================================
+// TEACHER MANAGEMENT MENU
+// เมนูจัดการงานและคะแนน
+// =====================================================
+
+(function () {
+
+  function showTeacherView(view) {
+    const menu = document.getElementById("teacher-management-menu");
+    const jobs = document.getElementById("teacher-jobs-view");
+    const scores = document.getElementById("teacher-scores-view");
+
+    if (!menu || !jobs || !scores) return;
+
+    menu.classList.toggle("hidden", view !== "menu");
+    jobs.classList.toggle("hidden", view !== "jobs");
+    scores.classList.toggle("hidden", view !== "scores");
+
+    window.scrollTo(0, 0);
+  }
+
+  document.addEventListener("click", function (event) {
+
+    const target = event.target;
+
+    if (!target.closest) return;
+
+    // เมื่อเลือกห้อง ให้เริ่มที่เมนูหลัก
+    if (target.closest(".teacher-room-button")) {
+      showTeacherView("menu");
+    }
+
+    // เปิดหน้าจัดการงาน
+    if (target.closest("#teacher-open-jobs")) {
+      showTeacherView("jobs");
+    }
+
+    // เปิดหน้าจัดการคะแนน
+    if (target.closest("#teacher-open-scores")) {
+      showTeacherView("scores");
+    }
+
+    // กลับไปเมนูหลัก
+    if (
+      target.closest("#teacher-jobs-back") ||
+      target.closest("#teacher-scores-back")
+    ) {
+      showTeacherView("menu");
+    }
+
+    // กลับไปเลือกห้อง
+    if (target.closest("#teacher-room-back")) {
+      showTeacherView("menu");
+    }
+
+  });
+
+})();
