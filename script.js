@@ -1326,117 +1326,165 @@ if (document.readyState === "loading") {
   }
 
 
-  // ===================================================
-  // LOAD WORK DATA
-  // ===================================================
+// ===================================================
+// LOAD WORK DATA - STICKY STUDENT COLUMNS
+// ===================================================
 
-  async function loadTeacherWork() {
-    try {
-      const room = selectedRoom();
+async function loadTeacherWork() {
+  try {
+    const room = selectedRoom();
 
-      const data = await sendTeacherAction(
-        "teacher_get_room_work",
-        room
-      );
+    const data = await sendTeacherAction(
+      "teacher_get_room_work",
+      room
+    );
 
-      const head = document.getElementById("teacher-jobs-head");
-      const body = document.getElementById("teacher-jobs-body");
+    const head = document.getElementById("teacher-jobs-head");
+    const body = document.getElementById("teacher-jobs-body");
 
-      if (!head || !body) {
-        throw new Error("ไม่พบตารางจัดการงานใน HTML");
+    if (!head || !body) {
+      throw new Error("ไม่พบตารางจัดการงานใน HTML");
+    }
+
+    const assignments = data.assignments || [];
+    const students = data.students || [];
+
+    const titles = [
+      "ลำดับ",
+      "รหัสนักเรียน",
+      "ชื่อ-นามสกุล",
+      "ชื่อเล่น"
+    ].concat(assignments.map(function (item) {
+      return item.title;
+    }));
+
+    makeHeaderRow(head, titles);
+    body.replaceChildren();
+
+    // กำหนดรูปแบบตารางและพื้นที่เลื่อน
+    const table = head.closest("table");
+
+    if (table) {
+      table.classList.add("teacher-jobs-table");
+
+      const wrapper = table.parentElement;
+      if (wrapper) {
+        wrapper.classList.add("teacher-jobs-scroll");
       }
+    }
 
-      const assignments = data.assignments || [];
-      const students = data.students || [];
+    // จัดรูปแบบหัวตาราง
+    const headerRow = head.querySelector("tr");
 
-      const titles = ["ลำดับ", "รหัสนักเรียน", "ชื่อ-นามสกุล", "ชื่อเล่น"]
-        .concat(assignments.map(function (item) {
-          return item.title;
-        }));
+    if (headerRow) {
+      const headerCells = headerRow.querySelectorAll("th, td");
 
-      makeHeaderRow(head, titles);
-      body.replaceChildren();
+      headerCells.forEach(function (cell, index) {
+        if (index < 4) {
+          cell.classList.add("teacher-sticky-col");
+          cell.classList.add("teacher-sticky-header");
+          cell.classList.add("teacher-sticky-" + index);
+        } else {
+          cell.classList.add("teacher-work-header");
+        }
+      });
+    }
 
-      const statusLabels = {
-        missing: "ยังไม่ส่ง",
-        submitted: "ส่งแล้ว",
-        late: "ส่งช้า",
-        absent: "ไม่มาโรงเรียน",
-        no_permission: "ไม่มีสิทธิ์ส่ง"
-      };
+    const statusLabels = {
+      missing: "ยังไม่ส่ง",
+      submitted: "ส่งแล้ว",
+      late: "ส่งช้า",
+      absent: "ไม่มาโรงเรียน",
+      no_permission: "ไม่มีสิทธิ์ส่ง"
+    };
 
-      students.forEach(function (student, index) {
-        const tr = document.createElement("tr");
+    students.forEach(function (student, index) {
+      const tr = document.createElement("tr");
 
-        tr.appendChild(makeCell(index + 1));
-        tr.appendChild(makeCell(student.id));
-        tr.appendChild(makeCell(student.name));
-        tr.appendChild(makeCell(student.nickname));
+      const studentValues = [
+        index + 1,
+        student.id,
+        student.name,
+        student.nickname
+      ];
 
-        assignments.forEach(function (assignment, assignmentIndex) {
-          const td = makeCell("");
-          const select = document.createElement("select");
+      studentValues.forEach(function (value, columnIndex) {
+        const td = makeCell(value);
 
-          select.className =
-            "w-full min-w-28 rounded-lg border border-gray-300 p-2 text-sm";
+        td.classList.add("teacher-sticky-col");
+        td.classList.add("teacher-sticky-" + columnIndex);
 
-          select.dataset.studentId = student.id;
-          select.dataset.column = assignment.column;
-
-          const current =
-            student.statuses[assignment.column - 5] || "missing";
-
-          Object.keys(statusLabels).forEach(function (status) {
-            const option = document.createElement("option");
-            option.value = status;
-            option.textContent = statusLabels[status];
-            select.appendChild(option);
-          });
-
-          select.value = current;
-
-          select.addEventListener("change", async function () {
-            select.disabled = true;
-
-            try {
-              await sendTeacherAction(
-                "teacher_update_work_status",
-                {
-                  ...room,
-                  studentId: student.id,
-                  column: assignment.column,
-                  status: select.value
-                }
-              );
-            } catch (error) {
-              showError(error);
-              select.value = current;
-            } finally {
-              select.disabled = false;
-            }
-          });
-
-          td.appendChild(select);
-          tr.appendChild(td);
-        });
-
-        body.appendChild(tr);
+        tr.appendChild(td);
       });
 
-      if (students.length === 0) {
-        const tr = document.createElement("tr");
-        const td = makeCell("ไม่พบรายชื่อนักเรียน");
-        td.colSpan = Math.max(titles.length, 1);
+      assignments.forEach(function (assignment) {
+        const td = makeCell("");
+        td.classList.add("teacher-work-cell");
+
+        const select = document.createElement("select");
+
+        select.className = "teacher-work-status";
+
+        select.dataset.studentId = student.id;
+        select.dataset.column = assignment.column;
+
+        const current =
+          student.statuses[assignment.column - 5] || "missing";
+
+        Object.keys(statusLabels).forEach(function (status) {
+          const option = document.createElement("option");
+          option.value = status;
+          option.textContent = statusLabels[status];
+          select.appendChild(option);
+        });
+
+        select.value = current;
+
+        select.addEventListener("change", async function () {
+          const previousValue = current;
+          const newValue = select.value;
+
+          select.disabled = true;
+
+          try {
+            await sendTeacherAction(
+              "teacher_update_work_status",
+              {
+                ...room,
+                studentId: student.id,
+                column: assignment.column,
+                status: newValue
+              }
+            );
+          } catch (error) {
+            showError(error);
+            select.value = previousValue;
+          } finally {
+            select.disabled = false;
+          }
+        });
+
+        td.appendChild(select);
         tr.appendChild(td);
-        body.appendChild(tr);
-      }
+      });
 
-    } catch (error) {
-      showError(error);
+      body.appendChild(tr);
+    });
+
+    if (students.length === 0) {
+      const tr = document.createElement("tr");
+      const td = makeCell("ไม่พบรายชื่อนักเรียน");
+      td.colSpan = Math.max(titles.length, 1);
+      tr.appendChild(td);
+      body.appendChild(tr);
     }
+
+  } catch (error) {
+    showError(error);
   }
+}
 
-
+ 
   // ===================================================
   // ADD WORK
   // ===================================================
