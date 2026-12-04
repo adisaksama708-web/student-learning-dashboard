@@ -804,3 +804,26 @@ nav[data-template-id="top-navigation"],
 }
 
 /* END TEACHER STUDENT MANAGEMENT CSS */
+
+/* ปุ่มติดต่อครูแบบลอย */
+#contact-teacher {
+  position: fixed !important;
+  right: 20px !important;
+  bottom: 20px !important;
+  z-index: 9999 !important;
+  border-radius: 999px !important;
+  padding: 12px 22px !important;
+  box-shadow: 0 6px 20px rgba(0, 0, 0, 0.18) !important;
+  display: flex;
+  align-items: center;
+  gap: 8px;
+}
+
+/* รองรับโทรศัพท์ */
+@media (max-width: 640px) {
+  #contact-teacher {
+    right: 14px !important;
+    bottom: 16px !important;
+    padding: 11px 17px !important;
+  }
+}
