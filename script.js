@@ -20,18 +20,18 @@
       const statsPanel = document.querySelector('.website-stats');
       const statIds = ["totalViews", "totalAssignments", "totalSubmitted", "totalMissing"];
       const showStatsError = (message) => {
-        statIds.forEach((id) => document.getElementById(id).textContent = "โ€”");
+        statIds.forEach((id) => document.getElementById(id).textContent = "—");
         document.getElementById('subject-room-stats').innerHTML = '';
         statsStatus.textContent = message;
         statsStatus.style.color = "#dc2626";
       };
-      statsStatus.textContent = "เธเธณเธฅเธฑเธเนเธซเธฅเธ”เธเนเธญเธกเธนเธฅ...";
+      statsStatus.textContent = "กำลังโหลดข้อมูล...";
       statsStatus.style.color = "#3973c6";
       refreshButton.disabled = true;
       statsPanel.classList.add('stats-loading');
 
       if (!WEB_APP_URL || !/\/exec(?:$|[?#])/.test(WEB_APP_URL)) {
-        showStatsError("เนเธกเนเธชเธฒเธกเธฒเธฃเธ–เนเธซเธฅเธ”เธเนเธญเธกเธนเธฅเนเธ”เน: เธเธฃเธธเธ“เธฒเนเธเน URL เธเธญเธ Google Apps Script Web App เธ—เธตเนเธฅเธเธ—เนเธฒเธขเธ”เนเธงเธข /exec เนเธกเนเนเธเนเธฅเธดเธเธเนเนเธเนเนเธ Google Sheets");
+        showStatsError("ไม่สามารถโหลดข้อมูลได้: กรุณาใช้ URL ของ Google Apps Script Web App ที่ลงท้ายด้วย /exec ไม่ใช่ลิงก์แก้ไข Google Sheets");
         return;
       }
 
@@ -41,7 +41,7 @@
             value !== undefined && value !== null && value !== "" && Number.isFinite(Number(value))
           );
         if (!hasValidStats) {
-          showStatsError("เนเธกเนเธชเธฒเธกเธฒเธฃเธ–เนเธซเธฅเธ”เธเนเธญเธกเธนเธฅเธชเธ–เธดเธ•เธดเนเธ”เน");
+          showStatsError("ไม่สามารถโหลดข้อมูลสถิติได้");
           return;
         }
 
@@ -50,9 +50,9 @@
         document.getElementById("totalSubmitted").textContent = Number(data.totalSubmitted).toLocaleString("th-TH");
         document.getElementById("totalMissing").textContent = Number(data.totalMissing).toLocaleString("th-TH");
         const subjectRoomStats = document.getElementById('subject-room-stats');
-        const groups = [{ label: 'เธชเธฑเธเธเธกเธจเธถเธเธฉเธฒ', key: 'เธชเธฑเธเธเธก', rooms: ['10', '12'] }, { label: 'เธเธฃเธฐเธงเธฑเธ•เธดเธจเธฒเธชเธ•เธฃเน', key: 'เธเธฃเธฐเธงเธฑเธ•เธดเธจเธฒเธชเธ•เธฃเน', rooms: ['6', '7', '12'] }];
-        subjectRoomStats.innerHTML = groups.map(group => `<div class="subject-group-title">${group.label}</div>${group.rooms.map(room => { const item = data.bySubject?.[group.key]?.[room] || {}; const totalAssignments = Number(item.totalAssignments) || 0; const submitted = Number(item.totalSubmitted) || 0; const missing = Number(item.totalMissing) || 0; const submittedPercent = item.submittedPercent ?? 0; const missingPercent = item.missingPercent ?? 0; const uniqueStudents = item.uniqueStudents ?? 0; const totalNoPermission = item.totalNoPermission ?? 0; const submittedWidth = Math.max(0, Math.min(100, Number(submittedPercent) || 0)); const missingWidth = Math.max(0, Math.min(100, Number(missingPercent) || 0)); return `<div class="room-stat-card"><div class="room-stat-title">${group.label} เธซเนเธญเธ ${room}</div><div class="room-stat-values"><span class="room-stat-total">เธเธฒเธเธ—เธฑเนเธเธซเธกเธ”<strong>${totalAssignments.toLocaleString('th-TH')}</strong></span><span class="room-stat-submitted">เธชเนเธเนเธฅเนเธง<strong>${submitted.toLocaleString('th-TH')}</strong></span><span class="room-stat-missing">เธขเธฑเธเนเธกเนเธชเนเธ<strong>${missing.toLocaleString('th-TH')}</strong></span></div><div class="mt-3"><div class="flex justify-between gap-2 text-[10px] font-semibold"><span class="text-[#31845a]">เธชเนเธเนเธฅเนเธง ${submittedPercent}%</span><span class="text-[#c27a20]">เธขเธฑเธเนเธกเนเธชเนเธ ${missingPercent}%</span></div><div class="mt-1 flex h-3 w-full overflow-hidden rounded-full bg-red-500" aria-label="เธชเธฑเธ”เธชเนเธงเธเธเธฒเธฃเธชเนเธเธเธฒเธ"><div class="h-full bg-[#31845a]" style="width:${submittedWidth}%"></div></div><div class="mt-2 flex justify-between gap-2 text-[10px] font-semibold text-[#748091]"><span>เธเธฑเธเน€เธฃเธตเธขเธ ${uniqueStudents} เธเธ</span><span class="text-right">เนเธกเนเธกเธตเธชเธดเธ—เธเธดเนเธชเนเธ ${totalNoPermission} เธเธฒเธ</span></div></div></div>`; }).join('')}`).join('');
-        statsStatus.textContent = "เธญเธฑเธเน€เธ”เธ•เธเนเธญเธกเธนเธฅเนเธฅเนเธง";
+        const groups = [{ label: 'สังคมศึกษา', key: 'สังคม', rooms: ['10', '12'] }, { label: 'ประวัติศาสตร์', key: 'ประวัติศาสตร์', rooms: ['6', '7', '12'] }];
+        subjectRoomStats.innerHTML = groups.map(group => `<div class="subject-group-title">${group.label}</div>${group.rooms.map(room => { const item = data.bySubject?.[group.key]?.[room] || {}; const totalAssignments = Number(item.totalAssignments) || 0; const submitted = Number(item.totalSubmitted) || 0; const missing = Number(item.totalMissing) || 0; const submittedPercent = item.submittedPercent ?? 0; const missingPercent = item.missingPercent ?? 0; const uniqueStudents = item.uniqueStudents ?? 0; const totalNoPermission = item.totalNoPermission ?? 0; const submittedWidth = Math.max(0, Math.min(100, Number(submittedPercent) || 0)); const missingWidth = Math.max(0, Math.min(100, Number(missingPercent) || 0)); return `<div class="room-stat-card"><div class="room-stat-title">${group.label} ห้อง ${room}</div><div class="room-stat-values"><span class="room-stat-total">งานทั้งหมด<strong>${totalAssignments.toLocaleString('th-TH')}</strong></span><span class="room-stat-submitted">ส่งแล้ว<strong>${submitted.toLocaleString('th-TH')}</strong></span><span class="room-stat-missing">ยังไม่ส่ง<strong>${missing.toLocaleString('th-TH')}</strong></span></div><div class="mt-3"><div class="flex justify-between gap-2 text-[10px] font-semibold"><span class="text-[#31845a]">ส่งแล้ว ${submittedPercent}%</span><span class="text-[#c27a20]">ยังไม่ส่ง ${missingPercent}%</span></div><div class="mt-1 flex h-3 w-full overflow-hidden rounded-full bg-red-500" aria-label="สัดส่วนการส่งงาน"><div class="h-full bg-[#31845a]" style="width:${submittedWidth}%"></div></div><div class="mt-2 flex justify-between gap-2 text-[10px] font-semibold text-[#748091]"><span>นักเรียน ${uniqueStudents} คน</span><span class="text-right">ไม่มีสิทธิ์ส่ง ${totalNoPermission} งาน</span></div></div></div>`; }).join('')}`).join('');
+        statsStatus.textContent = "อัปเดตข้อมูลแล้ว";
         statsStatus.style.color = "#8993a1";
       };
 
@@ -63,7 +63,7 @@
       script.src = WEB_APP_URL + "?action=stats&callback=handleStats&t=" + Date.now();
       const finishLoading = () => { statsLoading = false; refreshButton.disabled = false; statsPanel.classList.remove('stats-loading'); };
       script.onload = finishLoading;
-      script.onerror = function() { showStatsError("เนเธกเนเธชเธฒเธกเธฒเธฃเธ–เนเธซเธฅเธ”เธเนเธญเธกเธนเธฅเธชเธ–เธดเธ•เธดเนเธ”เน"); finishLoading(); };
+      script.onerror = function() { showStatsError("ไม่สามารถโหลดข้อมูลสถิติได้"); finishLoading(); };
       document.body.appendChild(script);
     }
 
@@ -74,7 +74,7 @@
     const studentPopupTitle = document.getElementById('studentPopup-title');
     const studentPopupValue = document.getElementById('studentPopup-value');
     const studentPopupAck = document.getElementById('studentPopup-ack');
-    // เธชเธ–เธฒเธเธฐเธเธดเธงเน€เธเธเธฒเธฐเธเธฒเธฃเธเนเธเธซเธฒเธเธฑเธเน€เธฃเธตเธขเธเนเธ•เนเธฅเธฐเธเธฃเธฑเนเธ เธเนเธญเธเธเธฑเธ callback เน€เธเธดเธ”เธเนเธณ
+    // สถานะคิวเฉพาะการค้นหานักเรียนแต่ละครั้ง ป้องกัน callback เปิดซ้ำ
     let studentPopupQueueStarted = false;
     let studentPopupScoreOpen = false;
     let studentPopupScoreHandled = false;
@@ -90,7 +90,7 @@
       studentPopupScoreHandled = true;
       studentPopupScoreShown = true;
       studentPopupAck.blur();
-      // เธเธธเธ”เธชเนเธเธ•เนเธญเนเธเธเนเธญเธเธญเธฑเธเธเธฒเธเน€เธ”เธดเธก เธซเธฅเธฑเธเธเธดเธ”เธเนเธญเธเธญเธฑเธเธเธฐเนเธเธเนเธฅเนเธงเน€เธ—เนเธฒเธเธฑเนเธ
+      // จุดส่งต่อไปป๊อปอัปงานเดิม หลังปิดป๊อปอัปคะแนนแล้วเท่านั้น
       showPendingWorkPopupIfNeeded();
     };
     studentPopupAck.addEventListener('click', closeStudentPopup);
@@ -197,7 +197,7 @@
     const filterRoomStats = (filter) => {
       subjectRoomStats.classList.remove('hidden');
       document.querySelectorAll('#subject-room-stats .subject-group-title, #subject-room-stats .room-stat-card').forEach((el) => {
-        const matches = filter === 'all' || (filter === 'social' && el.textContent.includes('เธชเธฑเธเธเธกเธจเธถเธเธฉเธฒ')) || (filter === 'history' && el.textContent.includes('เธเธฃเธฐเธงเธฑเธ•เธดเธจเธฒเธชเธ•เธฃเน'));
+        const matches = filter === 'all' || (filter === 'social' && el.textContent.includes('สังคมศึกษา')) || (filter === 'history' && el.textContent.includes('ประวัติศาสตร์'));
         el.classList.toggle('hidden', !matches);
       });
       subjectRoomStats.scrollIntoView({ behavior: 'smooth', block: 'start' });
@@ -207,34 +207,13 @@
     const formCard = document.querySelector('[data-template-id="search-card"]');
     const resultSections = ['info-card', 'announcements-section', 'assignment-section', 'summary-section', 'exam-section', 'grade-section'];
     const resultMenuItems = document.getElementById('result-menu-items');
-   
-const showHome = () => {
-  // เธเนเธญเธเธเธฅเธเธฒเธฃเธเนเธเธซเธฒเนเธฅเธฐเธเนเธญเธเธงเธฒเธกเนเธเนเธเน€เธ•เธทเธญเธ
-  document.getElementById('results').classList.add('hidden');
-  document.getElementById('error-state').classList.add('hidden');
-  document.getElementById('loading').classList.add('hidden');
-
-  // เธฅเนเธฒเธเธเนเธญเธเธเธฃเธญเธเธฃเธซเธฑเธชเธเธฑเธเน€เธฃเธตเธขเธ
-  document.getElementById('student-id').value = '';
-
-  // เธเนเธญเธเน€เธกเธเธนเธเธฅเธเธฒเธฃเธเนเธเธซเธฒ
-  if (resultMenuItems) {
-    resultMenuItems.classList.add('hidden');
-  }
-
-  // เธเนเธญเธเน€เธกเธเธนเธซเธฅเธฑเธ
-  const menu = document.getElementById('main-menu');
-  if (menu) {
-    menu.classList.add('hidden');
-  }
-
-  // เธเธฅเธฑเธเนเธเธขเธฑเธเธซเธเนเธฒเธเธฃเธญเธเธฃเธซเธฑเธชเธเธฑเธเน€เธฃเธตเธขเธ
-  formCard.scrollIntoView({
-    behavior: 'smooth',
-    block: 'start'
-  });
-};
-
+    const showHome = () => {
+      document.getElementById('results').classList.add('hidden');
+      document.getElementById('error-state').classList.add('hidden');
+      document.getElementById('loading').classList.add('hidden');
+      resultMenuItems.classList.add('hidden');
+      formCard.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    };
     const showResultSection = (section) => {
       resultSections.forEach(id => {
         const element = document.querySelector(`[data-template-id="${id}"]`) || document.getElementById(id);
@@ -277,10 +256,10 @@ const showHome = () => {
     window.addEventListener('popstate', showHome);
     subjectSelect.addEventListener('change', () => {
       if (subjectSelect.value === 'history') {
-        roomSelect.innerHTML = '<option value="6">เธก.2/6</option><option value="7">เธก.2/7</option><option value="12">เธก.2/12</option>';
+        roomSelect.innerHTML = '<option value="6">ม.2/6</option><option value="7">ม.2/7</option><option value="12">ม.2/12</option>';
         roomSelect.value = '6';
       } else {
-        roomSelect.innerHTML = '<option value="10">เธก.2/10</option><option value="12">เธก.2/12</option>';
+        roomSelect.innerHTML = '<option value="10">ม.2/10</option><option value="12">ม.2/12</option>';
         roomSelect.value = '10';
       }
     });
@@ -311,7 +290,7 @@ const showHome = () => {
           return;
         }
 
-        // เน€เธฃเธดเนเธกเธเธดเธงเนเธซเธกเนเน€เธกเธทเนเธญเธเนเธเธซเธฒเธฃเธซเธฑเธชเธเธฑเธเน€เธฃเธตเธขเธเนเธซเธกเน เนเธฅเธฐเธฅเนเธฒเธเธชเธ–เธฒเธเธฐเน€เธ”เธดเธกเธ—เธฑเนเธเธซเธกเธ”
+        // เริ่มคิวใหม่เมื่อค้นหารหัสนักเรียนใหม่ และล้างสถานะเดิมทั้งหมด
         studentPopupQueueStarted = true;
         studentPopupScoreOpen = false;
         studentPopupScoreHandled = false;
@@ -320,7 +299,7 @@ const showHome = () => {
         currentStudentHasScorePopup = false;
         currentStudentHasPendingWork = false;
 
-        // เธญเนเธฒเธ record เธเธฑเธเน€เธฃเธตเธขเธเธ”เนเธงเธขเธฃเธซเธฑเธชเนเธเธ normalize string เน€เธ—เนเธฒเธเธฑเนเธ เนเธกเนเนเธเนเน€เธฅเธเธ—เธตเนเธซเธฃเธทเธญเธเนเธญเธกเธนเธฅ global
+        // อ่าน record นักเรียนด้วยรหัสแบบ normalize string เท่านั้น ไม่ใช้เลขที่หรือข้อมูล global
 const popupData = data.popup ?? data.popupData ?? {};
 
 const popupTitle = String(
@@ -353,7 +332,7 @@ const studentPopupHasValue =
 currentStudentHasScorePopup = studentPopupHasValue;
 
         if (studentPopupHasValue) {
-          // เธเธธเธ”เน€เธฃเธดเนเธกเธเธดเธงเธเธฐเนเธเธเธเนเธญเธ เนเธฅเธฐเธชเนเธเธ•เนเธญเนเธเธเนเธญเธเธญเธฑเธเธเธฒเธเน€เธ”เธดเธกเธซเธฅเธฑเธเธฃเธฑเธเธ—เธฃเธฒเธเน€เธ—เนเธฒเธเธฑเนเธ
+          // จุดเริ่มคิวคะแนนก่อน และส่งต่อไปป๊อปอัปงานเดิมหลังรับทราบเท่านั้น
           studentPopupScoreOpen = true;
           studentPopupTitle.textContent = popupTitle;
           studentPopupValue.textContent = popupValue;
@@ -362,7 +341,7 @@ currentStudentHasScorePopup = studentPopupHasValue;
           lucide.createIcons();
           studentPopupAck.focus();
         } else {
-          // เนเธกเนเธเธ record เธซเธฃเธทเธญเธเธฐเนเธเธเธงเนเธฒเธ: เธเนเธฒเธกเธเธฐเนเธเธเนเธฅเธฐเธชเนเธเธ•เนเธญเธเธดเธงเธเธฒเธเน€เธ”เธดเธกเธ—เธฑเธเธ—เธต
+          // ไม่พบ record หรือคะแนนว่าง: ข้ามคะแนนและส่งต่อคิวงานเดิมทันที
           studentPopupScoreHandled = true;
           studentPopupScoreShown = true;
           studentPopupOverlay.classList.add('hidden');
@@ -370,9 +349,9 @@ currentStudentHasScorePopup = studentPopupHasValue;
 
         document.getElementById('student-name').textContent = data.name || '';
         document.getElementById('student-nickname').textContent = data.nickname ? `(${data.nickname})` : '';
-        document.getElementById('student-room').textContent = `เธซเนเธญเธ เธก.2/${room}`;
-        document.getElementById('student-code').textContent = `เธฃเธซเธฑเธช ${studentId}`;
-        document.getElementById('student-number').textContent = data.number ? `เน€เธฅเธเธ—เธตเน ${data.number}` : '';
+        document.getElementById('student-room').textContent = `ห้อง ม.2/${room}`;
+        document.getElementById('student-code').textContent = `รหัส ${studentId}`;
+        document.getElementById('student-number').textContent = data.number ? `เลขที่ ${data.number}` : '';
 
         // Handle announcements section
         const announcementsSection = document.getElementById('announcements-section');
@@ -383,7 +362,7 @@ currentStudentHasScorePopup = studentPopupHasValue;
           announcementsContent.innerHTML = `<p class="text-gray-700 text-sm leading-relaxed">${announcements}</p>`;
           announcementsSection.classList.remove('hidden');
         } else {
-          announcementsContent.innerHTML = '<p class="text-gray-500 text-sm italic">เนเธกเนเธกเธตเธเธฃเธฐเธเธฒเธจ</p>';
+          announcementsContent.innerHTML = '<p class="text-gray-500 text-sm italic">ไม่มีประกาศ</p>';
           announcementsSection.classList.remove('hidden');
         }
 
@@ -391,18 +370,18 @@ currentStudentHasScorePopup = studentPopupHasValue;
         grid.innerHTML = '';
         let done = 0, total = 0, pending = 0;
         const assignments = data.assignments || [];
-        const pendingStatuses = new Set(['missing', 'เนเธกเนเธชเนเธ', 'เธขเธฑเธเนเธกเนเธชเนเธ', 'เธขเธฑเธเนเธกเนเนเธ”เนเธชเนเธ']);
+        const pendingStatuses = new Set(['missing', 'ไม่ส่ง', 'ยังไม่ส่ง', 'ยังไม่ได้ส่ง']);
         assignments.forEach((a, i) => {
           total++;
           const normalizedStatus = String(a.status || '').trim().toLowerCase();
           const normalizedStatusText = String(a.statusText || '').trim().toLowerCase();
-          const isPending = pendingStatuses.has(normalizedStatus) || pendingStatuses.has(normalizedStatusText) || ['missing', 'เนเธกเนเธชเนเธ', 'เธขเธฑเธเนเธกเนเธชเนเธ', 'เธขเธฑเธเนเธกเนเนเธ”เนเธชเนเธ'].some(label => normalizedStatus.includes(label) || normalizedStatusText.includes(label));
+          const isPending = pendingStatuses.has(normalizedStatus) || pendingStatuses.has(normalizedStatusText) || ['missing', 'ไม่ส่ง', 'ยังไม่ส่ง', 'ยังไม่ได้ส่ง'].some(label => normalizedStatus.includes(label) || normalizedStatusText.includes(label));
           if (isPending) pending++;
           const status = a.status || '';
           let bgColor = 'bg-red-100';
           let borderColor = 'border-red-500';
           let textColor = 'text-red-700';
-          let fallbackStatusLabel = 'เธขเธฑเธเนเธกเนเธชเนเธ';
+          let fallbackStatusLabel = 'ยังไม่ส่ง';
           let statusBackgroundColor = '';
           let statusTextColor = '';
           
@@ -411,28 +390,28 @@ currentStudentHasScorePopup = studentPopupHasValue;
             bgColor = 'bg-green-100';
             borderColor = 'border-green-500';
             textColor = 'text-green-700';
-            fallbackStatusLabel = 'เธชเนเธเนเธฅเนเธง';
+            fallbackStatusLabel = 'ส่งแล้ว';
           } else if (status === 'late') {
             done++;
             bgColor = 'bg-yellow-100';
             borderColor = 'border-yellow-500';
             textColor = 'text-yellow-700';
-            fallbackStatusLabel = 'เธชเนเธเธเนเธฒ';
+            fallbackStatusLabel = 'ส่งช้า';
           } else if (status === 'absent') {
             bgColor = 'bg-red-900';
             borderColor = 'border-red-900';
             textColor = 'text-red-50';
-            fallbackStatusLabel = 'เนเธกเนเธกเธฒเนเธฃเธเน€เธฃเธตเธขเธ';
+            fallbackStatusLabel = 'ไม่มาโรงเรียน';
           } else if (status === 'no_permission') {
             bgColor = '';
             borderColor = '';
             textColor = '';
-            fallbackStatusLabel = 'เนเธกเนเธกเธตเธชเธดเธ—เธเธดเนเธชเนเธ';
+            fallbackStatusLabel = 'ไม่มีสิทธิ์ส่ง';
             statusBackgroundColor = a.statusBackgroundColor || '#000000';
             statusTextColor = a.statusTextColor || '#FFFFFF';
           }
-          const statusLabel = status === 'no_permission' ? 'เนเธกเนเธกเธตเธชเธดเธ—เธเธดเนเธชเนเธ' : (a.statusText || fallbackStatusLabel);
-          const scoreMatch = String(statusLabel).match(/([+-])\s*\d+(?:\.\d+)?\s*เธเธฐเนเธเธ/);
+          const statusLabel = status === 'no_permission' ? 'ไม่มีสิทธิ์ส่ง' : (a.statusText || fallbackStatusLabel);
+          const scoreMatch = String(statusLabel).match(/([+-])\s*\d+(?:\.\d+)?\s*คะแนน/);
           const statusText = scoreMatch ? String(statusLabel).replace(scoreMatch[0], '').trim() : statusLabel;
           const scoreText = scoreMatch ? scoreMatch[0] : '';
           const scoreColor = scoreMatch?.[1] === '+' ? 'text-green-600' : scoreMatch?.[1] === '-' ? 'text-red-600' : '';
@@ -455,12 +434,12 @@ currentStudentHasScorePopup = studentPopupHasValue;
           grid.appendChild(card);
         });
         const pendingCount = document.getElementById('pending-count');
-        pendingCount.textContent = `เธเธฒเธเธขเธฑเธเนเธกเนเธชเนเธ ${pending} เธเธฒเธ`;
+        pendingCount.textContent = `งานยังไม่ส่ง ${pending} งาน`;
         pendingCount.classList.remove('hidden');
         const pendingMessage = document.createElement('p');
         pendingMessage.id = 'no-pending-message';
         pendingMessage.className = 'col-span-full text-center text-gray-500 py-6';
-        pendingMessage.textContent = 'เนเธกเนเธกเธตเธเธฒเธเธ—เธตเนเธเนเธฒเธเธชเนเธ';
+        pendingMessage.textContent = 'ไม่มีงานที่ค้างส่ง';
         pendingMessage.classList.toggle('hidden', pending > 0);
         grid.appendChild(pendingMessage);
 
@@ -470,20 +449,20 @@ currentStudentHasScorePopup = studentPopupHasValue;
           const pendingItems = assignments.filter((a) => {
             const status = String(a.status || '').trim().toLowerCase();
             const statusText = String(a.statusText || '').trim().toLowerCase();
-            return pendingStatuses.has(status) || pendingStatuses.has(statusText) || ['missing', 'เนเธกเนเธชเนเธ', 'เธขเธฑเธเนเธกเนเธชเนเธ', 'เธขเธฑเธเนเธกเนเนเธ”เนเธชเนเธ'].some(label => status.includes(label) || statusText.includes(label));
+            return pendingStatuses.has(status) || pendingStatuses.has(statusText) || ['missing', 'ไม่ส่ง', 'ยังไม่ส่ง', 'ยังไม่ได้ส่ง'].some(label => status.includes(label) || statusText.includes(label));
           });
           pendingItems.forEach((assignment) => {
             const item = document.createElement('div');
             const isAbsent = String(assignment.status || '').trim().toLowerCase() === 'absent';
             item.className = isAbsent ? 'pending-dark-card' : '';
-            item.innerHTML = `<span class="pending-work-name">${assignment.name || 'เธเธฒเธเธ—เธตเนเธขเธฑเธเนเธกเนเธชเนเธ'}</span><span class="pending-work-status">${isAbsent ? 'เนเธกเนเธกเธฒเนเธฃเธเน€เธฃเธตเธขเธ' : 'เธขเธฑเธเนเธกเนเธชเนเธ'}</span>`;
+            item.innerHTML = `<span class="pending-work-name">${assignment.name || 'งานที่ยังไม่ส่ง'}</span><span class="pending-work-status">${isAbsent ? 'ไม่มาโรงเรียน' : 'ยังไม่ส่ง'}</span>`;
             pendingWorkList.appendChild(item);
           });
           pendingWorkTotal.textContent = '';
         } else {
           const emptyMessage = document.createElement('p');
           emptyMessage.className = 'py-4 text-center text-gray-500';
-          emptyMessage.textContent = 'เนเธกเนเธกเธตเธเธฒเธเธ—เธตเนเธขเธฑเธเนเธกเนเธชเนเธ';
+          emptyMessage.textContent = 'ไม่มีงานที่ยังไม่ส่ง';
           pendingWorkList.appendChild(emptyMessage);
           pendingWorkTotal.textContent = '';
         }
@@ -508,11 +487,11 @@ currentStudentHasScorePopup = studentPopupHasValue;
           const pct = Math.round((done / total) * 100);
           document.getElementById('progress-bar').style.width = pct + '%';
           const progressText = document.getElementById('progress-text');
-          progressText.textContent = `เธชเนเธเนเธฅเนเธง ${done} เธเธฒเธ ${total} เธเธฒเธ (${pct}%)`;
+          progressText.textContent = `ส่งแล้ว ${done} จาก ${total} งาน (${pct}%)`;
           const latestWorkUpdate = data.latestWorkUpdateAt || data.latestWorkUpdate;
           const updateBreak = document.createElement('br');
           progressText.appendChild(updateBreak);
-          progressText.appendChild(document.createTextNode(latestWorkUpdate ? `เธเธฃเธนเธญเธฑเธเน€เธ”เธ•เธชเธ–เธฒเธเธฐเธเธฒเธเธฅเนเธฒเธชเธธเธ” ${latestWorkUpdate}` : 'เธขเธฑเธเนเธกเนเธกเธตเธเนเธญเธกเธนเธฅเธเธฒเธฃเธญเธฑเธเน€เธ”เธ•'));
+          progressText.appendChild(document.createTextNode(latestWorkUpdate ? `ครูอัปเดตสถานะงานล่าสุด ${latestWorkUpdate}` : 'ยังไม่มีข้อมูลการอัปเดต'));
         } else {
           summarySection.classList.add('hidden');
         }
@@ -523,8 +502,8 @@ currentStudentHasScorePopup = studentPopupHasValue;
         
         // Support both data.exams and data.scores, filter out undefined values
         const allExams = (data.exams || data.scores || []).filter(e => e && e.name && e.score !== undefined && e.score !== 'undefined');
-        const grades = allExams.filter(e => /เน€เธเธฃเธ”|grade/i.test(String(e.name)));
-        const exams = allExams.filter(e => !/เน€เธเธฃเธ”|grade/i.test(String(e.name)));
+        const grades = allExams.filter(e => /เกรด|grade/i.test(String(e.name)));
+        const exams = allExams.filter(e => !/เกรด|grade/i.test(String(e.name)));
         const gradeSection = document.getElementById('grade-section');
         const gradeContent = document.getElementById('grade-content');
         if (grades.length > 0) {
@@ -534,13 +513,13 @@ currentStudentHasScorePopup = studentPopupHasValue;
             gradeCard.className = 'w-full max-w-md rounded-xl p-5 border-2 border-amber-500 bg-white/80 shadow-sm text-center';
             const gradeNumber = Number(String(g.score).replace(/[^0-9.]/g, ''));
             const encouragementMap = {
-              1: 'เธชเธนเนเธญเธตเธเธเธดเธ”',
-              1.5: 'เธกเธฒเธญเธตเธเธซเธเนเธญเธข เธ—เธณเนเธ”เนเธญเธขเธนเนเนเธฅเนเธง',
-              2: 'เธญเธ”เธ—เธเธญเธตเธเธซเธเนเธญเธข เธเธฃเธถเนเธเธ—เธฒเธเนเธฅเนเธง',
-              2.5: 'เธกเธฒเธ–เธนเธเธ—เธฒเธเนเธฅเนเธง เนเธเธเธฑเธเธ•เนเธญ',
-              3: 'เธ—เธฃเธเธกเธฒเธ”เธตเนเธฅเนเธงเธกเธฒเธ',
-              3.5: 'เน€เธเนเธเธกเธฒเธ เธญเธตเธเธเธดเธ”เธเธฐเธ—เนเธญเธเนเธฅเนเธง',
-              4: 'เน€เธเนเธเธ—เธตเนเธชเธธเธ” เธ—เนเธญเธเธเธญเธฃเนเธกเธกเธฒเธ'
+              1: 'สู้อีกนิด',
+              1.5: 'มาอีกหน่อย ทำได้อยู่แล้ว',
+              2: 'อดทนอีกหน่อย ครึ่งทางแล้ว',
+              2.5: 'มาถูกทางแล้ว ไปกันต่อ',
+              3: 'ทรงมาดีแล้วมาก',
+              3.5: 'เก่งมาก อีกนิดจะท็อปแล้ว',
+              4: 'เก่งที่สุด ท็อปฟอร์มมาก'
             };
             const encouragement = encouragementMap[gradeNumber] || '';
             gradeCard.innerHTML = `<p class="font-medium text-gray-800 text-sm">${g.name}</p><p class="text-3xl font-bold text-amber-600 mt-2">${g.score}</p>${encouragement ? `<p class="text-amber-700 font-medium mt-2">${encouragement}</p>` : ''}`;
@@ -560,8 +539,8 @@ currentStudentHasScorePopup = studentPopupHasValue;
             eCard.style.animationDelay = `${(i + total) * 0.05}s`;
             eCard.style.opacity = '0';
             const classAverage = e.classAverage === null || e.classAverage === undefined || e.classAverage === ''
-              ? 'เธขเธฑเธเนเธกเนเธกเธตเธเนเธญเธกเธนเธฅเธเนเธฒเน€เธเธฅเธตเนเธข'
-              : `เธเธฐเนเธเธเน€เธเธฅเธตเนเธขเธซเนเธญเธ ${e.classAverage}`;
+              ? 'ยังไม่มีข้อมูลค่าเฉลี่ย'
+              : `คะแนนเฉลี่ยห้อง ${e.classAverage}`;
             eCard.innerHTML = `
               <p class="font-medium text-gray-800 text-sm">${e.name}</p>
               <p class="text-lg font-bold text-purple-600 mt-2">${e.score}</p>
@@ -583,162 +562,3 @@ currentStudentHasScorePopup = studentPopupHasValue;
         document.getElementById('error-state').classList.remove('hidden');
       }
     });
-
-
-/* =========================================
-   TEACHER LOGIN - GOOGLE APPS SCRIPT
-   Uses hidden form POST + iframe bridge (no password in URL)
-========================================= */
-(function initTeacherLogin() {
-  function setup() {
-    const openButton = document.getElementById("teacher-login-open");
-    const closeButton = document.getElementById("teacher-login-close");
-    const backdrop = document.getElementById("teacher-login-backdrop");
-    const modal = document.getElementById("teacher-login-modal");
-    const form = document.getElementById("teacher-login-form");
-    const message = document.getElementById("teacher-login-message");
-    const usernameInput = document.getElementById("teacher-username");
-    const passwordInput = document.getElementById("teacher-password");
-
-    if (!openButton || !modal || !form || !usernameInput || !passwordInput) {
-      console.error("Teacher login: เนเธกเนเธเธเธญเธเธเนเธเธฃเธฐเธเธญเธ HTML เธ—เธตเนเธเธณเน€เธเนเธ");
-      return;
-    }
-    if (openButton.dataset.initialized === "true") return;
-    openButton.dataset.initialized = "true";
-
-    let pendingNonce = "";
-    let loginTimeout = null;
-    let loginFrame = document.getElementById("teacher-login-frame");
-    if (!loginFrame) {
-      loginFrame = document.createElement("iframe");
-      loginFrame.name = "teacher-login-frame";
-      loginFrame.id = "teacher-login-frame";
-      loginFrame.title = "Teacher login response";
-      loginFrame.style.display = "none";
-      loginFrame.setAttribute("aria-hidden", "true");
-      document.body.appendChild(loginFrame);
-    }
-
-    let postForm = document.getElementById("teacher-login-post-form");
-    if (!postForm) {
-      postForm = document.createElement("form");
-      postForm.id = "teacher-login-post-form";
-      postForm.method = "POST";
-      postForm.action = WEB_APP_URL;
-      postForm.target = loginFrame.name;
-      postForm.acceptCharset = "UTF-8";
-      postForm.style.display = "none";
-      ["action", "username", "password", "nonce"].forEach((name) => {
-        const input = document.createElement("input");
-        input.type = "hidden";
-        input.name = name;
-        postForm.appendChild(input);
-      });
-      document.body.appendChild(postForm);
-    }
-
-    const postField = (name) => postForm.querySelector(`[name="${name}"]`);
-    const setMessage = (text, isError = false) => {
-      if (!message) return;
-      message.textContent = text;
-      message.style.color = isError ? "#dc2626" : "#16834a";
-    };
-    const makeNonce = () => {
-      if (window.crypto && crypto.randomUUID) return crypto.randomUUID();
-      const bytes = new Uint8Array(24);
-      crypto.getRandomValues(bytes);
-      return Array.from(bytes, b => b.toString(16).padStart(2, "0")).join("");
-    };
-
-    openButton.addEventListener("click", () => {
-      modal.hidden = false;
-      setMessage("");
-      usernameInput.focus();
-    });
-
-    function closeModal() {
-      modal.hidden = true;
-      if (passwordInput) passwordInput.value = "";
-    }
-    if (closeButton) closeButton.addEventListener("click", closeModal);
-    if (backdrop) backdrop.addEventListener("click", closeModal);
-
-    // Apps Script HtmlService response sends a message back to this page.
-    window.addEventListener("message", (event) => {
-      const data = event.data;
-      if (!data || data.type !== "TEACHER_LOGIN_RESULT" || !pendingNonce) return;
-      if (data.nonce !== pendingNonce) return;
-      clearTimeout(loginTimeout);
-      pendingNonce = "";
-
-      const submitButton = form.querySelector('[type="submit"]');
-      if (submitButton) submitButton.disabled = false;
-
-      if (!data.success) {
-        setMessage(data.message || "เธเธทเนเธญเธเธนเนเนเธเนเธซเธฃเธทเธญเธฃเธซเธฑเธชเธเนเธฒเธเนเธกเนเธ–เธนเธเธ•เนเธญเธ", true);
-        passwordInput.value = "";
-        passwordInput.focus();
-        return;
-      }
-
-      // Store only the short-lived session token, never the password.
-      try {
-        sessionStorage.setItem("teacherSessionToken", data.token);
-        sessionStorage.setItem("teacherRole", data.role);
-        sessionStorage.setItem("teacherUsername", data.username);
-      } catch (storageError) {
-        console.warn("เนเธกเนเธชเธฒเธกเธฒเธฃเธ–เธเธฑเธเธ—เธถเธ session เนเธ sessionStorage เนเธ”เน", storageError);
-      }
-
-      passwordInput.value = "";
-      setMessage("เน€เธเนเธฒเธชเธนเนเธฃเธฐเธเธเธชเธณเน€เธฃเนเธ โ€” " + data.username + " (" + data.role + ")");
-      form.dispatchEvent(new CustomEvent("teacherlogin:success", { detail: {
-        username: data.username,
-        role: data.role,
-        token: data.token
-      }}));
-    });
-
-    form.addEventListener("submit", (event) => {
-      event.preventDefault();
-      const username = usernameInput.value.trim();
-      const password = passwordInput.value;
-      if (!username || !password) {
-        setMessage("เธเธฃเธธเธ“เธฒเธเธฃเธญเธเธเธทเนเธญเธเธนเนเนเธเนเนเธฅเธฐเธฃเธซเธฑเธชเธเนเธฒเธ", true);
-        return;
-      }
-      if (!WEB_APP_URL || !/\/exec(?:$|[?#])/.test(WEB_APP_URL)) {
-        setMessage("เนเธกเนเธเธ URL เธเธญเธ Apps Script Web App", true);
-        return;
-      }
-
-      pendingNonce = makeNonce();
-      postField("action").value = "teacherLogin";
-      postField("username").value = username;
-      postField("password").value = password;
-      postField("nonce").value = pendingNonce;
-
-      const submitButton = form.querySelector('[type="submit"]');
-      if (submitButton) submitButton.disabled = true;
-      setMessage("เธเธณเธฅเธฑเธเธ•เธฃเธงเธเธชเธญเธเธเธฑเธเธเธตเธเธฃเธนโ€ฆ");
-      postForm.submit();
-
-      clearTimeout(loginTimeout);
-      loginTimeout = setTimeout(() => {
-        if (!pendingNonce) return;
-        pendingNonce = "";
-        if (submitButton) submitButton.disabled = false;
-        setMessage("เนเธกเนเนเธ”เนเธฃเธฑเธเธเธณเธ•เธญเธเธเธฒเธเธฃเธฐเธเธ เธเธฃเธธเธ“เธฒเธ•เธฃเธงเธเธชเธญเธเธงเนเธฒเนเธ”เนเธญเธฑเธเน€เธ”เธ• Apps Script เน€เธเนเธเน€เธงเธญเธฃเนเธเธฑเธเธฅเนเธฒเธชเธธเธ”เนเธฅเนเธง", true);
-      }, 25000);
-    });
-
-    console.log("Teacher login initialized");
-  }
-
-  if (document.readyState === "loading") {
-    document.addEventListener("DOMContentLoaded", setup);
-  } else {
-    setup();
-  }
-})();
