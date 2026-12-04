@@ -755,3 +755,11 @@ function initTeacherLogin() {
 
 // เริ่มต้นระบบเข้าสู่ระบบครู
 initTeacherLogin();
+const openButton = document.getElementById("teacher-login-open");
+const modal = document.getElementById("teacher-login-modal");
+
+if (openButton && modal) {
+  openButton.addEventListener("click", function () {
+    modal.classList.remove("hidden");
+  });
+}
