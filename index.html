@@ -300,4 +300,101 @@ document.addEventListener("DOMContentLoaded", function () {
 });
 </script>
 
+   
+<!-- =====================================================
+     TEACHER DASHBOARD
+     เพิ่มส่วนจัดการครู โดยไม่แก้หน้าเดิม
+===================================================== -->
+
+<section id="teacher-dashboard" class="hidden">
+  <div class="teacher-container">
+
+    <header class="teacher-header">
+      <div>
+        <div class="teacher-label">TEACHER MANAGEMENT SYSTEM</div>
+        <h1>แดชบอร์ดครู</h1>
+        <p>ระบบจัดการข้อมูลและติดตามผลการเรียนของนักเรียน</p>
+      </div>
+
+      <div class="teacher-profile">
+        <div class="teacher-avatar">A</div>
+        <div>
+          <strong id="teacher-display-name">Adisak</strong>
+          <small id="teacher-display-role">ผู้ดูแลระบบ</small>
+        </div>
+      </div>
+    </header>
+
+    <div class="teacher-welcome">
+      <h2>ยินดีต้อนรับเข้าสู่ระบบครู</h2>
+      <p>เลือกเมนูที่ต้องการจัดการได้จากด้านล่าง</p>
+    </div>
+
+    <div class="teacher-stats-grid">
+      <div class="teacher-stat-card">
+        <span>จำนวนนักเรียน</span>
+        <strong id="teacher-total-students">—</strong>
+        <small>ข้อมูลนักเรียนทั้งหมด</small>
+      </div>
+
+      <div class="teacher-stat-card">
+        <span>จำนวนห้องเรียน</span>
+        <strong id="teacher-total-rooms">5</strong>
+        <small>ห้องเรียนที่เปิดใช้งาน</small>
+      </div>
+
+      <div class="teacher-stat-card">
+        <span>ระบบจัดการ</span>
+        <strong>3</strong>
+        <small>ส่วนงานหลัก</small>
+      </div>
+    </div>
+
+    <h3 class="teacher-section-title">เมนูจัดการระบบ</h3>
+
+    <div class="teacher-menu-grid">
+
+      <button type="button" class="teacher-menu-card"
+              data-teacher-page="students">
+        <span class="teacher-menu-icon">👥</span>
+        <strong>จัดการข้อมูลนักเรียน</strong>
+        <small>ค้นหา ตรวจสอบ และจัดการข้อมูลนักเรียน</small>
+        <span class="teacher-menu-arrow">เข้าสู่เมนู →</span>
+      </button>
+
+      <button type="button" class="teacher-menu-card"
+              data-teacher-page="works">
+        <span class="teacher-menu-icon">📚</span>
+        <strong>จัดการงานและคะแนน</strong>
+        <small>ตรวจสอบงานที่มอบหมายและคะแนนนักเรียน</small>
+        <span class="teacher-menu-arrow">เข้าสู่เมนู →</span>
+      </button>
+
+      <button type="button" class="teacher-menu-card"
+              data-teacher-page="overview">
+        <span class="teacher-menu-icon">📊</span>
+        <strong>ภาพรวมข้อมูล</strong>
+        <small>ดูสถิติการส่งงานและผลการเรียน</small>
+        <span class="teacher-menu-arrow">เข้าสู่เมนู →</span>
+      </button>
+
+    </div>
+
+    <div class="teacher-bottom-actions">
+      <button type="button" id="teacher-back-home">
+        ← กลับหน้าหลักนักเรียน
+      </button>
+
+      <button type="button" id="teacher-logout-button">
+        ออกจากระบบครู
+      </button>
+    </div>
+
+    <div id="teacher-page-content" class="hidden"></div>
+
+  </div>
+</section>
+
+<!-- END TEACHER DASHBOARD -->
+   
 </body></html>
