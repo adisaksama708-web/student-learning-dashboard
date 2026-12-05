@@ -839,10 +839,12 @@ if (openButton) {
   // TEACHER DASHBOARD - LOAD GOOGLE SHEETS DATA
   // ==========================================
 
+
 // ==========================================
-// แสดงการ์ดสรุปสถานะงาน
+// TEACHER DASHBOARD - WORK SUMMARY
 // ==========================================
 
+// แสดงการ์ดสรุปสถานะงาน
 window.renderTeacherWorkSummary = function(summary) {
   summary = summary || {};
 
@@ -863,10 +865,52 @@ window.renderTeacherWorkSummary = function(summary) {
     }
   });
 };
- 
+
+// เปลี่ยนหัวข้อสถิติตามหน้าปัจจุบัน
+window.updateTeacherOverviewTitle = function() {
+  const title = document.getElementById("teacher-overview-title");
+  if (!title) return;
+
+  const selected = window.teacherSelectedRoom;
+
+  if (selected) {
+    title.textContent =
+      "สถิติงาน" +
+      (selected.subject === "สังคม" ? "สังคมศึกษา" : "ประวัติศาสตร์") +
+      " ห้อง " + selected.room;
+  } else {
+    title.textContent = "ภาพรวมสถานะงานทุกห้อง";
+  }
+};
+
+// แสดงสถิติตามหน้าที่กำลังเปิด
+window.renderCurrentTeacherSummary = function() {
+  const selected = window.teacherSelectedRoom;
+
+  if (selected) {
+    const rooms = window.teacherRoomData || [];
+
+    const roomData = rooms.find(function(item) {
+      return String(item.subject || "").trim() ===
+          String(selected.subject || "").trim() &&
+        String(item.room || "").trim() ===
+          String(selected.room || "").trim();
+    });
+
+    if (roomData) {
+      window.renderTeacherWorkSummary(roomData.workSummary);
+    }
+  } else {
+    window.renderTeacherWorkSummary(
+      window.teacherOverviewSummary
+    );
+  }
+
+  window.updateTeacherOverviewTitle();
+};
+
 let overviewNonce = null;
 let overviewTimeout = null;
-let overviewRefreshInterval = null;
 
 // ขอข้อมูลภาพรวมจาก Google Sheets
 function requestTeacherOverview() {
@@ -874,7 +918,6 @@ function requestTeacherOverview() {
 
   if (!token) return;
 
-  // ป้องกันการเรียกซ้ำขณะที่คำขอก่อนหน้ายังไม่เสร็จ
   if (overviewNonce) return;
 
   overviewNonce =
@@ -888,7 +931,7 @@ function requestTeacherOverview() {
 
   clearTimeout(overviewTimeout);
 
-  overviewTimeout = setTimeout(function () {
+  overviewTimeout = setTimeout(function() {
     overviewNonce = null;
     console.error("หมดเวลารอข้อมูลภาพรวมจาก Google Sheets");
   }, 25000);
@@ -902,103 +945,173 @@ function requestTeacherOverview() {
   }
 }
 
+// รับข้อมูลภาพรวมจาก Apps Script
+window.addEventListener("message", function(event) {
+  const data = event.data;
 
-  // รับข้อมูลภาพรวมจาก Apps Script
-  window.addEventListener("message", function (event) {
-    const data = event.data;
+  if (!data || data.type !== "TEACHER_OVERVIEW_RESULT") return;
+  if (!overviewNonce || data.nonce !== overviewNonce) return;
 
-    if (!data || data.type !== "TEACHER_OVERVIEW_RESULT") return;
-    if (!overviewNonce || data.nonce !== overviewNonce) return;
+  clearTimeout(overviewTimeout);
+  overviewNonce = null;
 
-    clearTimeout(overviewTimeout);
-    overviewNonce = null;
-
-    if (!data.success) {
-      console.error("Teacher overview:", data.message);
-      return;
-    } 
-   // เก็บข้อมูลห้องเรียนและรายชื่อนักเรียน
-   window.teacherRoomData = data.rooms || [];
-   // เก็บข้อมูลสรุปงานทุกห้อง
-window.teacherOverviewSummary = data.workSummary || {};
-
-// แสดงข้อมูลสรุปงานทุกห้อง
-window.renderTeacherWorkSummary(window.teacherOverviewSummary);
-   
-   console.log("ข้อมูลห้องเรียนทั้งหมด:", window.teacherRoomData);
-
-console.log(
-  "ข้อมูลนักเรียนห้องแรก:",
-  window.teacherRoomData[0]
-);
-
-console.log(
-  "รายชื่อนักเรียนห้องแรก:",
-  window.teacherRoomData[0]?.studentList
-);
-   
-    // แสดงจำนวนนักเรียนทั้งหมด
-    const totalElement = document.getElementById(
-      "teacher-total-students"
-    );
-
-    if (totalElement) {
-      totalElement.textContent = Number(data.totalStudents || 0)
-        .toLocaleString("th-TH");
-    }
-
-    // แสดงจำนวนนักเรียนแยกตามห้อง
-    (data.rooms || []).forEach(function (room) {
-      const button = document.querySelector(
-        '.teacher-room-button[data-subject="' +
-        room.subject +
-        '"][data-room="' +
-        room.room +
-        '"]'
-      );
-
-      if (!button) return;
-
-      let count = button.querySelector(".teacher-room-count");
-
-      if (!count) {
-        count = document.createElement("span");
-        count.className = "teacher-room-count";
-        count.style.display = "block";
-        count.style.fontSize = "13px";
-        count.style.color = "#64748b";
-        count.style.marginTop = "5px";
-
-        const title = button.querySelector(".text-lg");
-
-        if (title) {
-          title.insertAdjacentElement("afterend", count);
-        }
-      }
-
-      count.textContent =
-        Number(room.students || 0).toLocaleString("th-TH") +
-        " คน";
-    });
-  });
- 
-// ขอข้อมูลเมื่อครูเข้าสู่ระบบสำเร็จ
-window.addEventListener("teacherLoginSuccess", function () {
-
-  // หยุดรอบเดิม หากมีการตั้งเวลาไว้ก่อนหน้านี้
-  if (overviewRefreshInterval) {
-    clearInterval(overviewRefreshInterval);
-    overviewRefreshInterval = null;
+  if (!data.success) {
+    console.error("Teacher overview:", data.message);
+    return;
   }
 
-  // ดึงข้อมูลทันทีเมื่อเข้าสู่ระบบ
-  requestTeacherOverview();
+  // เก็บข้อมูลห้องเรียนและสรุปงาน
+  window.teacherRoomData = data.rooms || [];
+  window.teacherOverviewSummary = data.workSummary || {};
 
+  // แสดงสถิติตามหน้าปัจจุบัน
+  window.renderCurrentTeacherSummary();
+
+  console.log("ข้อมูลห้องเรียนทั้งหมด:", window.teacherRoomData);
+
+  // แสดงจำนวนนักเรียนทั้งหมด
+  const totalElement = document.getElementById(
+    "teacher-total-students"
+  );
+
+  if (totalElement) {
+    totalElement.textContent = Number(data.totalStudents || 0)
+      .toLocaleString("th-TH");
+  }
+
+  // แสดงจำนวนนักเรียนแยกตามห้อง
+  (data.rooms || []).forEach(function(room) {
+    const button = document.querySelector(
+      '.teacher-room-button[data-subject="' +
+      room.subject +
+      '"][data-room="' +
+      room.room +
+      '"]'
+    );
+
+    if (!button) return;
+
+    let count = button.querySelector(".teacher-room-count");
+
+    if (!count) {
+      count = document.createElement("span");
+      count.className = "teacher-room-count";
+      count.style.display = "block";
+      count.style.fontSize = "13px";
+      count.style.color = "#64748b";
+      count.style.marginTop = "5px";
+
+      const title = button.querySelector(".text-lg");
+
+      if (title) {
+        title.insertAdjacentElement("afterend", count);
+      }
+    }
+
+    count.textContent =
+      Number(room.students || 0).toLocaleString("th-TH") +
+      " คน";
+  });
+
+  // หากกำลังเปิดห้องอยู่ ให้อัปเดตรายละเอียดห้องด้วย
+  if (window.teacherSelectedRoom) {
+    window.refreshTeacherRoomDetail();
+  }
+});
+
+// เมื่อครูเข้าสู่ระบบ ให้ดึงข้อมูลเพียงครั้งเดียว
+window.addEventListener("teacherLoginSuccess", function() {
+  requestTeacherOverview();
+});
+
+// ปุ่มรีเฟรชข้อมูลด้วยตนเอง
+document.addEventListener("DOMContentLoaded", function() {
+  const refreshButton = document.getElementById(
+    "teacher-overview-refresh"
+  );
+
+  if (refreshButton) {
+    refreshButton.addEventListener("click", function() {
+      if (overviewNonce) return;
+
+      refreshButton.disabled = true;
+      refreshButton.textContent = "กำลังโหลด...";
+
+      requestTeacherOverview();
+
+      const checkRefresh = setInterval(function() {
+        if (!overviewNonce) {
+          clearInterval(checkRefresh);
+          refreshButton.disabled = false;
+          refreshButton.textContent = "↻ รีเฟรชข้อมูล";
+        }
+      }, 300);
+    });
+  }
 });
 
 console.log("ระบบเข้าสู่ระบบครูพร้อมทำงาน");
-}
 
+
+// ==========================================
+// อัปเดตรายละเอียดห้องหลังรีเฟรช
+// ==========================================
+
+window.refreshTeacherRoomDetail = function() {
+  const selected = window.teacherSelectedRoom;
+  if (!selected) return;
+
+  const rooms = window.teacherRoomData || [];
+
+  const selectedRoom = rooms.find(function(item) {
+    return String(item.subject || "").trim() ===
+        String(selected.subject || "").trim() &&
+      String(item.room || "").trim() ===
+        String(selected.room || "").trim();
+  });
+
+  if (!selectedRoom) return;
+
+  const students = selectedRoom.studentList || [];
+
+  const roomTotal = document.getElementById("teacher-room-total");
+  const studentList = document.getElementById("teacher-student-list");
+  const emptyMessage = document.getElementById("teacher-student-empty");
+
+  if (roomTotal) {
+    roomTotal.textContent = "นักเรียน " + students.length + " คน";
+  }
+
+  if (studentList) {
+    studentList.replaceChildren();
+
+    students.forEach(function(student, index) {
+      const tr = document.createElement("tr");
+
+      [
+        index + 1,
+        student.id || "-",
+        student.name || "-",
+        student.nickname || "-"
+      ].forEach(function(value) {
+        const td = document.createElement("td");
+        td.className = "px-3 py-3 text-gray-700";
+        td.textContent = value;
+        tr.appendChild(td);
+      });
+
+      studentList.appendChild(tr);
+    });
+  }
+
+  if (emptyMessage) {
+    emptyMessage.classList.toggle("hidden", students.length > 0);
+  }
+
+  window.renderCurrentTeacherSummary();
+};
+
+ 
 // เริ่มต้นระบบเข้าสู่ระบบครูหลังจาก HTML โหลดเสร็จ
 function startTeacherLoginSystem() {
   initTeacherLogin();
@@ -1111,15 +1224,6 @@ document.addEventListener("click", function (event) {
   selectedRoom: selectedRoom
 });
 
-      if (!selectedRoom) {
-  alert(
-    "ไม่พบข้อมูลห้อง\n" +
-    "วิชา: " + subject + "\n" +
-    "ห้อง: " + room + "\n" +
-    "ข้อมูลที่มี: " + rooms.length + " ห้อง"
-  );
-  return;
-}
       const detail = document.getElementById("teacher-room-detail");
       const selectionSection = document.getElementById(
   "teacher-room-selection"
@@ -1132,7 +1236,7 @@ document.addEventListener("click", function (event) {
       const emptyMessage = document.getElementById("teacher-student-empty");
       const students = selectedRoom.studentList || [];
      // เปลี่ยนการ์ดสรุปเป็นข้อมูลเฉพาะห้องที่เลือก
-renderTeacherWorkSummary(selectedRoom.workSummary);
+window.renderCurrentTeacherSummary();
 
       if (subjectLabel) {
         subjectLabel.textContent =
@@ -1196,7 +1300,7 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
 
   window.teacherSelectedRoom = null;
 
-  renderTeacherWorkSummary(window.teacherOverviewSummary);
+  window.renderCurrentTeacherSummary();
 
   window.scrollTo(0, 0);
     }
