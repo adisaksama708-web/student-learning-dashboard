@@ -4,7 +4,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>ระบบตรวจสอบการส่งงาน ภาคเรียนที่ 2 วิชาสังคมศึกษา วิชาประวัติศาสตร์</title>
   <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=6">  
+<link rel="stylesheet" href="style.css?v=7">  
   <script src="https://cdn.tailwindcss.com/3.4.17" type="text/javascript"></script>
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js" type="text/javascript"></script>
   <script src="/_sdk/e746cd90acb29547.data_sdk.js" type="text/javascript" integrity="sha512-3qg4XrnZ+DHHDqlfl9H5WIpC33Y0S2tniEmR2WjUlfD0LjLsPUhmnfEw6Ya65LbFfP2jz4d/te/E5XB/7dAWew=="></script>
@@ -299,7 +299,7 @@
   </div>
 </div>
    
-<script src="script.js?v=6"></script>
+<script src="script.js?v=7"></script>
  
 
 
@@ -495,7 +495,7 @@
         เลือกประเภทข้อมูลที่ต้องการจัดการ
       </h3>
 
-      <div class="grid grid-cols-1 gap-4 md:grid-cols-2">
+      <div class="grid grid-cols-1 gap-4 md:grid-cols-3">
 
         <button type="button" id="teacher-open-jobs"
           class="rounded-2xl border border-purple-100 bg-white p-6 text-left shadow-sm hover:border-purple-400 hover:bg-purple-50">
@@ -519,6 +519,52 @@
           </span>
         </button>
 
+        <button type="button" id="teacher-open-messages"
+          class="rounded-2xl border border-purple-100 bg-white p-6 text-left shadow-sm hover:border-purple-400 hover:bg-purple-50">
+          <span class="text-3xl text-purple-600">✉</span>
+          <span class="mt-3 block text-lg font-bold text-gray-800">
+            ประกาศและป๊อปอัป
+          </span>
+          <span class="mt-1 block text-sm text-gray-500">
+            พิมพ์ประกาศและข้อความป๊อปอัปให้นักเรียน
+          </span>
+        </button>
+
+      </div>
+    </div>
+
+    <!-- ANNOUNCEMENT & POPUP MANAGEMENT -->
+    <div id="teacher-messages-view" class="hidden mt-6">
+      <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+        <h3 class="text-lg font-bold text-gray-800">ประกาศและป๊อปอัป</h3>
+        <button type="button" id="teacher-messages-back"
+          class="rounded-xl border border-purple-200 px-4 py-2 text-sm text-purple-700">
+          กลับไปเมนู
+        </button>
+      </div>
+
+      <div class="teacher-message-box">
+        <h4>ประกาศ (ส่งทั้งห้อง)</h4>
+        <textarea id="teacher-announcement-all" rows="3" placeholder="พิมพ์ประกาศ"></textarea>
+        <button type="button" data-send-all="announcement">บันทึกประกาศทั้งห้อง</button>
+      </div>
+
+      <div class="teacher-message-box">
+        <h4>ป๊อปอัป</h4>
+        <label for="teacher-popup-title">หัวข้อป๊อปอัป</label>
+        <input id="teacher-popup-title" type="text" placeholder="เช่น แจ้งคะแนนเก็บ">
+        <button type="button" id="teacher-popup-title-save">บันทึกหัวข้อ</button>
+        <label for="teacher-popup-all">ข้อความป๊อปอัป</label>
+        <textarea id="teacher-popup-all" rows="3" placeholder="พิมพ์ข้อความ"></textarea>
+        <button type="button" data-send-all="popup">บันทึกข้อความทั้งห้อง</button>
+      </div>
+
+      <h4 class="mb-2 text-sm text-gray-600">ข้อความรายคน (พิมพ์แล้วคลิกที่อื่นเพื่อบันทึก ลบข้อความทั้งหมดเพื่อยกเลิก)</h4>
+      <div class="overflow-x-auto">
+        <table class="teacher-message-table">
+          <thead><tr><th>เลขที่</th><th>ชื่อ-นามสกุล</th><th>ประกาศ</th><th>ป๊อปอัป</th></tr></thead>
+          <tbody id="teacher-messages-body"></tbody>
+        </table>
       </div>
     </div>
 
@@ -559,6 +605,7 @@
   <p class="mt-1 text-xs text-gray-500">
     แสดงสถานะการส่งงานเฉพาะงานที่เลือก
   </p>
+  <button type="button" id="teacher-delete-job" class="teacher-delete-button hidden">ลบงานนี้</button>
 </div>
 
       <div class="overflow-x-auto">
