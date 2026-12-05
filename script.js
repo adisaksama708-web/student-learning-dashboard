@@ -1145,14 +1145,6 @@ alert(
       const roomTotal = document.getElementById("teacher-room-total");
       const studentList = document.getElementById("teacher-student-list");
       const emptyMessage = document.getElementById("teacher-student-empty");
-
-      alert(
-  "ตรวจสอบพื้นที่แสดงผล\n" +
-  "teacher-room-detail: " + !!detail + "\n" +
-  "teacher-student-list: " + !!studentList + "\n" +
-  "teacher-room-selection: " + !!selectionSection
-);
-
       const students = selectedRoom.studentList || [];
      // เปลี่ยนการ์ดสรุปเป็นข้อมูลเฉพาะห้องที่เลือก
 renderTeacherWorkSummary(selectedRoom.workSummary);
@@ -1199,6 +1191,12 @@ renderTeacherWorkSummary(selectedRoom.workSummary);
       }
 
      detail.classList.remove("hidden");
+
+alert(
+  "เปิดหน้าห้องแล้ว\n" +
+  "ซ่อนอยู่หรือไม่: " + detail.classList.contains("hidden") + "\n" +
+  "จำนวนรายชื่อนักเรียน: " + studentList.children.length
+);
 
 alert(
   "สถานะหลังเปิดหน้าห้อง\n" +
