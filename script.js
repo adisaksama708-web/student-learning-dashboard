@@ -1077,21 +1077,26 @@ if (document.readyState === "loading") {
   });
 
  
-  // ตรวจจับการคลิกปุ่มเลือกห้อง
-  document.addEventListener("click", function (event) {
-    const button = event.target.closest
-      ? event.target.closest(".teacher-room-button")
-      : null;
+ // ตรวจจับการคลิกปุ่มเลือกห้อง
+document.addEventListener("click", function (event) {
 
-    // ถ้าไม่ใช่ปุ่มเลือกห้อง ให้ข้าม
-    if (button) {
-      const subject = button.dataset.subject;
-      const room = button.dataset.room;
+  console.log("มีการคลิก:", event.target);
 
-     window.teacherSelectedRoom = {
-  subject: subject,
-  room: room
-};
+  const button = event.target.closest
+    ? event.target.closest(".teacher-room-button")
+    : null;
+
+  console.log("พบปุ่มเลือกห้อง:", button);
+
+  // ถ้าไม่ใช่ปุ่มเลือกห้อง ให้ข้าม
+  if (button) {
+    const subject = button.dataset.subject;
+    const room = button.dataset.room;
+
+    window.teacherSelectedRoom = {
+      subject: subject,
+      room: room
+    };
      
       const rooms = window.teacherRoomData || [];
 
