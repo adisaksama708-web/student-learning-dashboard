@@ -1242,11 +1242,6 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
 
     if (!target.closest) return;
 
-    // เมื่อเลือกห้อง ให้เริ่มที่เมนูหลัก
-    if (target.closest(".teacher-room-button")) {
-  showTeacherView("menu", false);
-}
-
     // เปิดหน้าจัดการงาน
     if (target.closest("#teacher-open-jobs")) {
       showTeacherView("jobs");
