@@ -1200,6 +1200,14 @@ renderTeacherWorkSummary(selectedRoom.workSummary);
 
      detail.classList.remove("hidden");
 
+alert(
+  "สถานะหลังเปิดหน้าห้อง\n" +
+  "รายละเอียดถูกซ่อนหรือไม่: " +
+  detail.classList.contains("hidden") + "\n" +
+  "จำนวนแถวนักเรียน: " +
+  studentList.children.length
+);
+
 // เลื่อนหน้าจอไปยังรายละเอียดห้องที่เลือก
 detail.scrollIntoView({
   behavior: "smooth",
