@@ -1530,6 +1530,10 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
     return td;
   }
 
+  function studentNumber(student) {
+    return student.number ?? student.no ?? student.studentNumber ?? student["เลขที่"] ?? "-";
+  }
+
   function makeHeaderRow(head, titles) {
     head.replaceChildren();
 
@@ -1682,7 +1686,7 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
         "ลำดับ",
         "รหัสนักเรียน",
         "ชื่อ-นามสกุล",
-        "ชื่อเล่น",
+        "เลขที่",
         selectedAssignment.title
       ];
 
@@ -1775,7 +1779,7 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
           index + 1,
           student.id,
           student.name,
-          student.nickname
+          studentNumber(student)
         ];
 
         studentValues.forEach(function (value, columnIndex) {
@@ -1921,12 +1925,13 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
       const columns = data.columns || [];
       const students = data.students || [];
 
-      const titles = ["ลำดับ", "รหัสนักเรียน", "ชื่อ-นามสกุล", "ชื่อเล่น"]
+      const titles = ["ลำดับ", "รหัสนักเรียน", "ชื่อ-นามสกุล", "เลขที่"]
         .concat(columns.map(function (item) {
           return item.title;
         }));
 
       makeHeaderRow(head, titles);
+      head.closest("table")?.classList.add("teacher-scores-table");
       body.replaceChildren();
 
       students.forEach(function (student, index) {
@@ -1935,7 +1940,7 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
         tr.appendChild(makeCell(index + 1));
         tr.appendChild(makeCell(student.id));
         tr.appendChild(makeCell(student.name));
-        tr.appendChild(makeCell(student.nickname));
+        tr.appendChild(makeCell(studentNumber(student)));
 
         columns.forEach(function (column) {
           const td = makeCell("");
