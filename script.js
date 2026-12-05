@@ -1079,9 +1079,6 @@ if (document.readyState === "loading") {
  
  // ตรวจจับการคลิกปุ่มเลือกห้อง
 document.addEventListener("click", function (event) {
-
-  alert("ระบบตรวจพบการคลิก");
-
   console.log("มีการคลิก:", event.target);
 
   const button = event.target.closest
@@ -1122,9 +1119,21 @@ document.addEventListener("click", function (event) {
 });
 
       if (!selectedRoom) {
-        alert("ไม่พบข้อมูลรายชื่อ กรุณาเข้าสู่ระบบใหม่อีกครั้ง");
-        return;
-      }
+  alert(
+    "ไม่พบข้อมูลห้อง\n" +
+    "วิชา: " + subject + "\n" +
+    "ห้อง: " + room + "\n" +
+    "ข้อมูลที่มี: " + rooms.length + " ห้อง"
+  );
+  return;
+}
+
+alert(
+  "พบข้อมูลห้องแล้ว\n" +
+  "วิชา: " + subject + "\n" +
+  "ห้อง: " + room + "\n" +
+  "จำนวนนักเรียน: " + (selectedRoom.studentList || []).length
+);
 
       const detail = document.getElementById("teacher-room-detail");
       const selectionSection = document.getElementById(
