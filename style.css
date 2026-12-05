@@ -1322,3 +1322,18 @@ body input::placeholder {
 }
 
 #teacher-dashboard .teacher-jobs-table th.teacher-work-header { white-space: normal !important; }
+
+/* ตารางคะแนนใช้รูปแบบเดียวกับตารางงาน */
+#teacher-dashboard .teacher-scores-table th:nth-child(n+5),
+#teacher-dashboard .teacher-scores-table td:nth-child(n+5) {
+  width: 130px; min-width: 130px; max-width: 130px;
+  text-align: center; white-space: normal;
+}
+#teacher-dashboard .teacher-scores-table th { background: #f3f0ff; text-align: center; }
+#teacher-dashboard .teacher-scores-table tbody td:not(:nth-child(3)) { text-align: center; }
+#teacher-dashboard .teacher-scores-table input { width: 100%; padding: 4px 6px; text-align: center; }
+
+/* ช่องที่กำลังเลือก และกำลังบันทึก */
+#teacher-dashboard .teacher-jobs-table select:focus,
+#teacher-dashboard .teacher-jobs-table input:focus { outline: 3px solid #7c3aed; outline-offset: -1px; }
+#teacher-dashboard .teacher-saving { box-shadow: inset 0 -3px 0 #f59e0b; }
