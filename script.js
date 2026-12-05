@@ -1146,10 +1146,12 @@ alert(
       const studentList = document.getElementById("teacher-student-list");
       const emptyMessage = document.getElementById("teacher-student-empty");
 
-      if (!detail || !studentList) {
-        alert("ไม่พบพื้นที่แสดงรายชื่อ กรุณาตรวจสอบ HTML");
-        return;
-      }
+      alert(
+  "ตรวจสอบพื้นที่แสดงผล\n" +
+  "teacher-room-detail: " + !!detail + "\n" +
+  "teacher-student-list: " + !!studentList + "\n" +
+  "teacher-room-selection: " + !!selectionSection
+);
 
       const students = selectedRoom.studentList || [];
      // เปลี่ยนการ์ดสรุปเป็นข้อมูลเฉพาะห้องที่เลือก
