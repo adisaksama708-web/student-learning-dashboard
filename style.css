@@ -1187,3 +1187,49 @@ body.teacher-mode #contact-teacher {
   background: #9ca3af;
   border-radius: 10px;
 }
+
+/* ==========================================
+   TEACHER DASHBOARD - FONT WEIGHT
+   ลดความหนาของตัวอักษรทั่วไป
+========================================== */
+
+/* ข้อความทั่วไป */
+#teacher-dashboard p,
+#teacher-dashboard small,
+#teacher-dashboard span,
+#teacher-dashboard label {
+  font-weight: 400;
+}
+
+/* หัวข้อสถิติ เช่น งานทั้งหมด ส่งแล้ว ยังไม่ส่ง */
+.teacher-stat-card span,
+.teacher-stat-card small {
+  font-size: 12px;
+  font-weight: 400 !important;
+}
+
+/* ตัวเลขสถิติ */
+.teacher-stat-card strong {
+  font-weight: 500 !important;
+}
+
+/* หัวข้อเมนูและคำอธิบาย */
+.teacher-menu-card strong {
+  font-weight: 500 !important;
+}
+
+.teacher-menu-card small {
+  font-weight: 400 !important;
+}
+
+/* ข้อความปุ่มทั่วไป */
+.teacher-bottom-actions button {
+  font-weight: 500;
+}
+
+/* คงความหนาเฉพาะหัวข้อหลัก */
+.teacher-header h1,
+.teacher-welcome h2,
+.teacher-section-title {
+  font-weight: 700 !important;
+}
