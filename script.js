@@ -1120,7 +1120,9 @@ if (document.readyState === "loading") {
       }
 
       const detail = document.getElementById("teacher-room-detail");
-      const selectionSection = button.closest("section");
+      const selectionSection = document.getElementById(
+  "teacher-room-selection"
+);
 
       const subjectLabel = document.getElementById("teacher-room-subject");
       const roomTitle = document.getElementById("teacher-room-title");
@@ -1184,22 +1186,18 @@ renderTeacherWorkSummary(selectedRoom.workSummary);
     }
 
     // ปุ่มกลับ
-    if (event.target.closest && event.target.closest("#teacher-room-back")) {
-      const detail = document.getElementById("teacher-room-detail");
-      const selection = document.querySelector(
-        "#teacher-dashboard .teacher-room-button"
-      );
+if (event.target.closest && event.target.closest("#teacher-room-back")) {
+  const detail = document.getElementById("teacher-room-detail");
+  const selection = document.getElementById("teacher-room-selection");
 
-      if (detail) detail.classList.add("hidden");
-     // กลับไปแสดงยอดรวมสถานะงานทุกห้อง
-renderTeacherWorkSummary(window.teacherOverviewSummary);
+  if (detail) detail.classList.add("hidden");
+  if (selection) selection.classList.remove("hidden");
 
-      if (selection) {
-        const section = selection.closest("section");
-        if (section) section.classList.remove("hidden");
-      }
+  window.teacherSelectedRoom = null;
 
-      window.scrollTo(0, 0);
+  renderTeacherWorkSummary(window.teacherOverviewSummary);
+
+  window.scrollTo(0, 0);
     }
   });
 })();
