@@ -761,6 +761,7 @@ function initTeacherLogin() {
 
      // ปิดหน้าต่างเข้าสู่ระบบเมื่อเข้าสู่ระบบสำเร็จ
 if (modal) {
+  modal.hidden = true;
   modal.classList.add("hidden");
 }
 
