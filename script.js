@@ -900,9 +900,6 @@ console.log(
   "รายชื่อนักเรียนห้องแรก:",
   window.teacherRoomData[0]?.studentList
 );
-   // แสดงสรุปงานทุกห้องในหน้าแรก
-window.teacherOverviewSummary = data.workSummary || {};
-renderTeacherWorkSummary(window.teacherOverviewSummary);
    
     // แสดงจำนวนนักเรียนทั้งหมด
     const totalElement = document.getElementById(
@@ -1074,10 +1071,24 @@ if (document.readyState === "loading") {
      
       const rooms = window.teacherRoomData || [];
 
-      const selectedRoom = rooms.find(function (item) {
-        return item.subject === subject &&
-          String(item.room) === String(room);
-      });
+     const selectedRoom = rooms.find(function (item) {
+  return String(item.subject || "").trim() ===
+      String(subject || "").trim() &&
+    String(item.room || "").trim() ===
+      String(room || "").trim();
+});
+
+     console.log("ตรวจสอบการเลือกห้อง:", {
+  buttonSubject: subject,
+  buttonRoom: room,
+  availableRooms: rooms.map(function (item) {
+    return {
+      subject: item.subject,
+      room: item.room
+    };
+  }),
+  selectedRoom: selectedRoom
+});
 
       if (!selectedRoom) {
         alert("ไม่พบข้อมูลรายชื่อ กรุณาเข้าสู่ระบบใหม่อีกครั้ง");
