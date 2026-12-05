@@ -1539,6 +1539,41 @@ if (document.readyState === "loading") {
       };
 
       // ==========================================
+      // กำหนดสีสถานะงาน
+      // ==========================================
+
+      function applyTeacherWorkStatusColor(select, status) {
+        const statusColors = {
+          missing: {
+            background: "#ffffff",
+            color: "#374151"
+          },
+          submitted: {
+            background: "#93c47d",
+            color: "#1f2937"
+          },
+          late: {
+            background: "#ffe599",
+            color: "#78350f"
+          },
+          absent: {
+            background: "#e06666",
+            color: "#ffffff"
+          },
+          no_permission: {
+            background: "#000000",
+            color: "#ffffff"
+          }
+        };
+
+        const style = statusColors[status] || statusColors.missing;
+
+        select.style.backgroundColor = style.background;
+        select.style.color = style.color;
+        select.style.borderColor = style.background;
+      }
+     
+      // ==========================================
       // แสดงรายชื่อนักเรียน
       // ==========================================
 
@@ -1584,10 +1619,12 @@ if (document.readyState === "loading") {
         });
 
         select.value = current;
+       applyTeacherWorkStatusColor(select, current);
 
         select.addEventListener("change", async function () {
           const previousValue = current;
           const newValue = select.value;
+         applyTeacherWorkStatusColor(select, newValue);
 
           select.disabled = true;
 
