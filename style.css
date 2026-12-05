@@ -1344,3 +1344,34 @@ body input::placeholder {
   border: 1px solid #c4b5fd; border-radius: 6px; background: #fff;
   font-size: 12px; cursor: pointer;
 }
+
+/* ปุ่มลบ */
+#teacher-dashboard .teacher-delete-button {
+  display: inline-block; margin-top: 6px; padding: 2px 10px;
+  border: 1px solid #fca5a5; border-radius: 6px; background: #fff;
+  color: #b91c1c; font-size: 12px; cursor: pointer;
+}
+#teacher-dashboard .teacher-delete-button.hidden { display: none; }
+
+/* ประกาศและป๊อปอัป */
+#teacher-dashboard .teacher-message-box {
+  margin-bottom: 16px; padding: 14px; border: 1px solid #ede9fe; border-radius: 12px;
+}
+#teacher-dashboard .teacher-message-box label { display: block; margin-top: 8px; font-size: 13px; }
+#teacher-dashboard #teacher-messages-view input,
+#teacher-dashboard #teacher-messages-view textarea {
+  box-sizing: border-box; width: 100%; margin-top: 4px; padding: 7px 10px;
+  border: 1px solid #d1d5db; border-radius: 8px; font-size: 14px;
+}
+#teacher-dashboard .teacher-message-box button {
+  margin-top: 8px; padding: 6px 14px; border-radius: 8px;
+  background: #7c3aed; color: #fff; font-size: 13px; cursor: pointer;
+}
+#teacher-dashboard .teacher-message-table { width: 100%; min-width: 640px; border-collapse: collapse; }
+#teacher-dashboard .teacher-message-table th,
+#teacher-dashboard .teacher-message-table td {
+  padding: 5px 8px; border: 1px solid #e5e7eb; text-align: left; font-size: 13px;
+}
+#teacher-dashboard .teacher-message-table th { background: #f3f0ff; }
+#teacher-dashboard .teacher-message-table td:nth-child(n+3) { width: 34%; }
+#teacher-dashboard button:disabled { opacity: .5; cursor: wait; }
