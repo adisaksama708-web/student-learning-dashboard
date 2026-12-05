@@ -864,8 +864,45 @@ function renderTeacherWorkSummary(summary) {
   });
 }
  
-  let overviewNonce = null;
-  let overviewTimeout = null;
+  
+let overviewNonce = null;
+let overviewTimeout = null;
+let overviewRefreshInterval = null;
+
+// ขอข้อมูลภาพรวมจาก Google Sheets
+function requestTeacherOverview() {
+  const token = sessionStorage.getItem("teacherToken");
+
+  if (!token) return;
+
+  // ป้องกันการเรียกซ้ำขณะที่คำขอก่อนหน้ายังไม่เสร็จ
+  if (overviewNonce) return;
+
+  overviewNonce =
+    typeof crypto !== "undefined" && crypto.randomUUID
+      ? crypto.randomUUID()
+      : Date.now().toString(36) + Math.random().toString(36).slice(2);
+
+  postField("action").value = "teacher_get_overview";
+  postField("token").value = token;
+  postField("nonce").value = overviewNonce;
+
+  clearTimeout(overviewTimeout);
+
+  overviewTimeout = setTimeout(function () {
+    overviewNonce = null;
+    console.error("หมดเวลารอข้อมูลภาพรวมจาก Google Sheets");
+  }, 25000);
+
+  try {
+    postForm.submit();
+  } catch (error) {
+    clearTimeout(overviewTimeout);
+    overviewNonce = null;
+    console.error("ไม่สามารถเรียกข้อมูลภาพรวมได้", error);
+  }
+}
+
 
   // รับข้อมูลภาพรวมจาก Apps Script
   window.addEventListener("message", function (event) {
@@ -949,34 +986,21 @@ console.log(
   // ขอข้อมูลเมื่อครูเข้าสู่ระบบสำเร็จ
   window.addEventListener("teacherLoginSuccess", function () {
 
-    const token = sessionStorage.getItem("teacherToken");
-
-    if (!token) return;
-
-    overviewNonce =
-      typeof crypto !== "undefined" && crypto.randomUUID
-        ? crypto.randomUUID()
-        : Date.now().toString(36) + Math.random().toString(36).slice(2);
-
-    postField("action").value = "teacher_get_overview";
-    postField("token").value = token;
-    postField("nonce").value = overviewNonce;
-
-    clearTimeout(overviewTimeout);
-
-    overviewTimeout = setTimeout(function () {
-      overviewNonce = null;
-      console.error("หมดเวลารอข้อมูลภาพรวมจาก Google Sheets");
-    }, 25000);
-
-    try {
-      postForm.submit();
-    } catch (error) {
-      clearTimeout(overviewTimeout);
-      overviewNonce = null;
-      console.error("ไม่สามารถเรียกข้อมูลห้องเรียนได้", error);
+    // หยุดรอบเดิมก่อน ป้องกันการตั้งเวลาซ้ำ
+    if (overviewRefreshInterval) {
+      clearInterval(overviewRefreshInterval);
     }
+
+    // ดึงข้อมูลทันทีเมื่อเข้าสู่ระบบ
+    requestTeacherOverview();
+
+    // ดึงข้อมูลใหม่ทุก 20 วินาที
+    overviewRefreshInterval = setInterval(function () {
+      requestTeacherOverview();
+    }, 20000);
+
   });
+
 
   console.log("ระบบเข้าสู่ระบบครูพร้อมทำงาน");
 }
