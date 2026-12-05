@@ -977,19 +977,20 @@ if (openButton && modal) {
       openButton: !!openButton,
       modal: !!modal
     });
-  }
+  }  
+if (closeButton && modal) {
+  closeButton.addEventListener("click", function () {
+    modal.hidden = true;
+    modal.classList.add("hidden");
+  });
+}
 
-  if (closeButton && modal) {
-    closeButton.addEventListener("click", function () {
-      modal.classList.add("hidden");
-    });
-  }
-
-  if (backdrop && modal) {
-    backdrop.addEventListener("click", function () {
-      modal.classList.add("hidden");
-    });
-  }
+if (backdrop && modal) {
+  backdrop.addEventListener("click", function () {
+    modal.hidden = true;
+    modal.classList.add("hidden");
+  });
+}
 }
 
 if (document.readyState === "loading") {
