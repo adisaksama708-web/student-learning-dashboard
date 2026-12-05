@@ -843,7 +843,7 @@ if (openButton) {
 // แสดงการ์ดสรุปสถานะงาน
 // ==========================================
 
-function renderTeacherWorkSummary(summary) {
+window.renderTeacherWorkSummary = function(summary) {
   summary = summary || {};
 
   const elements = {
@@ -862,9 +862,8 @@ function renderTeacherWorkSummary(summary) {
         .toLocaleString("th-TH");
     }
   });
-}
+};
  
-  
 let overviewNonce = null;
 let overviewTimeout = null;
 let overviewRefreshInterval = null;
@@ -924,8 +923,8 @@ function requestTeacherOverview() {
 window.teacherOverviewSummary = data.workSummary || {};
 
 // แสดงข้อมูลสรุปงานทุกห้อง
-renderTeacherWorkSummary(window.teacherOverviewSummary);
-
+window.renderTeacherWorkSummary(window.teacherOverviewSummary);
+   
    console.log("ข้อมูลห้องเรียนทั้งหมด:", window.teacherRoomData);
 
 console.log(
@@ -1127,14 +1126,6 @@ document.addEventListener("click", function (event) {
   );
   return;
 }
-
-alert(
-  "พบข้อมูลห้องแล้ว\n" +
-  "วิชา: " + subject + "\n" +
-  "ห้อง: " + room + "\n" +
-  "จำนวนนักเรียน: " + (selectedRoom.studentList || []).length
-);
-
       const detail = document.getElementById("teacher-room-detail");
       const selectionSection = document.getElementById(
   "teacher-room-selection"
@@ -1191,12 +1182,6 @@ renderTeacherWorkSummary(selectedRoom.workSummary);
       }
 
      detail.classList.remove("hidden");
-
-alert(
-  "เปิดหน้าห้องแล้ว\n" +
-  "ซ่อนอยู่หรือไม่: " + detail.classList.contains("hidden") + "\n" +
-  "จำนวนรายชื่อนักเรียน: " + studentList.children.length
-);
 
 alert(
   "สถานะหลังเปิดหน้าห้อง\n" +
