@@ -433,7 +433,10 @@ currentStudentHasScorePopup = studentPopupHasValue;
         const announcements = String(data.announcements || data.announcement || '');
         
         if (announcements && announcements.trim()) {
-          announcementsContent.innerHTML = `<p class="text-gray-700 text-sm leading-relaxed">${announcements}</p>`;
+          const paragraph = document.createElement('p');
+          paragraph.className = 'text-gray-700 text-sm leading-relaxed whitespace-pre-wrap';
+          paragraph.textContent = announcements;
+          announcementsContent.replaceChildren(paragraph);
           announcementsSection.classList.remove('hidden');
         } else {
           announcementsContent.innerHTML = '<p class="text-gray-500 text-sm italic">ไม่มีประกาศ</p>';
@@ -1353,6 +1356,9 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
 
     if (!menu || !jobs || !scores) return;
 
+    document.getElementById("teacher-messages-view")
+      ?.classList.toggle("hidden", view !== "messages");
+
     menu.classList.toggle("hidden", view !== "menu");
     jobs.classList.toggle("hidden", view !== "jobs");
     scores.classList.toggle("hidden", view !== "scores");
@@ -1378,8 +1384,13 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
       showTeacherView("scores");
     }
 
+    if (target.closest("#teacher-open-messages")) {
+      showTeacherView("messages");
+    }
+
     // กลับไปเมนูหลัก
     if (
+      target.closest("#teacher-messages-back") ||
       target.closest("#teacher-jobs-back") ||
       target.closest("#teacher-scores-back")
     ) {
@@ -1650,6 +1661,19 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
       // ==========================================
       // กรณียังไม่มีงาน
       // ==========================================
+
+      const deleteJob = document.getElementById("teacher-delete-job");
+      if (deleteJob) {
+        deleteJob.classList.toggle("hidden", !selectedAssignment);
+        deleteJob.onclick = selectedAssignment ? async function () {
+          if (body.querySelector(".teacher-saving")) return alert("กำลังบันทึกอยู่ กรุณารอสักครู่");
+          const done = await deleteTeacherColumn("teacher_delete_work", room, selectedAssignment, "งาน", deleteJob);
+          if (done) {
+            selectedTeacherWorkColumn = null;
+            await loadTeacherWork();
+          }
+        } : null;
+      }
 
       if (!selectedAssignment) {
         selectedTeacherWorkColumn = null;
@@ -1985,6 +2009,21 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
         }));
 
       makeHeaderRow(head, titles);
+      columns.forEach(function (column, index) {
+        const button = document.createElement("button");
+        button.type = "button";
+        button.className = "teacher-delete-button";
+        button.textContent = "ลบ";
+        button.setAttribute("aria-label", "ลบคะแนน " + column.title);
+        button.addEventListener("click", async function () {
+          if (body.querySelector(".teacher-saving")) return alert("กำลังบันทึกอยู่ กรุณารอสักครู่");
+          if (await deleteTeacherColumn("teacher_delete_score", room, column, "คะแนน", button)) {
+            await loadTeacherScores();
+          }
+        });
+        head.querySelector("tr").children[index + 4].appendChild(button);
+      });
+
       const table = head.closest("table");
       table?.classList.add("teacher-scores-table", "teacher-jobs-table");
       table?.parentElement?.classList.add("teacher-jobs-scroll");
@@ -2088,6 +2127,147 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
 
 
   // ===================================================
+  // DELETE WORK / SCORE
+  // ===================================================
+
+  async function deleteTeacherColumn(action, room, item, kind, button) {
+    if (!confirm("ลบ" + kind + ' "' + item.title + '" ของห้อง ' + room.room +
+        " ใช่ไหม\nข้อมูลของนักเรียนทุกคนในช่องนี้จะถูกลบ")) return false;
+
+    button.disabled = true;
+    try {
+      const result = await sendTeacherAction(action, {
+        ...room,
+        column: item.column,
+        title: item.title
+      });
+      alert(result.message);
+      return true;
+    } catch (error) {
+      showError(error);
+      return false;
+    } finally {
+      button.disabled = false;
+    }
+  }
+
+
+  // ===================================================
+  // ANNOUNCEMENT & POPUP
+  // ===================================================
+
+  async function loadTeacherMessages() {
+    const body = document.getElementById("teacher-messages-body");
+    const titleInput = document.getElementById("teacher-popup-title");
+    body.replaceChildren();
+    titleInput.value = "";
+    document.getElementById("teacher-announcement-all").value = "";
+    document.getElementById("teacher-popup-all").value = "";
+
+    try {
+      const room = selectedRoom();
+      const data = await sendTeacherAction("teacher_get_room_messages", room);
+
+      // ครูเปลี่ยนห้องระหว่างรอ ไม่ต้องแสดงข้อมูลเก่า
+      if (window.teacherSelectedRoom !== room) return;
+
+      titleInput.value = data.popupTitle || "";
+      body.replaceChildren();
+
+      (data.students || []).forEach(function (student) {
+        const tr = document.createElement("tr");
+        tr.appendChild(makeCell(student.number));
+        tr.appendChild(makeCell(student.name));
+
+        ["announcement", "popup"].forEach(function (kind) {
+          const td = document.createElement("td");
+          const box = document.createElement("textarea");
+          box.rows = 2;
+          box.value = student[kind] || "";
+          box.setAttribute("aria-label", (kind === "popup" ? "ป๊อปอัป " : "ประกาศ ") + student.name);
+
+          let saved = box.value;
+          let queue = Promise.resolve();
+          box.addEventListener("change", function () {
+            const value = box.value;
+            box.classList.add("teacher-saving");
+            queue = queue.then(async function () {
+              try {
+                await sendTeacherAction("teacher_save_message", {
+                  ...room, title: kind, studentId: student.id, score: value
+                });
+                saved = value;
+              } catch (error) {
+                showError(error);
+                box.value = saved;
+              } finally {
+                box.classList.remove("teacher-saving");
+              }
+            });
+          });
+
+          td.appendChild(box);
+          tr.appendChild(td);
+        });
+
+        body.appendChild(tr);
+      });
+    } catch (error) {
+      showError(error);
+    }
+  }
+
+  document.addEventListener("click", async function (event) {
+    const button = event.target.closest?.("#teacher-popup-title-save, [data-send-all]");
+    if (!button) return;
+
+    try {
+      const room = selectedRoom();
+      const kind = button.dataset.sendAll;
+      let result;
+
+      if (!kind) {
+        button.disabled = true;
+        result = await sendTeacherAction("teacher_save_popup_title", {
+          ...room, title: document.getElementById("teacher-popup-title").value.trim()
+        });
+      } else {
+        const text = document.getElementById(
+          kind === "popup" ? "teacher-popup-all" : "teacher-announcement-all"
+        ).value;
+        const name = kind === "popup" ? "ป๊อปอัป" : "ประกาศ";
+
+        if (kind === "popup" && !document.getElementById("teacher-popup-title").value.trim()) {
+          return alert("กรุณากรอกหัวข้อป๊อปอัปก่อน");
+        }
+        if (!confirm(text.trim()
+            ? "บันทึก" + name + "นี้ให้ทั้งห้อง " + room.room + " (ทับข้อความเดิมทุกคน) ใช่ไหม"
+            : "ช่องข้อความว่าง ต้องการลบ" + name + "ของทั้งห้อง " + room.room + " ใช่ไหม")) return;
+
+        button.disabled = true;
+
+        // ป๊อปอัปจะแสดงเมื่อมีหัวข้อ จึงบันทึกหัวข้อไปด้วย
+        if (kind === "popup") {
+          await sendTeacherAction("teacher_save_popup_title", {
+            ...room, title: document.getElementById("teacher-popup-title").value.trim()
+          });
+        }
+        result = await sendTeacherAction("teacher_save_message", {
+          ...room, title: kind, studentId: "", score: text
+        });
+        await loadTeacherMessages();
+      }
+
+      alert(result.message);
+    } catch (error) {
+      showError(error);
+    } finally {
+      button.disabled = false;
+    }
+  });
+
+
+  // ===================================================
   // BUTTON EVENTS
   // ===================================================
 
@@ -2112,6 +2292,10 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
     // เปิดหน้าจัดการคะแนน
     if (target.closest("#teacher-open-scores")) {
       loadTeacherScores();
+    }
+
+    if (target.closest("#teacher-open-messages")) {
+      loadTeacherMessages();
     }
 
     // เพิ่มงาน
@@ -2169,10 +2353,10 @@ function resetApp() {
   byId("stats-room-toggle")?.setAttribute("aria-expanded", "false");
 
   // หน้าครู
-  hide("teacher-dashboard", "teacher-room-detail", "teacher-jobs-view", "teacher-scores-view");
+  hide("teacher-dashboard", "teacher-room-detail", "teacher-messages-view", "teacher-delete-job", "teacher-jobs-view", "teacher-scores-view");
   show("teacher-room-selection", "teacher-management-menu", "teacher-login-open");
   clear("teacher-work-cards", "teacher-jobs-head", "teacher-jobs-body",
-    "teacher-scores-head", "teacher-scores-body", "teacher-student-list");
+    "teacher-scores-head", "teacher-scores-body", "teacher-student-list", "teacher-messages-body");
   document.querySelectorAll(".teacher-room-count").forEach((el) => el.remove());
   document.querySelectorAll('[id^="teacher-overview-"]:not(button):not(h2)')
     .forEach((el) => { el.textContent = "—"; });
