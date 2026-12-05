@@ -433,15 +433,21 @@ nav[data-template-id="top-navigation"],
   margin-bottom: 15px;
 }
 
+
+/* หัวข้อเมนู */
 .teacher-menu-card strong {
-  font-size: 15px;
+  font-size: 17px;
+  font-weight: 700;
   margin-bottom: 7px;
+  line-height: 1.5;
 }
 
+/* คำอธิบายใต้หัวข้อ */
 .teacher-menu-card small {
   color: #817991;
-  font-size: 12px;
-  line-height: 1.6;
+  font-size: 14px;
+  font-weight: 400 !important;
+  line-height: 1.7;
 }
 
 .teacher-menu-arrow {
@@ -998,10 +1004,20 @@ body.teacher-mode #contact-teacher {
 }
 
 /* หัวตารางฝั่งนักเรียน */
-.teacher-jobs-table .teacher-sticky-header {
-  background: #f3f0ff !important;
-  font-weight: 700;
-  z-index: 10 !important;
+
+/* หัวตาราง: คงตัวหนา */
+.teacher-jobs-table thead th {
+  font-weight: 700 !important;
+}
+
+/* ข้อมูลนักเรียนและข้อมูลการส่งงาน: ตัวปกติ */
+.teacher-jobs-table tbody td {
+  font-weight: 400 !important;
+}
+
+/* ข้อความในปุ่มเลือกสถานะ: ตัวปกติ */
+.teacher-jobs-table .teacher-work-status {
+  font-weight: 400 !important;
 }
 
 /* ชื่อและชื่อเล่นไม่ขึ้นบรรทัดใหม่ */
