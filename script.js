@@ -981,29 +981,23 @@ console.log(
         " คน";
     });
   });
+ 
+// ขอข้อมูลเมื่อครูเข้าสู่ระบบสำเร็จ
+window.addEventListener("teacherLoginSuccess", function () {
 
-  // ขอข้อมูลเมื่อครูเข้าสู่ระบบสำเร็จ
-  window.addEventListener("teacherLoginSuccess", function () {
+  // หยุดรอบเดิม หากมีการตั้งเวลาไว้ก่อนหน้านี้
+  if (overviewRefreshInterval) {
+    clearInterval(overviewRefreshInterval);
+    overviewRefreshInterval = null;
+  }
 
-    // หยุดรอบเดิมก่อน ป้องกันการตั้งเวลาซ้ำ
-    if (overviewRefreshInterval) {
-      clearInterval(overviewRefreshInterval);
-    }
+  // ดึงข้อมูลทันทีเมื่อเข้าสู่ระบบ
+  requestTeacherOverview();
 
-    // ดึงข้อมูลทันทีเมื่อเข้าสู่ระบบ
-    requestTeacherOverview();
+});
 
-    // ดึงข้อมูลใหม่ทุก 20 วินาที
-    overviewRefreshInterval = setInterval(function () {
-      requestTeacherOverview();
-    }, 20000);
-
-  });
-
-
-  console.log("ระบบเข้าสู่ระบบครูพร้อมทำงาน");
+console.log("ระบบเข้าสู่ระบบครูพร้อมทำงาน");
 }
-
 
 // เริ่มต้นระบบเข้าสู่ระบบครูหลังจาก HTML โหลดเสร็จ
 function startTeacherLoginSystem() {
