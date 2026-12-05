@@ -839,6 +839,31 @@ if (openButton) {
   // TEACHER DASHBOARD - LOAD GOOGLE SHEETS DATA
   // ==========================================
 
+// ==========================================
+// แสดงการ์ดสรุปสถานะงาน
+// ==========================================
+
+function renderTeacherWorkSummary(summary) {
+  summary = summary || {};
+
+  const elements = {
+    totalWork: "teacher-overview-total-work",
+    submitted: "teacher-overview-submitted",
+    missing: "teacher-overview-missing",
+    late: "teacher-overview-late",
+    no_permission: "teacher-overview-no-permission"
+  };
+
+  Object.keys(elements).forEach(function(key) {
+    const element = document.getElementById(elements[key]);
+
+    if (element) {
+      element.textContent = Number(summary[key] || 0)
+        .toLocaleString("th-TH");
+    }
+  });
+}
+ 
   let overviewNonce = null;
   let overviewTimeout = null;
 
@@ -858,6 +883,11 @@ if (openButton) {
     } 
    // เก็บข้อมูลห้องเรียนและรายชื่อนักเรียน
    window.teacherRoomData = data.rooms || [];
+   // เก็บข้อมูลสรุปงานทุกห้อง
+window.teacherOverviewSummary = data.workSummary || {};
+
+// แสดงข้อมูลสรุปงานทุกห้อง
+renderTeacherWorkSummary(window.teacherOverviewSummary);
 
    console.log("ข้อมูลห้องเรียนทั้งหมด:", window.teacherRoomData);
 
@@ -870,6 +900,9 @@ console.log(
   "รายชื่อนักเรียนห้องแรก:",
   window.teacherRoomData[0]?.studentList
 );
+   // แสดงสรุปงานทุกห้องในหน้าแรก
+window.teacherOverviewSummary = data.workSummary || {};
+renderTeacherWorkSummary(window.teacherOverviewSummary);
    
     // แสดงจำนวนนักเรียนทั้งหมด
     const totalElement = document.getElementById(
@@ -1066,6 +1099,8 @@ if (document.readyState === "loading") {
       }
 
       const students = selectedRoom.studentList || [];
+     // เปลี่ยนการ์ดสรุปเป็นข้อมูลเฉพาะห้องที่เลือก
+renderTeacherWorkSummary(selectedRoom.workSummary);
 
       if (subjectLabel) {
         subjectLabel.textContent =
@@ -1121,6 +1156,8 @@ if (document.readyState === "loading") {
       );
 
       if (detail) detail.classList.add("hidden");
+     // กลับไปแสดงยอดรวมสถานะงานทุกห้อง
+renderTeacherWorkSummary(window.teacherOverviewSummary);
 
       if (selection) {
         const section = selection.closest("section");
