@@ -1337,3 +1337,10 @@ body input::placeholder {
 #teacher-dashboard .teacher-jobs-table select:focus,
 #teacher-dashboard .teacher-jobs-table input:focus { outline: 3px solid #7c3aed; outline-offset: -1px; }
 #teacher-dashboard .teacher-saving { box-shadow: inset 0 -3px 0 #f59e0b; }
+
+/* ตั้งสถานะทั้งห้องที่หัวตาราง */
+#teacher-dashboard .teacher-bulk-status {
+  display: block; width: 100%; margin-top: 6px; padding: 3px 2px;
+  border: 1px solid #c4b5fd; border-radius: 6px; background: #fff;
+  font-size: 12px; cursor: pointer;
+}
