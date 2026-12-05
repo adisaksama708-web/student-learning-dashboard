@@ -1359,110 +1359,222 @@ if (document.readyState === "loading") {
   }
 
 
-// ===================================================
-// LOAD WORK DATA - STICKY STUDENT COLUMNS
-// ===================================================
+ 
+  // ===================================================
+  // LOAD WORK DATA - SELECT ONE WORK AT A TIME
+  // ===================================================
 
-async function loadTeacherWork() {
-  try {
-    const room = selectedRoom();
+  let selectedTeacherWorkColumn = null;
 
-    const data = await sendTeacherAction(
-      "teacher_get_room_work",
-      room
-    );
+  async function loadTeacherWork(selectedColumn) {
+    try {
+      const room = selectedRoom();
 
-    const head = document.getElementById("teacher-jobs-head");
-    const body = document.getElementById("teacher-jobs-body");
+      const data = await sendTeacherAction(
+        "teacher_get_room_work",
+        room
+      );
 
-    if (!head || !body) {
-      throw new Error("ไม่พบตารางจัดการงานใน HTML");
-    }
+      const head = document.getElementById("teacher-jobs-head");
+      const body = document.getElementById("teacher-jobs-body");
+      const cards = document.getElementById("teacher-work-cards");
+      const selectedTitle = document.getElementById(
+        "teacher-selected-work-title"
+      );
 
-    const assignments = data.assignments || [];
-    const students = data.students || [];
-
-    const titles = [
-      "ลำดับ",
-      "รหัสนักเรียน",
-      "ชื่อ-นามสกุล",
-      "ชื่อเล่น"
-    ].concat(assignments.map(function (item) {
-      return item.title;
-    }));
-
-    makeHeaderRow(head, titles);
-    body.replaceChildren();
-
-    // กำหนดรูปแบบตารางและพื้นที่เลื่อน
-    const table = head.closest("table");
-
-    if (table) {
-      table.classList.add("teacher-jobs-table");
-
-      const wrapper = table.parentElement;
-      if (wrapper) {
-        wrapper.classList.add("teacher-jobs-scroll");
+      if (!head || !body || !cards) {
+        throw new Error("ไม่พบส่วนแสดงรายการงานใน HTML");
       }
-    }
 
-    // จัดรูปแบบหัวตาราง
-    const headerRow = head.querySelector("tr");
+      const assignments = data.assignments || [];
+      const students = data.students || [];
 
-    if (headerRow) {
-      const headerCells = headerRow.querySelectorAll("th, td");
+      // เลือกงานที่ต้องการแสดง
+      if (selectedColumn !== undefined && selectedColumn !== null) {
+        selectedTeacherWorkColumn = Number(selectedColumn);
+      }
 
-      headerCells.forEach(function (cell, index) {
-        if (index < 4) {
-          cell.classList.add("teacher-sticky-col");
-          cell.classList.add("teacher-sticky-header");
-          cell.classList.add("teacher-sticky-" + index);
-        } else {
-          cell.classList.add("teacher-work-header");
-        }
+      let selectedAssignment = assignments.find(function (item) {
+        return Number(item.column) === Number(selectedTeacherWorkColumn);
       });
-    }
 
-    const statusLabels = {
-      missing: "ยังไม่ส่ง",
-      submitted: "ส่งแล้ว",
-      late: "ส่งช้า",
-      absent: "ไม่มาโรงเรียน",
-      no_permission: "ไม่มีสิทธิ์ส่ง"
-    };
+      // ถ้ายังไม่เคยเลือกงาน ให้เลือกงานแรก
+      if (!selectedAssignment && assignments.length > 0) {
+        selectedAssignment = assignments[0];
+        selectedTeacherWorkColumn = Number(selectedAssignment.column);
+      }
 
-    students.forEach(function (student, index) {
-      const tr = document.createElement("tr");
+      // ==========================================
+      // แสดงการ์ดงานทั้งหมด
+      // ==========================================
 
-      const studentValues = [
-        index + 1,
-        student.id,
-        student.name,
-        student.nickname
-      ];
-
-      studentValues.forEach(function (value, columnIndex) {
-        const td = makeCell(value);
-
-        td.classList.add("teacher-sticky-col");
-        td.classList.add("teacher-sticky-" + columnIndex);
-
-        tr.appendChild(td);
-      });
+      cards.replaceChildren();
 
       assignments.forEach(function (assignment) {
+        const card = document.createElement("button");
+
+        card.type = "button";
+        card.className =
+          "teacher-work-card min-w-[180px] max-w-[260px] flex-1 rounded-xl border p-4 text-left shadow-sm transition";
+
+        card.dataset.column = assignment.column;
+
+        const isSelected =
+          Number(assignment.column) === Number(selectedTeacherWorkColumn);
+
+        if (isSelected) {
+          card.classList.add(
+            "border-purple-500",
+            "bg-purple-50",
+            "ring-2",
+            "ring-purple-200"
+          );
+        } else {
+          card.classList.add(
+            "border-gray-200",
+            "bg-white",
+            "hover:border-purple-300",
+            "hover:bg-purple-50"
+          );
+        }
+
+        const label = document.createElement("span");
+        label.className = "block text-xs font-medium text-purple-600";
+        label.textContent = isSelected ? "กำลังเลือกงานนี้" : "เลือกดูงาน";
+
+        const title = document.createElement("span");
+        title.className =
+          "mt-2 block break-words text-base font-bold text-gray-800";
+        title.textContent = assignment.title;
+
+        card.appendChild(label);
+        card.appendChild(title);
+        cards.appendChild(card);
+      });
+
+      // ==========================================
+      // กรณียังไม่มีงาน
+      // ==========================================
+
+      if (!selectedAssignment) {
+        selectedTeacherWorkColumn = null;
+
+        if (selectedTitle) {
+          selectedTitle.textContent = "ยังไม่มีงาน";
+        }
+
+        head.replaceChildren();
+        body.replaceChildren();
+
+        const tr = document.createElement("tr");
+        const td = makeCell("ยังไม่มีงาน กรุณากดปุ่ม + เพิ่มงาน");
+        td.colSpan = 5;
+        tr.appendChild(td);
+        body.appendChild(tr);
+
+        return;
+      }
+
+      // ==========================================
+      // แสดงชื่องานที่เลือก
+      // ==========================================
+
+      if (selectedTitle) {
+        selectedTitle.textContent = selectedAssignment.title;
+      }
+
+      // ==========================================
+      // สร้างหัวตารางเฉพาะงานที่เลือก
+      // ==========================================
+
+      const titles = [
+        "ลำดับ",
+        "รหัสนักเรียน",
+        "ชื่อ-นามสกุล",
+        "ชื่อเล่น",
+        selectedAssignment.title
+      ];
+
+      makeHeaderRow(head, titles);
+      body.replaceChildren();
+
+      const table = head.closest("table");
+
+      if (table) {
+        table.classList.add("teacher-jobs-table");
+
+        const wrapper = table.parentElement;
+        if (wrapper) {
+          wrapper.classList.add("teacher-jobs-scroll");
+        }
+      }
+
+      // จัดรูปแบบหัวตาราง 4 คอลัมน์แรก
+      const headerRow = head.querySelector("tr");
+
+      if (headerRow) {
+        const headerCells = headerRow.querySelectorAll("th, td");
+
+        headerCells.forEach(function (cell, index) {
+          if (index < 4) {
+            cell.classList.add("teacher-sticky-col");
+            cell.classList.add("teacher-sticky-header");
+            cell.classList.add("teacher-sticky-" + index);
+          } else {
+            cell.classList.add("teacher-work-header");
+          }
+        });
+      }
+
+      // ==========================================
+      // สถานะการส่งงาน
+      // ==========================================
+
+      const statusLabels = {
+        missing: "ยังไม่ส่ง",
+        submitted: "ส่งแล้ว",
+        late: "ส่งช้า",
+        absent: "ไม่มาโรงเรียน",
+        no_permission: "ไม่มีสิทธิ์ส่ง"
+      };
+
+      // ==========================================
+      // แสดงรายชื่อนักเรียน
+      // ==========================================
+
+      students.forEach(function (student, index) {
+        const tr = document.createElement("tr");
+
+        const studentValues = [
+          index + 1,
+          student.id,
+          student.name,
+          student.nickname
+        ];
+
+        studentValues.forEach(function (value, columnIndex) {
+          const td = makeCell(value);
+
+          td.classList.add("teacher-sticky-col");
+          td.classList.add("teacher-sticky-" + columnIndex);
+
+          tr.appendChild(td);
+        });
+
+        // แสดงเฉพาะสถานะของงานที่เลือก
         const td = makeCell("");
         td.classList.add("teacher-work-cell");
 
         const select = document.createElement("select");
-
         select.className = "teacher-work-status";
 
         select.dataset.studentId = student.id;
-        select.dataset.column = assignment.column;
+        select.dataset.column = selectedAssignment.column;
 
         const current =
-          student.statuses[assignment.column - 5] || "missing";
+          (student.statuses || [])[
+            selectedAssignment.column - 5
+          ] || "missing";
 
         Object.keys(statusLabels).forEach(function (status) {
           const option = document.createElement("option");
@@ -1485,7 +1597,7 @@ async function loadTeacherWork() {
               {
                 ...room,
                 studentId: student.id,
-                column: assignment.column,
+                column: selectedAssignment.column,
                 status: newValue
               }
             );
@@ -1499,25 +1611,28 @@ async function loadTeacherWork() {
 
         td.appendChild(select);
         tr.appendChild(td);
+
+        body.appendChild(tr);
       });
 
-      body.appendChild(tr);
-    });
+      // ==========================================
+      // กรณีไม่มีนักเรียน
+      // ==========================================
 
-    if (students.length === 0) {
-      const tr = document.createElement("tr");
-      const td = makeCell("ไม่พบรายชื่อนักเรียน");
-      td.colSpan = Math.max(titles.length, 1);
-      tr.appendChild(td);
-      body.appendChild(tr);
+      if (students.length === 0) {
+        const tr = document.createElement("tr");
+        const td = makeCell("ไม่พบรายชื่อนักเรียน");
+        td.colSpan = 5;
+        tr.appendChild(td);
+        body.appendChild(tr);
+      }
+
+    } catch (error) {
+      showError(error);
     }
-
-  } catch (error) {
-    showError(error);
   }
-}
 
- 
+
   // ===================================================
   // ADD WORK
   // ===================================================
@@ -1543,6 +1658,8 @@ async function loadTeacherWork() {
       );
 
       alert(result.message || "เพิ่มงานเรียบร้อย");
+
+      // โหลดงานใหม่และเลือกงานล่าสุดที่เพิ่ม
       await loadTeacherWork();
 
     } catch (error) {
@@ -1685,18 +1802,31 @@ async function loadTeacherWork() {
     const target = event.target;
     if (!target.closest) return;
 
+    // เลือกการ์ดงาน
+    const workCard = target.closest(".teacher-work-card");
+
+    if (workCard) {
+      const column = Number(workCard.dataset.column);
+      loadTeacherWork(column);
+      return;
+    }
+
+    // เปิดหน้าจัดการงาน
     if (target.closest("#teacher-open-jobs")) {
       loadTeacherWork();
     }
 
+    // เปิดหน้าจัดการคะแนน
     if (target.closest("#teacher-open-scores")) {
       loadTeacherScores();
     }
 
+    // เพิ่มงาน
     if (target.closest("#teacher-add-job")) {
       addTeacherWork();
     }
 
+    // เพิ่มหัวข้อคะแนน
     if (target.closest("#teacher-add-score")) {
       addTeacherScore();
     }
@@ -1704,4 +1834,3 @@ async function loadTeacherWork() {
 
   console.log("ระบบจัดการงานและคะแนนครูพร้อมทำงาน");
 })();
-
