@@ -2386,18 +2386,33 @@ window.addEventListener("click", function (event) {
 // =====================================================
 document.addEventListener("keydown", function (event) {
   const field = event.target;
-  if (!field.matches?.("#teacher-jobs-body select, #teacher-scores-body input")) return;
+  if (!field.matches?.("#teacher-jobs-body select, #teacher-scores-body input, #teacher-messages-body textarea")) return;
   if (event.altKey || event.ctrlKey || event.metaKey) return;
 
   const isSelect = field.tagName === "SELECT";
   const cell = field.closest("td");
   const move = (step) => {
     const row = step > 0 ? cell.parentElement.nextElementSibling : cell.parentElement.previousElementSibling;
-    const next = row?.children[cell.cellIndex]?.querySelector("select, input");
+    const next = row?.children[cell.cellIndex]?.querySelector("select, input, textarea");
     if (!next) return;
-    next.focus();
+    next.focus({ preventScroll: true });
+    next.scrollIntoView({ block: "center", inline: "nearest" });
     if (next.tagName === "INPUT") next.select();
   };
+
+  // ช่องข้อความหลายบรรทัด: เลื่อนช่องเมื่อเคอร์เซอร์อยู่บรรทัดแรก/สุดท้าย
+  if (field.tagName === "TEXTAREA") {
+    if (event.shiftKey || event.isComposing) return;
+    const up = event.key === "ArrowUp";
+    if (!up && event.key !== "ArrowDown") return;
+    const rest = up
+      ? field.value.slice(0, field.selectionStart)
+      : field.value.slice(field.selectionEnd);
+    if (rest.includes("\n")) return;
+    event.preventDefault();
+    move(up ? -1 : 1);
+    return;
+  }
 
   if (event.key === "ArrowDown" || event.key === "ArrowUp") {
     event.preventDefault();
