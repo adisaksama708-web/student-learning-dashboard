@@ -297,8 +297,7 @@ const closePendingWorkModal = () => {
   // คงเมนูหลักไว้และใช้งานได้ตามปกติ
   mainMenu.classList.remove('hidden');
 };
-    document.getElementById('home-button').addEventListener('click', showHome);
-    document.getElementById('back-button').addEventListener('click', () => {
+        document.getElementById('back-button').addEventListener('click', () => {
       if (document.getElementById('results').classList.contains('hidden')) showHome();
       else { document.getElementById('results').classList.add('hidden'); formCard.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     });
@@ -784,6 +783,7 @@ function initTeacherLogin() {
      // ปิดหน้าต่างเข้าสู่ระบบเมื่อเข้าสู่ระบบสำเร็จ
 if (modal) {
   modal.hidden = true;
+  modal.style.display = "none";
   modal.classList.add("hidden");
 }
 
@@ -1148,6 +1148,7 @@ function startTeacherLoginSystem() {
 if (openButton && modal) {
   openButton.addEventListener("click", function () {
     modal.hidden = false;
+    modal.style.display = "flex";
     modal.classList.remove("hidden");
     // แสดงฉากหลังของหน้าต่างเข้าสู่ระบบ
     const backdrop = document.getElementById("teacher-login-backdrop");
@@ -1165,6 +1166,7 @@ if (openButton && modal) {
 if (closeButton && modal) {
   closeButton.addEventListener("click", function () {
     modal.hidden = true;
+    modal.style.display = "none";
     modal.classList.add("hidden");
   });
 }
@@ -1172,6 +1174,7 @@ if (closeButton && modal) {
 if (backdrop && modal) {
   backdrop.addEventListener("click", function () {
     modal.hidden = true;
+    modal.style.display = "none";
     modal.classList.add("hidden");
   });
 }
@@ -2062,3 +2065,70 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
 
   console.log("ระบบจัดการงานและคะแนนครูพร้อมทำงาน");
 })();
+
+// =====================================================
+// ซ่อนการ์ดล็อกอินเมื่อเข้าระบบ และปุ่มออกจากระบบ
+// =====================================================
+window.addEventListener("teacherLoginSuccess", function () {
+  document.querySelector(".teacher-login-card")?.classList.add("hidden");
+});
+
+// คืนหน้าเว็บให้เหมือนตอนเข้ามาใหม่ (ไม่ต้องโหลดหน้าซ้ำ)
+function resetApp() {
+  const byId = (id) => document.getElementById(id);
+  const hide = (...ids) => ids.forEach((id) => byId(id)?.classList.add("hidden"));
+  const show = (...ids) => ids.forEach((id) => byId(id)?.classList.remove("hidden"));
+  const clear = (...ids) => ids.forEach((id) => byId(id)?.replaceChildren());
+
+  // ลบข้อมูลที่จำไว้
+  try {
+    ["teacherToken", "teacherUsername", "teacherRole", "teacherPermissions"]
+      .forEach((key) => sessionStorage.removeItem(key));
+  } catch (error) {
+    console.warn(error);
+  }
+  responseCache.clear();
+  window.teacherSelectedRoom = null;
+  window.teacherRoomData = [];
+  window.teacherOverviewSummary = {};
+
+  // หน้านักเรียน
+  byId("search-form")?.reset();
+  subjectSelect.dispatchEvent(new Event("change"));
+  hide("results", "error-state", "loading", "result-menu-items", "main-menu",
+    "stats-submenu", "stats-room-panel", "pending-work-modal", "studentPopup-overlay", "pending-count");
+  clear("student-name", "student-nickname", "student-room", "student-code", "student-number",
+    "announcements-content", "assignment-grid", "exam-grid", "grade-content",
+    "pending-work-list", "progress-text", "studentPopup-title", "studentPopup-value");
+  currentStudentHasScorePopup = false;
+  currentStudentHasPendingWork = false;
+  studentPopupScoreOpen = false;
+  setActiveMenu(null);
+  byId("stats-room-toggle")?.setAttribute("aria-expanded", "false");
+
+  // หน้าครู
+  hide("teacher-dashboard", "teacher-room-detail", "teacher-jobs-view", "teacher-scores-view");
+  show("teacher-room-selection", "teacher-management-menu", "teacher-login-open");
+  clear("teacher-work-cards", "teacher-jobs-head", "teacher-jobs-body",
+    "teacher-scores-head", "teacher-scores-body", "teacher-student-list");
+  document.querySelectorAll(".teacher-room-count").forEach((el) => el.remove());
+  document.querySelectorAll('[id^="teacher-overview-"]:not(button):not(h2)')
+    .forEach((el) => { el.textContent = "—"; });
+  window.updateTeacherOverviewTitle?.();
+  byId("teacher-login-form")?.reset();
+  if (byId("teacher-login-message")) byId("teacher-login-message").textContent = "";
+  const modal = byId("teacher-login-modal");
+  if (modal) { modal.hidden = true; modal.style.display = "none"; }
+  document.querySelector(".teacher-login-card")?.classList.remove("hidden");
+
+  document.querySelector("main")?.classList.remove("hidden");
+  window.scrollTo(0, 0);
+  loadWebsiteStats();
+}
+
+window.addEventListener("click", function (event) {
+  if (event.target.closest?.("#teacher-dashboard-logout, #home-button")) {
+    event.preventDefault();
+    resetApp();
+  }
+}, true);
