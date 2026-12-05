@@ -759,10 +759,22 @@ function initTeacherLogin() {
         })
       );
 
-      // ปิดหน้าต่างเข้าสู่ระบบ
-      if (modal) {
-        modal.classList.add("hidden");
-      }
+     // ปิดหน้าต่างเข้าสู่ระบบเมื่อเข้าสู่ระบบสำเร็จ
+if (modal) {
+  modal.classList.add("hidden");
+}
+
+// ซ่อนฉากหลังของหน้าต่างเข้าสู่ระบบ
+const backdrop = document.getElementById("teacher-login-backdrop");
+if (backdrop) {
+  backdrop.classList.add("hidden");
+}
+
+// ซ่อนปุ่มเข้าสู่ระบบครูหลังเข้าสู่ระบบสำเร็จ
+const openButton = document.getElementById("teacher-login-open");
+if (openButton) {
+  openButton.classList.add("hidden");
+}
 
     } else {
       setMessage(
@@ -948,12 +960,18 @@ function startTeacherLoginSystem() {
   const closeButton = document.getElementById("teacher-login-close");
   const backdrop = document.getElementById("teacher-login-backdrop");
 
-  if (openButton && modal) {
-    openButton.addEventListener("click", function () {
-      modal.classList.remove("hidden");
-    });
-    console.log("เชื่อมปุ่มเปิดหน้าต่างเข้าสู่ระบบครูแล้ว");
-  } else {
+ 
+if (openButton && modal) {
+  openButton.addEventListener("click", function () {
+    modal.classList.remove("hidden");
+    // แสดงฉากหลังของหน้าต่างเข้าสู่ระบบ
+    const backdrop = document.getElementById("teacher-login-backdrop");
+    if (backdrop) {
+      backdrop.classList.remove("hidden");
+    }
+  });
+  console.log("เชื่อมปุ่มเปิดหน้าต่างเข้าสู่ระบบครูแล้ว");
+} else {
     console.error("ไม่พบปุ่มหรือหน้าต่างเข้าสู่ระบบครู", {
       openButton: !!openButton,
       modal: !!modal
