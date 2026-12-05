@@ -1769,6 +1769,62 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
       }
      
       // ==========================================
+      // ตั้งสถานะทั้งห้องจากหัวตาราง
+      // ==========================================
+
+      const workHeader = headerRow && headerRow.children[4];
+
+      if (workHeader && students.length > 0) {
+        const bulk = document.createElement("select");
+        bulk.className = "teacher-bulk-status";
+        bulk.setAttribute("aria-label", "ตั้งสถานะทั้งห้อง");
+        bulk.add(new Option("ทั้งห้อง…", ""));
+        Object.keys(statusLabels).forEach(function (status) {
+          bulk.add(new Option(statusLabels[status] + "ทั้งห้อง", status));
+        });
+
+        bulk.addEventListener("change", async function () {
+          const status = bulk.value;
+          if (!status) return;
+
+          if (body.querySelector(".teacher-saving")) {
+            alert("กำลังบันทึกรายคนอยู่ กรุณารอสักครู่แล้วเลือกใหม่");
+            bulk.value = "";
+            return;
+          }
+
+          const skipNote = status === "submitted" || status === "late"
+            ? "\n(คนที่ \"ไม่มีสิทธิ์ส่ง\" จะไม่ถูกเปลี่ยน)"
+            : "";
+
+          if (!confirm('ตั้ง "' + statusLabels[status] + '" ให้ทั้งห้อง ' + room.room +
+              ' ในงาน "' + selectedAssignment.title + '" ใช่ไหม' + skipNote)) {
+            bulk.value = "";
+            return;
+          }
+
+          const controls = [bulk, ...body.querySelectorAll("select")];
+          controls.forEach(function (el) { el.disabled = true; });
+
+          try {
+            const result = await sendTeacherAction("teacher_update_work_all", {
+              ...room,
+              column: selectedAssignment.column,
+              status: status
+            });
+            await loadTeacherWork(selectedAssignment.column);
+            alert(result.message);
+          } catch (error) {
+            showError(error);
+            controls.forEach(function (el) { el.disabled = false; });
+            bulk.value = "";
+          }
+        });
+
+        workHeader.appendChild(bulk);
+      }
+
+      // ==========================================
       // แสดงรายชื่อนักเรียน
       // ==========================================
 
@@ -2142,7 +2198,7 @@ window.addEventListener("click", function (event) {
 // =====================================================
 // เลื่อนช่องในตารางครูด้วยแป้นพิมพ์
 // ลูกศรขึ้น/ลง และ Enter = เปลี่ยนนักเรียน (คอลัมน์เดิม)
-// ช่องสถานะงาน: กด 1-5 เพื่อเลือกสถานะแล้วเลื่อนลง
+// ช่องสถานะงาน: Space = ส่งแล้ว, กด 1-5 เลือกสถานะ แล้วเลื่อนลง
 // =====================================================
 document.addEventListener("keydown", function (event) {
   const field = event.target;
@@ -2166,9 +2222,10 @@ document.addEventListener("keydown", function (event) {
     event.preventDefault();
     if (!isSelect) field.dispatchEvent(new Event("blur"));
     move(event.shiftKey ? -1 : 1);
-  } else if (isSelect && /^[1-5]$/.test(event.key)) {
+  } else if (isSelect && (event.key === " " || /^[1-5]$/.test(event.key))) {
     event.preventDefault();
-    const value = field.options[Number(event.key) - 1].value;
+    if (field.disabled || event.repeat) return;
+    const value = event.key === " " ? "submitted" : field.options[Number(event.key) - 1].value;
     if (field.value !== value) {
       field.value = value;
       field.dispatchEvent(new Event("change"));
