@@ -367,11 +367,22 @@ document.addEventListener("DOMContentLoaded", function () {
     <!-- OVERVIEW -->
     <section class="mb-8">
       <h2 class="mb-4 text-lg font-bold text-gray-800">
-<!-- ภาพรวมสถานะงานทุกห้อง -->
+<!-- ภาพรวมสถานะงาน -->
 <section>
-  <h2 class="mb-4 text-lg font-bold text-gray-800">
-    ภาพรวมสถานะงานทุกห้อง
-  </h2>
+  <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
+    <h2 id="teacher-overview-title"
+        class="text-lg font-bold text-gray-800">
+      ภาพรวมสถานะงานทุกห้อง
+    </h2>
+
+    <button
+      id="teacher-overview-refresh"
+      type="button"
+      class="rounded-lg border border-purple-200 bg-white px-4 py-2
+             text-sm font-medium text-purple-700 hover:bg-purple-50">
+      ↻ รีเฟรชข้อมูล
+    </button>
+  </div>
 
   <div class="grid grid-cols-2 gap-3 md:grid-cols-3 lg:grid-cols-5">
 
@@ -417,6 +428,7 @@ document.addEventListener("DOMContentLoaded", function () {
 
   </div>
 </section>
+
 
    <!-- ROOM SELECTION -->
 <section id="teacher-room-selection">
