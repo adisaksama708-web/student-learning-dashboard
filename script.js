@@ -1816,31 +1816,29 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
         select.value = current;
        applyTeacherWorkStatusColor(select, current);
 
-        select.addEventListener("change", async function () {
-          const previousValue = current;
+        let queue = Promise.resolve();
+        select.addEventListener("change", function () {
           const newValue = select.value;
-         applyTeacherWorkStatusColor(select, newValue);
+          applyTeacherWorkStatusColor(select, newValue);
+          select.classList.add("teacher-saving");
 
-          select.disabled = true;
-
-          try {
-            await sendTeacherAction(
-              "teacher_update_work_status",
-              {
+          queue = queue.then(async function () {
+            try {
+              await sendTeacherAction("teacher_update_work_status", {
                 ...room,
                 studentId: student.id,
                 column: selectedAssignment.column,
                 status: newValue
-              }
-            );
-            current = newValue;
-          } catch (error) {
-            showError(error);
-            select.value = previousValue;
-            applyTeacherWorkStatusColor(select, previousValue);
-          } finally {
-            select.disabled = false;
-          }
+              });
+              current = newValue;
+            } catch (error) {
+              showError(error);
+              select.value = current;
+              applyTeacherWorkStatusColor(select, current);
+            } finally {
+              select.classList.remove("teacher-saving");
+            }
+          });
         });
 
         td.appendChild(select);
@@ -1931,7 +1929,9 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
         }));
 
       makeHeaderRow(head, titles);
-      head.closest("table")?.classList.add("teacher-scores-table");
+      const table = head.closest("table");
+      table?.classList.add("teacher-scores-table", "teacher-jobs-table");
+      table?.parentElement?.classList.add("teacher-jobs-scroll");
       body.replaceChildren();
 
       students.forEach(function (student, index) {
@@ -1954,26 +1954,27 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
           let original = (student.scores || {})[column.column];
           input.value = original == null ? "" : original;
 
-          input.addEventListener("change", async function () {
-            input.disabled = true;
+          let queue = Promise.resolve();
+          input.addEventListener("change", function () {
+            const value = input.value;
+            input.classList.add("teacher-saving");
 
-            try {
-              await sendTeacherAction(
-                "teacher_update_score",
-                {
+            queue = queue.then(async function () {
+              try {
+                await sendTeacherAction("teacher_update_score", {
                   ...room,
                   studentId: student.id,
                   column: column.column,
-                  score: input.value
-                }
-              );
-              original = input.value;
-            } catch (error) {
-              showError(error);
-              input.value = original == null ? "" : original;
-            } finally {
-              input.disabled = false;
-            }
+                  score: value
+                });
+                original = value;
+              } catch (error) {
+                showError(error);
+                input.value = original == null ? "" : original;
+              } finally {
+                input.classList.remove("teacher-saving");
+              }
+            });
           });
 
           td.appendChild(input);
@@ -2137,3 +2138,41 @@ window.addEventListener("click", function (event) {
     resetApp();
   }
 }, true);
+
+// =====================================================
+// เลื่อนช่องในตารางครูด้วยแป้นพิมพ์
+// ลูกศรขึ้น/ลง และ Enter = เปลี่ยนนักเรียน (คอลัมน์เดิม)
+// ช่องสถานะงาน: กด 1-5 เพื่อเลือกสถานะแล้วเลื่อนลง
+// =====================================================
+document.addEventListener("keydown", function (event) {
+  const field = event.target;
+  if (!field.matches?.("#teacher-jobs-body select, #teacher-scores-body input")) return;
+  if (event.altKey || event.ctrlKey || event.metaKey) return;
+
+  const isSelect = field.tagName === "SELECT";
+  const cell = field.closest("td");
+  const move = (step) => {
+    const row = step > 0 ? cell.parentElement.nextElementSibling : cell.parentElement.previousElementSibling;
+    const next = row?.children[cell.cellIndex]?.querySelector("select, input");
+    if (!next) return;
+    next.focus();
+    if (next.tagName === "INPUT") next.select();
+  };
+
+  if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+    event.preventDefault();
+    move(event.key === "ArrowDown" ? 1 : -1);
+  } else if (event.key === "Enter") {
+    event.preventDefault();
+    if (!isSelect) field.dispatchEvent(new Event("blur"));
+    move(event.shiftKey ? -1 : 1);
+  } else if (isSelect && /^[1-5]$/.test(event.key)) {
+    event.preventDefault();
+    const value = field.options[Number(event.key) - 1].value;
+    if (field.value !== value) {
+      field.value = value;
+      field.dispatchEvent(new Event("change"));
+    }
+    move(1);
+  }
+});
