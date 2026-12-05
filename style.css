@@ -1012,9 +1012,9 @@ body.teacher-mode #contact-teacher {
 
 /* หัวข้องาน */
 .teacher-jobs-table .teacher-work-header {
-  width: 60px;
-  min-width: 60px;
-  max-width: 60px;
+  width: 130px;
+  min-width: 130px;
+  max-width: 130px;
   height: 155px;
   padding: 4px !important;
   position: relative;
@@ -1038,9 +1038,9 @@ body.teacher-mode #contact-teacher {
 
 /* ช่องสถานะงาน */
 .teacher-jobs-table .teacher-work-cell {
-  width: 60px;
-  min-width: 60px;
-  max-width: 60px;
+  width: 130px;
+  min-width: 130px;
+  max-width: 130px;
   padding: 3px !important;
 }
 
