@@ -1,1 +1,77 @@
+/* =====================================================
+   THEME: ปรับเฉพาะหน้าตา (ลบบรรทัด link theme.css เพื่อกลับแบบเดิม)
+   ===================================================== */
+:root {
+  --ink: #221b3a; --muted: #6b6685; --brand: #5b3fd6; --brand-dark: #432ba8;
+  --soft: #f1edff; --line: #e6e1f5; --paper: #f6f5fb; --card: #fff;
+  --shadow: 0 1px 2px rgba(34,27,58,.05), 0 8px 24px rgba(34,27,58,.06);
+}
+html body { background: var(--paper) !important; color: var(--ink); }
+body > div[aria-hidden="true"] { display: none !important; }
 
+/* หัวเว็บ */
+main h1[data-template-id="main-title"] { color: #fff !important; font-size: clamp(21px,5.5vw,28px); line-height: 1.4; }
+main [data-template-id="subtitle"] { color: #ded7ff !important; }
+main div:has(> h1[data-template-id="main-title"]) {
+  padding: 28px 20px; border-radius: 24px;
+  background: linear-gradient(135deg, #6a4ae6, #3b278f);
+  box-shadow: 0 12px 28px rgba(67,43,168,.25);
+}
+nav.canva-menu { border-bottom: 1px solid var(--line) !important; box-shadow: var(--shadow) !important; }
+
+/* การ์ด */
+main .canva-card, .website-stats, .teacher-login-card {
+  background: var(--card) !important; border: 1px solid var(--line) !important;
+  border-radius: 20px !important; box-shadow: var(--shadow) !important;
+}
+#grade-section .canva-card { background: #fff9e8 !important; border: 2px solid #f2c14e !important; }
+.website-stats { padding: 16px !important; margin-top: 20px; }
+.teacher-login-card { max-width: 40rem; margin: 20px auto 90px !important; width: calc(100% - 2rem); box-sizing: border-box; text-align: center; padding: 24px !important; }
+
+/* ช่องกรอกและปุ่มหลัก */
+#search-form select, #search-form input {
+  min-height: 48px; border: 1.5px solid var(--line) !important; border-radius: 12px !important; background: #fbfaff !important;
+}
+#search-form select:focus, #search-form input:focus {
+  border-color: var(--brand) !important; box-shadow: 0 0 0 4px rgba(91,63,214,.15) !important;
+}
+#search-form button[type="submit"], .teacher-login-card .teacher-login-open, .teacher-login-submit {
+  background: var(--brand) !important; color: #fff !important; border-radius: 12px !important; min-height: 48px;
+}
+#search-form button[type="submit"]:hover, .teacher-login-card .teacher-login-open:hover { background: var(--brand-dark) !important; }
+button:focus-visible, a:focus-visible { outline: 3px solid #9d87ff; outline-offset: 2px; }
+
+/* หน้าครู */
+#teacher-dashboard { background: var(--paper) !important; }
+#teacher-dashboard > div > header {
+  padding: 22px 24px; border-radius: 22px; background: linear-gradient(135deg, #6a4ae6, #3b278f);
+}
+#teacher-dashboard > div > header h1, #teacher-dashboard > div > header p { color: #fff !important; }
+#teacher-dashboard div:has(> p[id^="teacher-overview-"]) {
+  border: 1px solid var(--line) !important; border-left: 5px solid var(--brand) !important; box-shadow: var(--shadow);
+}
+#teacher-dashboard div:has(> #teacher-overview-submitted) { border-left-color: #22a06b !important; }
+#teacher-dashboard div:has(> #teacher-overview-missing) { border-left-color: #d64545 !important; }
+#teacher-dashboard div:has(> #teacher-overview-late) { border-left-color: #d99a18 !important; }
+#teacher-dashboard div:has(> #teacher-overview-no-permission) { border-left-color: #221b3a !important; }
+
+#teacher-dashboard .teacher-room-button,
+#teacher-dashboard #teacher-management-menu button {
+  border: 1px solid var(--line) !important; border-radius: 18px !important; box-shadow: var(--shadow);
+  transition: transform .15s, border-color .15s;
+}
+#teacher-dashboard .teacher-room-button:hover,
+#teacher-dashboard #teacher-management-menu button:hover { border-color: var(--brand) !important; transform: translateY(-2px); }
+#teacher-dashboard #teacher-management-menu .teacher-card-icon {
+  width: 52px; height: 52px; justify-content: center; border-radius: 14px; background: var(--soft); font-size: 20px;
+}
+#teacher-dashboard #teacher-room-detail > div { border-radius: 22px; border-color: var(--line); box-shadow: var(--shadow); }
+#teacher-dashboard .teacher-jobs-table thead th,
+#teacher-dashboard .teacher-message-table th { background: var(--soft) !important; color: var(--ink); }
+
+@media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } .fade-in { opacity: 1 !important; } }
+#teacher-room-selection { margin-top: 28px; }
+#teacher-dashboard #teacher-open-messages > span:first-child {
+  display: flex; width: 52px; height: 52px; align-items: center; justify-content: center;
+  border-radius: 14px; background: var(--soft); font-size: 24px;
+}
