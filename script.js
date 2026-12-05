@@ -1185,9 +1185,15 @@ renderTeacherWorkSummary(selectedRoom.workSummary);
         selectionSection.classList.add("hidden");
       }
 
-      detail.classList.remove("hidden");
-      window.scrollTo(0, 0);
-      return;
+     detail.classList.remove("hidden");
+
+// เลื่อนหน้าจอไปยังรายละเอียดห้องที่เลือก
+detail.scrollIntoView({
+  behavior: "smooth",
+  block: "start"
+});
+
+return;
     }
 
     // ปุ่มกลับ
@@ -1214,7 +1220,7 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
 
 (function () {
 
-  function showTeacherView(view) {
+  function showTeacherView(view, shouldScroll = true) {
     const menu = document.getElementById("teacher-management-menu");
     const jobs = document.getElementById("teacher-jobs-view");
     const scores = document.getElementById("teacher-scores-view");
@@ -1225,7 +1231,9 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
     jobs.classList.toggle("hidden", view !== "jobs");
     scores.classList.toggle("hidden", view !== "scores");
 
-    window.scrollTo(0, 0);
+    if (shouldScroll) {
+  window.scrollTo(0, 0);
+}
   }
 
   document.addEventListener("click", function (event) {
@@ -1236,8 +1244,8 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
 
     // เมื่อเลือกห้อง ให้เริ่มที่เมนูหลัก
     if (target.closest(".teacher-room-button")) {
-      showTeacherView("menu");
-    }
+  showTeacherView("menu", false);
+}
 
     // เปิดหน้าจัดการงาน
     if (target.closest("#teacher-open-jobs")) {
