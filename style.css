@@ -1375,3 +1375,24 @@ body input::placeholder {
 #teacher-dashboard .teacher-message-table th { background: #f3f0ff; }
 #teacher-dashboard .teacher-message-table td:nth-child(n+3) { width: 34%; }
 #teacher-dashboard button:disabled { opacity: .5; cursor: wait; }
+
+/* หัวตารางบรรทัดเดียว ไม่ตัดคำ */
+#teacher-dashboard .teacher-jobs-table { table-layout: auto !important; }
+#teacher-dashboard .teacher-jobs-table thead th,
+#teacher-dashboard .teacher-message-table th { white-space: nowrap !important; }
+#teacher-dashboard .teacher-jobs-table th:nth-child(n+5),
+#teacher-dashboard .teacher-jobs-table td:nth-child(n+5) {
+  width: auto !important; max-width: none !important; min-width: 130px !important;
+}
+#teacher-dashboard .teacher-jobs-table thead th { padding-left: 10px !important; padding-right: 10px !important; }
+
+/* ปุ่มลบอยู่บรรทัดที่สอง */
+#teacher-dashboard .teacher-scores-table th .teacher-delete-button {
+  display: block; margin: 4px auto 0;
+}
+
+/* ไอคอนการ์ดเมนู */
+#teacher-dashboard .teacher-card-icon {
+  display: flex; align-items: center; height: 36px; font-size: 26px; line-height: 1;
+}
+#teacher-dashboard span.teacher-card-icon { font-weight: 700 !important; }
