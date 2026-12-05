@@ -251,10 +251,8 @@ nav[data-template-id="top-navigation"],
   }
 }
 
-
 /* =====================================================
-   TEACHER DASHBOARD CSS
-   เพิ่มต่อท้าย CSS เดิม
+   TEACHER DASHBOARD CSS - COMPACT VERSION
 ===================================================== */
 
 #teacher-dashboard {
@@ -262,7 +260,7 @@ nav[data-template-id="top-navigation"],
   min-height: 100vh;
   background: #f7f5fc;
   color: #29213d;
-  padding: 24px 16px;
+  padding: 16px 12px;
   box-sizing: border-box;
 }
 
@@ -272,37 +270,41 @@ nav[data-template-id="top-navigation"],
 
 .teacher-container {
   width: 100%;
-  max-width: 1150px;
+  max-width: 1050px;
   margin: 0 auto;
 }
+
+/* ===============================
+   HEADER
+=============================== */
 
 .teacher-header {
   display: flex;
   justify-content: space-between;
   align-items: center;
-  gap: 20px;
-  padding: 25px;
-  border-radius: 20px;
+  gap: 14px;
+  padding: 17px 20px;
+  border-radius: 15px;
   color: white;
   background: linear-gradient(120deg, #392064, #7650b5);
-  box-shadow: 0 8px 25px rgba(66, 39, 110, .15);
+  box-shadow: 0 5px 16px rgba(66, 39, 110, .12);
 }
 
 .teacher-label {
-  font-size: 11px;
-  letter-spacing: 1.5px;
+  font-size: 10px;
+  letter-spacing: 1.2px;
   opacity: .8;
-  margin-bottom: 8px;
+  margin-bottom: 5px;
 }
 
 .teacher-header h1 {
-  font-size: 28px;
-  margin: 0 0 7px;
-  font-weight: 800;
+  font-size: 22px;
+  margin: 0 0 5px;
+  font-weight: 700;
 }
 
 .teacher-header p {
-  font-size: 13px;
+  font-size: 12px;
   margin: 0;
   opacity: .85;
 }
@@ -310,22 +312,22 @@ nav[data-template-id="top-navigation"],
 .teacher-profile {
   display: flex;
   align-items: center;
-  gap: 10px;
-  padding: 10px 14px;
-  border-radius: 14px;
+  gap: 8px;
+  padding: 8px 11px;
+  border-radius: 11px;
   background: rgba(255,255,255,.14);
 }
 
 .teacher-avatar {
-  width: 40px;
-  height: 40px;
+  width: 34px;
+  height: 34px;
   border-radius: 50%;
   display: grid;
   place-items: center;
   background: white;
   color: #58358b;
-  font-size: 18px;
-  font-weight: 800;
+  font-size: 15px;
+  font-weight: 700;
 }
 
 .teacher-profile strong,
@@ -334,136 +336,151 @@ nav[data-template-id="top-navigation"],
 }
 
 .teacher-profile strong {
-  font-size: 13px;
+  font-size: 12px;
 }
 
 .teacher-profile small {
-  font-size: 11px;
+  font-size: 10px;
   opacity: .8;
-  margin-top: 3px;
+  margin-top: 2px;
 }
 
+/* ===============================
+   WELCOME
+=============================== */
+
 .teacher-welcome {
-  margin: 28px 0 18px;
+  margin: 20px 0 13px;
 }
 
 .teacher-welcome h2 {
-  font-size: 20px;
-  font-weight: 800;
-  margin: 0 0 6px;
+  font-size: 17px;
+  font-weight: 700;
+  margin: 0 0 4px;
 }
 
 .teacher-welcome p {
   color: #817991;
-  font-size: 13px;
+  font-size: 12px;
   margin: 0;
 }
+
+/* ===============================
+   STATISTICS
+=============================== */
 
 .teacher-stats-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 15px;
-  margin: 20px 0 32px;
+  gap: 11px;
+  margin: 15px 0 24px;
 }
 
 .teacher-stat-card {
   background: white;
   border: 1px solid #eee9f6;
-  border-radius: 16px;
-  padding: 20px;
-  box-shadow: 0 3px 12px rgba(40, 20, 70, .04);
+  border-radius: 13px;
+  padding: 14px;
+  box-shadow: 0 2px 8px rgba(40, 20, 70, .035);
 }
 
 .teacher-stat-card span,
 .teacher-stat-card small {
   display: block;
   color: #817991;
-  font-size: 12px;
+  font-size: 11px;
 }
 
 .teacher-stat-card strong {
   display: block;
-  font-size: 28px;
+  font-size: 23px;
   color: #65439a;
-  margin: 8px 0 4px;
+  margin: 5px 0 3px;
 }
 
+/* ===============================
+   MENU
+=============================== */
+
 .teacher-section-title {
-  font-size: 18px;
-  font-weight: 800;
-  margin: 0 0 15px;
+  font-size: 16px;
+  font-weight: 700;
+  margin: 0 0 11px;
 }
 
 .teacher-menu-grid {
   display: grid;
   grid-template-columns: repeat(3, minmax(0, 1fr));
-  gap: 16px;
+  gap: 12px;
 }
 
 .teacher-menu-card {
   text-align: left;
   border: 1px solid #eee9f6;
-  border-radius: 18px;
-  padding: 22px;
+  border-radius: 14px;
+  padding: 15px;
   background: white;
   color: #29213d;
   cursor: pointer;
   display: flex;
   flex-direction: column;
   align-items: flex-start;
-  min-height: 185px;
+  min-height: 145px;
   transition: transform .2s, box-shadow .2s, border-color .2s;
   font-family: inherit;
 }
 
 .teacher-menu-card:hover {
-  transform: translateY(-4px);
+  transform: translateY(-2px);
   border-color: #bda5df;
-  box-shadow: 0 10px 25px rgba(70, 40, 110, .10);
+  box-shadow: 0 6px 16px rgba(70, 40, 110, .08);
 }
 
 .teacher-menu-icon {
-  width: 48px;
-  height: 48px;
+  width: 38px;
+  height: 38px;
   display: grid;
   place-items: center;
   background: #f1eafb;
-  border-radius: 14px;
-  font-size: 23px;
-  margin-bottom: 15px;
+  border-radius: 11px;
+  font-size: 19px;
+  margin-bottom: 9px;
 }
-
 
 /* หัวข้อเมนู */
 .teacher-menu-card strong {
-  font-size: 17px;
-  font-weight: 700;
-  margin-bottom: 7px;
-  line-height: 1.5;
+  font-size: 14px;
+  font-weight: 600;
+  margin-bottom: 4px;
+  line-height: 1.4;
 }
 
 /* คำอธิบายใต้หัวข้อ */
 .teacher-menu-card small {
   color: #817991;
-  font-size: 14px;
-  font-weight: 400 !important;
-  line-height: 1.7;
+  font-size: 11px;
+  font-weight: 400;
+  line-height: 1.5;
 }
 
 .teacher-menu-arrow {
   color: #7048a8;
-  font-size: 12px;
-  font-weight: 700;
+  font-size: 11px;
+  font-weight: 600;
   margin-top: auto;
-  padding-top: 15px;
+  padding-top: 9px;
 }
+
+/* ===============================
+   BOTTOM ACTIONS
+=============================== */
 
 .teacher-bottom-actions {
   display: flex;
   justify-content: space-between;
-  gap: 12px;
-  margin-top: 30px;
-  padding-top: 20px;
+  gap: 10px;
+  margin-top: 22px;
+  padding-top: 15px;
   border-top: 1px solid #e9e3f1;
 }
 
@@ -471,10 +488,10 @@ nav[data-template-id="top-navigation"],
   border: 1px solid #e2d9ef;
   background: white;
   color: #62418e;
-  border-radius: 10px;
-  padding: 11px 16px;
-  font-size: 12px;
-  font-weight: 700;
+  border-radius: 9px;
+  padding: 9px 13px;
+  font-size: 11px;
+  font-weight: 600;
   cursor: pointer;
   font-family: inherit;
 }
@@ -484,10 +501,14 @@ nav[data-template-id="top-navigation"],
   border-color: #f1dada;
 }
 
+/* ===============================
+   PAGE CONTENT
+=============================== */
+
 #teacher-page-content {
-  margin-top: 24px;
-  padding: 20px;
-  border-radius: 16px;
+  margin-top: 18px;
+  padding: 15px;
+  border-radius: 13px;
   background: white;
   border: 1px solid #eee9f6;
 }
@@ -496,19 +517,25 @@ nav[data-template-id="top-navigation"],
   display: none !important;
 }
 
+/* ===============================
+   MOBILE
+=============================== */
+
 @media (max-width: 700px) {
+
   #teacher-dashboard {
-    padding: 14px 12px;
+    padding: 12px 10px;
   }
 
   .teacher-header {
-    padding: 20px 16px;
+    padding: 15px;
     flex-direction: column;
     align-items: flex-start;
+    gap: 12px;
   }
 
   .teacher-header h1 {
-    font-size: 23px;
+    font-size: 20px;
   }
 
   .teacher-profile {
@@ -516,31 +543,69 @@ nav[data-template-id="top-navigation"],
     box-sizing: border-box;
   }
 
+  .teacher-welcome {
+    margin: 17px 0 11px;
+  }
+
+  .teacher-welcome h2 {
+    font-size: 16px;
+  }
+
   .teacher-stats-grid {
     grid-template-columns: 1fr;
-    gap: 10px;
+    gap: 8px;
+    margin: 12px 0 20px;
   }
 
   .teacher-stat-card {
-    padding: 15px;
+    padding: 12px 14px;
+  }
+
+  .teacher-stat-card strong {
+    font-size: 21px;
   }
 
   .teacher-menu-grid {
     grid-template-columns: 1fr;
-    gap: 12px;
+    gap: 9px;
   }
 
   .teacher-menu-card {
-    min-height: 155px;
-    padding: 18px;
+    min-height: 0;
+    padding: 13px;
+  }
+
+  .teacher-menu-icon {
+    width: 34px;
+    height: 34px;
+    font-size: 17px;
+    margin-bottom: 7px;
+  }
+
+  .teacher-menu-card strong {
+    font-size: 13px;
+  }
+
+  .teacher-menu-card small {
+    font-size: 11px;
+  }
+
+  .teacher-menu-arrow {
+    padding-top: 7px;
   }
 
   .teacher-bottom-actions {
     flex-direction: column;
+    gap: 8px;
   }
 
   .teacher-bottom-actions button {
     width: 100%;
+  }
+
+  #teacher-page-content {
+    margin-top: 14px;
+    padding: 12px;
   }
 }
 
