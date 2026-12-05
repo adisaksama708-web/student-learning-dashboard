@@ -524,13 +524,35 @@ document.addEventListener("DOMContentLoaded", function () {
           กลับไปเมนู
         </button>
       </div>
+      
+<div class="mb-4">
+  <button type="button" id="teacher-add-job"
+    class="rounded-xl bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-700">
+    + เพิ่มงาน
+  </button>
+</div>
 
-      <div class="mb-4">
-        <button type="button" id="teacher-add-job"
-          class="rounded-xl bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-700">
-          + เพิ่มงาน
-        </button>
-      </div>
+<!-- WORK CARDS -->
+<div class="mb-5">
+  <h4 class="mb-3 text-sm font-semibold text-gray-600">
+    เลือกงานที่ต้องการตรวจสอบ
+  </h4>
+
+  <div id="teacher-work-cards"
+    class="flex gap-3 overflow-x-auto pb-3">
+  </div>
+</div>
+
+<!-- SELECTED WORK TABLE -->
+<div class="mb-3">
+  <h4 id="teacher-selected-work-title"
+    class="text-lg font-bold text-purple-700">
+    เลือกงานที่ต้องการดู
+  </h4>
+  <p class="mt-1 text-xs text-gray-500">
+    แสดงสถานะการส่งงานเฉพาะงานที่เลือก
+  </p>
+</div>
 
       <div class="overflow-x-auto">
         <table class="w-full border-collapse text-left text-sm">
