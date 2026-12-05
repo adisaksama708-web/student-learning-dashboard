@@ -1080,6 +1080,8 @@ if (document.readyState === "loading") {
  // ตรวจจับการคลิกปุ่มเลือกห้อง
 document.addEventListener("click", function (event) {
 
+  alert("ระบบตรวจพบการคลิก");
+
   console.log("มีการคลิก:", event.target);
 
   const button = event.target.closest
