@@ -1190,7 +1190,7 @@ body.teacher-mode #contact-teacher {
 
 /* ==========================================
    TEACHER DASHBOARD - FONT WEIGHT
-   ลดความหนาของตัวอักษรทั่วไป
+   ปรับขนาดและความหนาตัวอักษร
 ========================================== */
 
 /* ข้อความทั่วไป */
@@ -1208,16 +1208,26 @@ body.teacher-mode #contact-teacher {
   font-weight: 400 !important;
 }
 
-/* ตัวเลขสถิติ */
+/* ตัวเลขสถิติ: ตัวหนา แต่ลดขนาด */
 .teacher-stat-card strong {
-  font-weight: 500 !important;
+  font-size: 30px !important;
+  font-weight: 700 !important;
 }
 
-/* หัวข้อเมนูและคำอธิบาย */
-.teacher-menu-card strong {
-  font-weight: 500 !important;
+/* ชื่อเมนูและชื่องาน */
+.teacher-menu-card strong,
+#teacher-page-content strong {
+  font-weight: 700 !important;
 }
 
+/* ชื่อห้องและชื่อวิชา รวมถึงหัวข้อย่อย */
+#teacher-page-content h2,
+#teacher-page-content h3,
+#teacher-page-content h4 {
+  font-weight: 700 !important;
+}
+
+/* คำอธิบายใต้ชื่อเมนู */
 .teacher-menu-card small {
   font-weight: 400 !important;
 }
