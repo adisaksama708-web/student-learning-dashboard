@@ -75,3 +75,11 @@ button:focus-visible, a:focus-visible { outline: 3px solid #9d87ff; outline-offs
   display: flex; width: 52px; height: 52px; align-items: center; justify-content: center;
   border-radius: 14px; background: var(--soft); font-size: 24px;
 }
+
+#search-form select {
+  -webkit-appearance: none;
+  appearance: none;
+  height: 48px;
+  padding-right: 40px !important;
+  background: #fbfaff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23221b3a' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center !important;
+}
