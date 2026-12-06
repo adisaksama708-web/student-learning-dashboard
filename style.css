@@ -1396,3 +1396,33 @@ body input::placeholder {
   display: flex; align-items: center; height: 36px; font-size: 26px; line-height: 1;
 }
 #teacher-dashboard span.teacher-card-icon { font-weight: 700 !important; }
+
+/* ค้นหา/กรองในตารางงาน */
+#teacher-dashboard .teacher-filter-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px;
+}
+#teacher-dashboard .teacher-filter-bar input[type="search"] {
+  flex: 1 1 220px; max-width: 320px; padding: 7px 12px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 14px;
+}
+#teacher-dashboard .teacher-filter-bar label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
+#teacher-dashboard .teacher-filter-bar #teacher-job-filter-count { font-size: 13px; color: #6b6685; }
+
+/* ส่งออกรายงาน */
+#teacher-dashboard .teacher-export-bar {
+  display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 18px; padding-top: 14px; border-top: 1px dashed #e6e1f5; font-size: 14px;
+}
+#teacher-dashboard .teacher-export-bar button {
+  padding: 6px 14px; border: 1px solid #c4b5fd; border-radius: 10px; background: #fff; color: #5b3fd6; cursor: pointer;
+}
+#teacher-dashboard .teacher-export-bar button:hover { background: #f1edff; }
+
+/* แถบย้อนกลับ */
+#teacher-undo-bar {
+  position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1000000;
+  display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px);
+  padding: 10px 16px; border-radius: 14px; background: #221b3a; color: #fff;
+  box-shadow: 0 10px 30px rgba(34,27,58,.35); font-size: 14px;
+}
+#teacher-undo-bar button { padding: 4px 12px; border-radius: 8px; background: #fff; color: #432ba8; cursor: pointer; }
+#teacher-undo-bar button[aria-label] { background: transparent; color: #fff; padding: 0 6px; font-size: 18px; }
+#teacher-undo-bar button:disabled { opacity: .6; cursor: wait; }
