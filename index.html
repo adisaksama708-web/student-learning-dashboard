@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>ระบบตรวจสอบการส่งงาน วิชาสังคมศึกษาและประวัติศาสตร์</title>
   <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=10">
+<link rel="stylesheet" href="style.css?v=11">
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js" type="text/javascript"></script>
   <link rel="stylesheet" href="theme.css?v=1">
   <link rel="stylesheet" href="tailwind.css?v=1">
@@ -318,7 +318,7 @@
     </div>
   </form>
 </dialog>
-<script src="script.js?v=10"></script>
+<script src="script.js?v=11"></script>
  
 
 
@@ -451,10 +451,13 @@
         </p>
       </div>
 
-      <button type="button" id="teacher-room-back"
-        class="rounded-xl border border-purple-200 px-4 py-2 text-sm font-medium text-purple-700 hover:bg-purple-50">
-        กลับ
-      </button>
+      <div class="flex items-center gap-2">
+        <button type="button" id="teacher-delete-room" class="teacher-delete-button hidden">ลบห้องนี้</button>
+        <button type="button" id="teacher-room-back"
+          class="rounded-xl border border-purple-200 px-4 py-2 text-sm font-medium text-purple-700 hover:bg-purple-50">
+          กลับ
+        </button>
+      </div>
     </div>
 
     <!-- MANAGEMENT MENU -->
@@ -586,6 +589,7 @@
   <label class="teacher-tool-field">กำหนดส่ง
     <input type="date" id="teacher-work-due">
   </label>
+  <button type="button" id="teacher-clear-due" class="teacher-tool-button" title="ล้างกำหนดส่งของงานนี้">ล้างกำหนดส่ง</button>
   <button type="button" id="teacher-rename-job" class="teacher-tool-button">เปลี่ยนชื่องาน</button>
   <button type="button" id="teacher-move-left" class="teacher-tool-button" title="ย้ายงานนี้ไปทางซ้าย">◀ เลื่อนซ้าย</button>
   <button type="button" id="teacher-move-right" class="teacher-tool-button" title="ย้ายงานนี้ไปทางขวา">เลื่อนขวา ▶</button>
