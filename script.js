@@ -1523,6 +1523,10 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
     document.getElementById("teacher-messages-view")
       ?.classList.toggle("hidden", view !== "messages");
 
+    // ปุ่มลบห้องแสดงเฉพาะหน้าเลือกประเภทข้อมูล
+    const detail = document.getElementById("teacher-room-detail");
+    if (detail) detail.dataset.view = view;
+
     menu.classList.toggle("hidden", view !== "menu");
     jobs.classList.toggle("hidden", view !== "jobs");
     scores.classList.toggle("hidden", view !== "scores");
