@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>ระบบตรวจสอบการส่งงาน วิชาสังคมศึกษาและประวัติศาสตร์</title>
   <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=9">
+<link rel="stylesheet" href="style.css?v=10">
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js" type="text/javascript"></script>
   <link rel="stylesheet" href="theme.css?v=1">
   <link rel="stylesheet" href="tailwind.css?v=1">
@@ -291,7 +291,34 @@
   </div>
 </div>
    
-<script src="script.js?v=9"></script>
+<dialog id="teacher-room-dialog" class="teacher-dialog">
+  <form id="teacher-room-form" method="dialog">
+    <h3>สร้างห้องใหม่จากแม่แบบ</h3>
+    <p class="teacher-dialog-hint">ระบบจะคัดลอกชีตงานและชีตคะแนนจากห้องต้นแบบ แล้วล้างข้อมูลเดิมให้เอง</p>
+    <label>วิชา (ชื่อคีย์ ตรงกับวิชาเดิมเพื่อใช้ห้องของวิชานั้นเป็นแม่แบบ)
+      <input id="new-room-subject" list="new-room-subject-list" required maxlength="40" autocomplete="off">
+    </label>
+    <datalist id="new-room-subject-list"></datalist>
+    <label>ชื่อวิชาที่แสดง
+      <input id="new-room-subject-label" maxlength="80" autocomplete="off">
+    </label>
+    <label>ห้อง (ตัวอักษรอังกฤษ/ตัวเลข ไม่เกิน 8 ตัว)
+      <input id="new-room-room" required maxlength="8" pattern="[0-9A-Za-z]{1,8}" autocomplete="off">
+    </label>
+    <label>ชื่อห้องที่แสดง
+      <input id="new-room-room-label" maxlength="40" placeholder="เช่น ม.2/5" autocomplete="off">
+    </label>
+    <label>รายชื่อนักเรียน (แถวละ 1 คน: เลขที่ รหัส ชื่อ ชื่อเล่น — วางจาก Excel ได้ สูงสุด 40 คน)
+      <textarea id="new-room-students" rows="8" required></textarea>
+    </label>
+    <p id="new-room-message" aria-live="polite"></p>
+    <div class="teacher-dialog-actions">
+      <button type="button" id="new-room-cancel" class="teacher-tool-button">ยกเลิก</button>
+      <button type="submit" id="new-room-submit" class="teacher-tool-button is-primary">สร้างห้อง</button>
+    </div>
+  </form>
+</dialog>
+<script src="script.js?v=10"></script>
  
 
 
@@ -392,6 +419,7 @@
    <!-- ROOM SELECTION -->
 <section id="teacher-room-selection">
       <div class="mb-4">
+        <button type="button" id="teacher-create-room-open" class="teacher-tool-button hidden" style="float:right">+ สร้างห้องใหม่</button>
         <h2 class="text-lg font-bold text-gray-800">
           เลือกห้องเรียน
         </h2>
@@ -552,6 +580,17 @@
     แสดงสถานะการส่งงานเฉพาะงานที่เลือก
   </p>
   <button type="button" id="teacher-delete-job" class="teacher-delete-button hidden">ลบงานนี้</button>
+</div>
+
+<div id="teacher-work-tools" class="teacher-work-tools hidden">
+  <label class="teacher-tool-field">กำหนดส่ง
+    <input type="date" id="teacher-work-due">
+  </label>
+  <button type="button" id="teacher-rename-job" class="teacher-tool-button">เปลี่ยนชื่องาน</button>
+  <button type="button" id="teacher-move-left" class="teacher-tool-button" title="ย้ายงานนี้ไปทางซ้าย">◀ เลื่อนซ้าย</button>
+  <button type="button" id="teacher-move-right" class="teacher-tool-button" title="ย้ายงานนี้ไปทางขวา">เลื่อนขวา ▶</button>
+  <button type="button" id="teacher-copy-line" class="teacher-tool-button">คัดลอกสรุปงานค้าง</button>
+  <button type="button" id="teacher-share-line" class="teacher-tool-button">ส่งเข้า LINE</button>
 </div>
 
       <div class="teacher-filter-bar">
