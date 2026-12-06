@@ -11,8 +11,32 @@ document.addEventListener('gesturestart', (event) => event.preventDefault(), { p
     const responseCache = new Map();
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxq9SqfvsixFM403-dxUxnxzHQbOVIUFfxPuR5eHlAxXVxeRNhsJ74lObaPtkr4kHMf/exec";
 
+    // สร้างปุ่มกรองวิชาในเมนูและหน้าสถิติจากข้อมูลห้องที่ได้รับ
+    function buildSubjectFilters(groups) {
+      const menuClass = 'block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50';
+      const items = groups.map(g => ({ key: g.key, label: g.label })).concat([{ key: 'all', label: 'แสดงทั้งหมด' }]);
+      const submenu = document.getElementById('stats-submenu');
+      const options = document.querySelector('.stats-options');
+      submenu.replaceChildren();
+      options.replaceChildren();
+      items.forEach(item => {
+        const menuButton = document.createElement('button');
+        menuButton.type = 'button';
+        menuButton.className = menuClass;
+        menuButton.setAttribute('role', 'menuitem');
+        menuButton.textContent = item.label;
+        menuButton.dataset.menuFilter = item.key;
+        submenu.appendChild(menuButton);
+        const optionButton = document.createElement('button');
+        optionButton.type = 'button';
+        optionButton.textContent = item.label;
+        optionButton.dataset.roomFilter = item.key;
+        options.appendChild(optionButton);
+      });
+    }
+
     let statsLoading = false;
-    function loadWebsiteStats() {
+    function loadWebsiteStats(fresh) {
       if (statsLoading) return;
       statsLoading = true;
       const statsStatus = document.getElementById("statsStatus");
@@ -56,8 +80,9 @@ document.addEventListener('gesturestart', (event) => event.preventDefault(), { p
         document.getElementById("totalSubmitted").textContent = Number(data.totalSubmitted).toLocaleString("th-TH");
         document.getElementById("totalMissing").textContent = Number(data.totalMissing).toLocaleString("th-TH");
         const subjectRoomStats = document.getElementById('subject-room-stats');
-        const groups = [{ label: 'สังคมศึกษา', key: 'สังคม', rooms: ['10', '12'] }, { label: 'ประวัติศาสตร์', key: 'ประวัติศาสตร์', rooms: ['6', '7', '12'] }];
-        subjectRoomStats.innerHTML = groups.map(group => `<div class="subject-group-title">${group.label}</div>${group.rooms.map(room => { const item = data.bySubject?.[group.key]?.[room] || {}; const totalAssignments = Number(item.totalAssignments) || 0; const submitted = Number(item.totalSubmitted) || 0; const missing = Number(item.totalMissing) || 0; const submittedPercent = item.submittedPercent ?? 0; const missingPercent = item.missingPercent ?? 0; const uniqueStudents = item.uniqueStudents ?? 0; const totalNoPermission = item.totalNoPermission ?? 0; const submittedWidth = Math.max(0, Math.min(100, Number(submittedPercent) || 0)); const missingWidth = Math.max(0, Math.min(100, Number(missingPercent) || 0)); return `<div class="room-stat-card"><div class="room-stat-title">${group.label} ห้อง ${room}</div><div class="room-stat-values"><span class="room-stat-total">งานทั้งหมด<strong>${totalAssignments.toLocaleString('th-TH')}</strong></span><span class="room-stat-submitted">ส่งแล้ว<strong>${submitted.toLocaleString('th-TH')}</strong></span><span class="room-stat-missing">ยังไม่ส่ง<strong>${missing.toLocaleString('th-TH')}</strong></span></div><div class="mt-3"><div class="flex justify-between gap-2 text-[10px] font-semibold"><span class="text-[#31845a]">ส่งแล้ว ${submittedPercent}%</span><span class="text-[#c27a20]">ยังไม่ส่ง ${missingPercent}%</span></div><div class="mt-1 flex h-3 w-full overflow-hidden rounded-full bg-red-500" aria-label="สัดส่วนการส่งงาน"><div class="h-full bg-[#31845a]" style="width:${submittedWidth}%"></div></div><div class="mt-2 flex justify-between gap-2 text-[10px] font-semibold text-[#748091]"><span>นักเรียน ${uniqueStudents} คน</span><span class="text-right">ไม่มีสิทธิ์ส่ง ${totalNoPermission} งาน</span></div></div></div>`; }).join('')}`).join('');
+        const groups = Object.keys(data.bySubject || {}).map(key => ({ label: (data.subjectLabels || {})[key] || key, key, rooms: Object.keys(data.bySubject[key] || {}) }));
+        subjectRoomStats.innerHTML = groups.map(group => `<div class="subject-group-title" data-subject="${group.key}">${group.label}</div>${group.rooms.map(room => { const item = data.bySubject?.[group.key]?.[room] || {}; const totalAssignments = Number(item.totalAssignments) || 0; const submitted = Number(item.totalSubmitted) || 0; const missing = Number(item.totalMissing) || 0; const submittedPercent = item.submittedPercent ?? 0; const missingPercent = item.missingPercent ?? 0; const uniqueStudents = item.uniqueStudents ?? 0; const totalNoPermission = item.totalNoPermission ?? 0; const submittedWidth = Math.max(0, Math.min(100, Number(submittedPercent) || 0)); const missingWidth = Math.max(0, Math.min(100, Number(missingPercent) || 0)); return `<div class="room-stat-card" data-subject="${group.key}"><div class="room-stat-title">${group.label} ห้อง ${room}</div><div class="room-stat-values"><span class="room-stat-total">งานทั้งหมด<strong>${totalAssignments.toLocaleString('th-TH')}</strong></span><span class="room-stat-submitted">ส่งแล้ว<strong>${submitted.toLocaleString('th-TH')}</strong></span><span class="room-stat-missing">ยังไม่ส่ง<strong>${missing.toLocaleString('th-TH')}</strong></span></div><div class="mt-3"><div class="flex justify-between gap-2 text-[10px] font-semibold"><span class="text-[#31845a]">ส่งแล้ว ${submittedPercent}%</span><span class="text-[#c27a20]">ยังไม่ส่ง ${missingPercent}%</span></div><div class="mt-1 flex h-3 w-full overflow-hidden rounded-full bg-red-500" aria-label="สัดส่วนการส่งงาน"><div class="h-full bg-[#31845a]" style="width:${submittedWidth}%"></div></div><div class="mt-2 flex justify-between gap-2 text-[10px] font-semibold text-[#748091]"><span>นักเรียน ${uniqueStudents} คน</span><span class="text-right">ไม่มีสิทธิ์ส่ง ${totalNoPermission} งาน</span></div></div></div>`; }).join('')}`).join('');
+        buildSubjectFilters(groups);
         statsStatus.textContent = "อัปเดตข้อมูลแล้ว";
         statsStatus.style.color = "#8993a1";
       };
@@ -66,7 +91,7 @@ document.addEventListener('gesturestart', (event) => event.preventDefault(), { p
       if (oldScript) oldScript.remove();
       const script = document.createElement("script");
       script.id = 'stats-jsonp-script';
-      script.src = WEB_APP_URL + "?action=stats&callback=handleStats&t=" + Date.now();
+      script.src = WEB_APP_URL + "?action=stats&callback=handleStats&t=" + Date.now() + (fresh === true ? "&fresh=1" : "");
       const finishLoading = () => { statsLoading = false; refreshButton.disabled = false; statsPanel.classList.remove('stats-loading'); };
       script.onload = function() {
         if (!received) showStatsError("เซิร์ฟเวอร์ไม่ได้ส่งข้อมูลสถิติกลับมา");
@@ -229,12 +254,17 @@ const closePendingWorkModal = () => {
     const filterRoomStats = (filter) => {
       subjectRoomStats.classList.remove('hidden');
       document.querySelectorAll('#subject-room-stats .subject-group-title, #subject-room-stats .room-stat-card').forEach((el) => {
-        const matches = filter === 'all' || (filter === 'social' && el.textContent.includes('สังคมศึกษา')) || (filter === 'history' && el.textContent.includes('ประวัติศาสตร์'));
+        const matches = filter === 'all' || el.dataset.subject === filter;
         el.classList.toggle('hidden', !matches);
       });
       subjectRoomStats.scrollIntoView({ behavior: 'smooth', block: 'start' });
     };
-    document.querySelectorAll('[data-room-filter]').forEach(button => button.addEventListener('click', () => filterRoomStats(button.dataset.roomFilter)));
+    document.addEventListener('click', (event) => {
+      const option = event.target.closest?.('[data-room-filter]');
+      if (option) { filterRoomStats(option.dataset.roomFilter); return; }
+      const menuItem = event.target.closest?.('[data-menu-filter]');
+      if (menuItem) { setActiveMenu(menuItem, document.getElementById('stats-all-rooms')); filterRoomStats(menuItem.dataset.menuFilter); }
+    });
 
     const formCard = document.querySelector('[data-template-id="search-card"]');
     const resultSections = ['info-card', 'announcements-section', 'assignment-section', 'summary-section', 'exam-section', 'grade-section'];
@@ -314,12 +344,25 @@ const closePendingWorkModal = () => {
     });
     document.getElementById('stats-menu-item').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-menu-item')); statsSubmenu.classList.remove('hidden'); setStatsExpanded(statsRoomToggle, statsRoomPanel, true); });
     document.getElementById('stats-all-rooms').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-all-rooms')); statsSubmenu.classList.remove('hidden'); setStatsExpanded(statsRoomToggle, statsRoomPanel, true); });
-    document.getElementById('stats-social').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-social'), document.getElementById('stats-all-rooms')); filterRoomStats('social'); });
-    document.getElementById('stats-history').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-history'), document.getElementById('stats-all-rooms')); filterRoomStats('history'); });
-    document.getElementById('stats-all-filter').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-all-filter'), document.getElementById('stats-all-rooms')); filterRoomStats('all'); });
     document.querySelectorAll('[data-section]').forEach(button => button.addEventListener('click', () => { setActiveMenu(button); statsRoomPanel.classList.add('hidden'); statsSubmenu.classList.add('hidden'); showResultSection(button.dataset.section); }));
     window.addEventListener('popstate', showHome);
+    // รายการวิชา/ห้องจากชีต "ตั้งค่าห้อง" (ถ้าโหลดไม่ได้ใช้รายการเดิมในหน้าเว็บ)
+    let roomsConfig = null;
+    const roomLabel = (subject, room) => {
+      const found = roomsConfig?.find(item => item.key === subject)?.rooms.find(item => String(item.room) === String(room));
+      return found?.label || 'ม.2/' + room;
+    };
     subjectSelect.addEventListener('change', () => {
+      if (roomsConfig) {
+        const rooms = roomsConfig.find(item => item.key === subjectSelect.value)?.rooms || [];
+        roomSelect.replaceChildren();
+        rooms.forEach((item, index) => {
+          const option = new Option(item.label, item.room);
+          option.defaultSelected = index === 0;
+          roomSelect.add(option);
+        });
+        return;
+      }
       if (subjectSelect.value === 'history') {
         roomSelect.innerHTML = '<option value="6">ม.2/6</option><option value="7">ม.2/7</option><option value="12">ม.2/12</option>';
         roomSelect.value = '6';
@@ -328,6 +371,26 @@ const closePendingWorkModal = () => {
         roomSelect.value = '10';
       }
     });
+    (async () => {
+      try {
+        const response = await fetch(`${API_URL}?action=rooms`);
+        const data = await response.json();
+        if (!data.success || !data.subjects?.length) return;
+        roomsConfig = data.subjects;
+        const preferred = { history: 'ประวัติศาสตร์', social: 'สังคม' }[subjectSelect.value] || subjectSelect.value;
+        const keep = roomsConfig.some(item => item.key === preferred) ? preferred : roomsConfig[0].key;
+        subjectSelect.replaceChildren();
+        roomsConfig.forEach(item => {
+          const option = new Option(item.label, item.key);
+          option.defaultSelected = item.key === keep;
+          subjectSelect.add(option);
+        });
+        subjectSelect.value = keep;
+        subjectSelect.dispatchEvent(new Event('change'));
+      } catch (error) {
+        console.warn('โหลดรายการห้องไม่ได้ ใช้รายการเดิม', error);
+      }
+    })();
 
     document.getElementById('search-form').addEventListener('submit', async (e) => {
       e.preventDefault();
@@ -423,7 +486,7 @@ currentStudentHasScorePopup = studentPopupHasValue;
 
         document.getElementById('student-name').textContent = data.name || '';
         document.getElementById('student-nickname').textContent = data.nickname ? `(${data.nickname})` : '';
-        document.getElementById('student-room').textContent = `ห้อง ม.2/${room}`;
+        document.getElementById('student-room').textContent = `ห้อง ${roomLabel(subject, room)}`;
         document.getElementById('student-code').textContent = `รหัส ${studentId}`;
         document.getElementById('student-number').textContent = data.number ? `เลขที่ ${data.number}` : '';
 
@@ -892,6 +955,44 @@ window.renderTeacherWorkSummary = function(summary) {
   });
 };
 
+window.teacherSubjectLabels = {};
+window.teacherSubjectLabel = function(subject) {
+  return window.teacherSubjectLabels[subject] || subject;
+};
+
+// สร้างปุ่มเลือกห้องจากรายการห้องในชีต "ตั้งค่าห้อง"
+window.renderTeacherRoomButtons = function(rooms) {
+  const grid = document.getElementById("teacher-room-grid");
+  if (!grid) return;
+  grid.replaceChildren();
+
+  rooms.forEach(function(room, index) {
+    const button = document.createElement("button");
+    button.type = "button";
+    button.className = "teacher-room-button rounded-2xl border border-purple-100 bg-white p-5 text-left shadow-sm transition hover:border-purple-400 hover:bg-purple-50" +
+      (rooms.length % 2 === 1 && index === rooms.length - 1 ? " md:col-span-2" : "");
+    button.dataset.subject = room.subject;
+    button.dataset.room = room.room;
+
+    const row = document.createElement("span");
+    row.className = "flex items-center justify-between";
+    const left = document.createElement("span");
+    const subject = document.createElement("span");
+    subject.className = "block text-xs font-medium text-purple-600";
+    subject.textContent = window.teacherSubjectLabel(room.subject);
+    const title = document.createElement("span");
+    title.className = "mt-1 block text-lg font-bold text-gray-800";
+    title.textContent = "ห้อง " + (room.roomLabel || room.room);
+    left.append(subject, title);
+    const arrow = document.createElement("span");
+    arrow.className = "text-2xl text-purple-500";
+    arrow.textContent = "›";
+    row.append(left, arrow);
+    button.appendChild(row);
+    grid.appendChild(button);
+  });
+};
+
 // เปลี่ยนหัวข้อสถิติตามหน้าปัจจุบัน
 window.updateTeacherOverviewTitle = function() {
   const title = document.getElementById("teacher-overview-title");
@@ -902,7 +1003,7 @@ window.updateTeacherOverviewTitle = function() {
   if (selected) {
     title.textContent =
       "สถิติงาน" +
-      (selected.subject === "สังคม" ? "สังคมศึกษา" : "ประวัติศาสตร์") +
+      window.teacherSubjectLabel(selected.subject) +
       " ห้อง " + selected.room;
   } else {
     title.textContent = "ภาพรวมสถานะงานทุกห้อง";
@@ -985,8 +1086,13 @@ window.addEventListener("message", function(event) {
 
   if (!data.success) {
     console.error("Teacher overview:", data.message);
+    const grid = document.getElementById("teacher-room-grid");
+    if (grid) grid.textContent = data.message || "โหลดรายการห้องไม่สำเร็จ";
     return;
   }
+
+  window.teacherSubjectLabels = data.subjectLabels || {};
+  window.renderTeacherRoomButtons(data.rooms || []);
 
   // เก็บข้อมูลห้องเรียนและสรุปงาน
   window.teacherRoomData = data.rooms || [];
@@ -1275,7 +1381,7 @@ window.renderCurrentTeacherSummary();
 
       if (subjectLabel) {
         subjectLabel.textContent =
-          subject === "สังคม" ? "สังคมศึกษา" : "ประวัติศาสตร์";
+          window.teacherSubjectLabel(subject);
       }
 
       if (roomTitle) {
@@ -1817,12 +1923,15 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
             return;
           }
 
+          const filterNote = (document.getElementById("teacher-job-search")?.value.trim() ||
+            document.getElementById("teacher-job-pending-only")?.checked)
+            ? "\n(ใช้กับทั้งห้อง ไม่ใช่เฉพาะคนที่กรองอยู่)" : "";
           const skipNote = status === "submitted" || status === "late"
             ? "\n(คนที่ \"ไม่มีสิทธิ์ส่ง\" จะไม่ถูกเปลี่ยน)"
             : "";
 
           if (!confirm('ตั้ง "' + statusLabels[status] + '" ให้ทั้งห้อง ' + room.room +
-              ' ในงาน "' + selectedAssignment.title + '" ใช่ไหม' + skipNote)) {
+              ' ในงาน "' + selectedAssignment.title + '" ใช่ไหม' + skipNote + filterNote)) {
             bulk.value = "";
             return;
           }
@@ -1837,7 +1946,7 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
               status: status
             });
             await loadTeacherWork(selectedAssignment.column);
-            alert(result.message);
+            showUndoBar(result.message, result.undoId, room, selectedAssignment);
           } catch (error) {
             showError(error);
             controls.forEach(function (el) { el.disabled = false; });
@@ -1854,6 +1963,8 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
 
       students.forEach(function (student, index) {
         const tr = document.createElement("tr");
+        tr.dataset.search = [index + 1, student.number, student.id, student.name]
+          .join(" ").toLowerCase();
 
         const studentValues = [
           index + 1,
@@ -1926,6 +2037,8 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
 
         body.appendChild(tr);
       });
+
+      applyJobFilter();
 
       // ==========================================
       // กรณีไม่มีนักเรียน
@@ -2124,6 +2237,240 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
       showError(error);
     }
   }
+
+
+  // ===================================================
+  // SEARCH / FILTER IN WORK TABLE
+  // ===================================================
+
+  function applyJobFilter() {
+    const body = document.getElementById("teacher-jobs-body");
+    const search = document.getElementById("teacher-job-search");
+    const only = document.getElementById("teacher-job-pending-only");
+    const counter = document.getElementById("teacher-job-filter-count");
+    if (!body || !search || !only) return;
+
+    const query = search.value.trim().toLowerCase();
+    let shown = 0;
+    let total = 0;
+
+    body.querySelectorAll("tr").forEach(function (tr) {
+      if (!tr.dataset.search) return;
+      total++;
+      const select = tr.querySelector("select");
+      const pending = !!select && (select.value === "missing" || select.value === "absent");
+      const visible = (!query || tr.dataset.search.includes(query)) && (!only.checked || pending);
+      tr.hidden = !visible;
+      if (visible) shown++;
+    });
+
+    if (counter) {
+      counter.textContent = query || only.checked ? "แสดง " + shown + " จาก " + total + " คน" : "";
+    }
+  }
+
+  document.addEventListener("input", function (event) {
+    if (event.target.id === "teacher-job-search") applyJobFilter();
+  });
+  document.addEventListener("change", function (event) {
+    if (event.target.id === "teacher-job-pending-only") applyJobFilter();
+  });
+
+
+  // ===================================================
+  // UNDO BAR (after setting a whole room)
+  // ===================================================
+
+  function showUndoBar(message, undoId, room, assignment) {
+    document.getElementById("teacher-undo-bar")?.remove();
+
+    const bar = document.createElement("div");
+    bar.id = "teacher-undo-bar";
+    bar.setAttribute("role", "status");
+
+    const text = document.createElement("span");
+    text.textContent = message;
+    bar.appendChild(text);
+
+    let timer = setTimeout(function () { bar.remove(); }, 30000);
+
+    if (undoId) {
+      const undo = document.createElement("button");
+      undo.type = "button";
+      undo.textContent = "ย้อนกลับ";
+      undo.addEventListener("click", async function () {
+        undo.disabled = true;
+        clearTimeout(timer);
+
+        try {
+          const result = await sendTeacherAction("teacher_undo_work_all", {
+            ...room,
+            column: assignment.column,
+            title: undoId
+          });
+          text.textContent = result.message;
+          if (window.teacherSelectedRoom === room) {
+            await loadTeacherWork(assignment.column);
+          }
+        } catch (error) {
+          showError(error);
+          text.textContent = "ย้อนกลับไม่สำเร็จ";
+        }
+
+        undo.remove();
+        timer = setTimeout(function () { bar.remove(); }, 6000);
+      });
+      bar.appendChild(undo);
+    }
+
+    const close = document.createElement("button");
+    close.type = "button";
+    close.textContent = "×";
+    close.setAttribute("aria-label", "ปิด");
+    close.addEventListener("click", function () { clearTimeout(timer); bar.remove(); });
+    bar.appendChild(close);
+
+    document.body.appendChild(bar);
+  }
+
+
+  // ===================================================
+  // EXPORT REPORT (Excel / PDF)
+  // ===================================================
+
+  const EXPORT_STATUS = {
+    missing: "ยังไม่ส่ง",
+    submitted: "ส่งแล้ว",
+    late: "ส่งช้า",
+    absent: "ไม่มาโรงเรียน",
+    no_permission: "ไม่มีสิทธิ์ส่ง"
+  };
+
+  async function buildRoomReport() {
+    const room = selectedRoom();
+    const work = await sendTeacherAction("teacher_get_room_work", room);
+    const scores = await sendTeacherAction("teacher_get_room_scores", room);
+
+    const assignments = work.assignments || [];
+    const workRows = [["ลำดับ", "เลขที่", "รหัสนักเรียน", "ชื่อ-นามสกุล"]
+      .concat(assignments.map(function (item) { return item.title; }))
+      .concat(["ส่งแล้ว (รวมส่งช้า)", "ยังไม่ส่ง"])];
+
+    (work.students || []).forEach(function (student, index) {
+      let done = 0;
+      let pending = 0;
+      const cells = assignments.map(function (item) {
+        const status = (student.statuses || [])[item.column - 5] || "missing";
+        if (status === "submitted" || status === "late") done++;
+        else if (status === "missing" || status === "absent") pending++;
+        return EXPORT_STATUS[status] || status;
+      });
+      workRows.push([index + 1, student.number || "", student.id, student.name].concat(cells, [done, pending]));
+    });
+
+    const columns = scores.columns || [];
+    const scoreRows = [["ลำดับ", "เลขที่", "รหัสนักเรียน", "ชื่อ-นามสกุล"]
+      .concat(columns.map(function (item) { return item.title; }))];
+
+    (scores.students || []).forEach(function (student, index) {
+      scoreRows.push([index + 1, student.number || "", student.id, student.name].concat(
+        columns.map(function (item) {
+          const value = (student.scores || {})[item.column];
+          return value === null || value === undefined ? "" : value;
+        })
+      ));
+    });
+
+    const title = window.teacherSubjectLabel(room.subject) + " ห้อง " + room.room;
+    return { title: title, workRows: workRows, scoreRows: scoreRows };
+  }
+
+  function loadSheetJs() {
+    if (window.XLSX) return Promise.resolve();
+    return new Promise(function (resolve, reject) {
+      const script = document.createElement("script");
+      script.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
+      script.onload = resolve;
+      script.onerror = function () { reject(new Error("โหลดตัวสร้างไฟล์ Excel ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต")); };
+      document.head.appendChild(script);
+    });
+  }
+
+  function escapeHtml(value) {
+    return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
+    });
+  }
+
+  function reportTable(rows) {
+    return "<table><thead><tr>" + rows[0].map(function (cell) { return "<th>" + escapeHtml(cell) + "</th>"; }).join("") +
+      "</tr></thead><tbody>" + rows.slice(1).map(function (row) {
+        return "<tr>" + row.map(function (cell) { return "<td>" + escapeHtml(cell) + "</td>"; }).join("") + "</tr>";
+      }).join("") + "</tbody></table>";
+  }
+
+  async function exportRoom(kind, button) {
+    let popup = null;
+    if (kind === "pdf") {
+      // ต้องเปิดหน้าต่างทันทีที่กด ไม่เช่นนั้นเบราว์เซอร์อาจบล็อก
+      popup = window.open("", "_blank");
+      if (!popup) {
+        alert("เบราว์เซอร์บล็อกหน้าต่างใหม่ กรุณาอนุญาตป๊อปอัปของเว็บนี้แล้วลองอีกครั้ง");
+        return;
+      }
+      popup.document.write("<p style=\"font-family:sans-serif\">กำลังสร้างรายงาน...</p>");
+    }
+
+    const original = button.textContent;
+    button.disabled = true;
+    button.textContent = "กำลังสร้าง...";
+
+    try {
+      const report = await buildRoomReport();
+      const stamp = new Date().toISOString().slice(0, 10);
+
+      if (kind === "xlsx") {
+        await loadSheetJs();
+        const book = XLSX.utils.book_new();
+        [["งาน", report.workRows], ["คะแนน", report.scoreRows]].forEach(function (pair) {
+          const sheet = XLSX.utils.aoa_to_sheet(pair[1]);
+          sheet["!cols"] = pair[1][0].map(function (_, index) { return { wch: index === 3 ? 28 : 14 }; });
+          XLSX.utils.book_append_sheet(book, sheet, pair[0]);
+        });
+        XLSX.writeFile(book, "รายงาน " + report.title + " " + stamp + ".xlsx");
+      } else {
+        popup.document.open();
+        popup.document.write(
+          '<!doctype html><html lang="th"><head><meta charset="utf-8"><title>รายงาน ' + escapeHtml(report.title) + '</title>' +
+          '<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;600&display=swap" rel="stylesheet">' +
+          '<style>@page{size:A4 landscape;margin:10mm}body{font-family:Mitr,sans-serif;color:#221b3a;font-size:11px}' +
+          'h1{font-size:16px;margin:0 0 4px}h2{font-size:13px;margin:16px 0 6px}table{border-collapse:collapse;width:100%}' +
+          'th,td{border:1px solid #bbb;padding:3px 5px;text-align:left}th{background:#f1edff;font-weight:600}' +
+          'tr{page-break-inside:avoid}thead{display:table-header-group}' +
+          '.bar{margin-bottom:10px}@media print{.bar{display:none}}</style></head><body>' +
+          '<div class="bar"><button onclick="window.print()">พิมพ์ / บันทึกเป็น PDF</button></div>' +
+          '<h1>รายงาน ' + escapeHtml(report.title) + '</h1><div>วันที่ ' + escapeHtml(new Date().toLocaleDateString("th-TH")) + '</div>' +
+          '<h2>สถานะการส่งงาน</h2>' + reportTable(report.workRows) +
+          '<h2>คะแนน</h2>' + reportTable(report.scoreRows) +
+          '</body></html>'
+        );
+        popup.document.close();
+        setTimeout(function () { popup.focus(); popup.print(); }, 1200);
+      }
+    } catch (error) {
+      if (popup) popup.close();
+      showError(error);
+    } finally {
+      button.disabled = false;
+      button.textContent = original;
+    }
+  }
+
+  document.addEventListener("click", function (event) {
+    const button = event.target.closest?.("#teacher-export-xlsx, #teacher-export-pdf");
+    if (!button) return;
+    exportRoom(button.id === "teacher-export-xlsx" ? "xlsx" : "pdf", button);
+  });
 
 
   // ===================================================
@@ -2358,6 +2705,9 @@ function resetApp() {
   clear("teacher-work-cards", "teacher-jobs-head", "teacher-jobs-body",
     "teacher-scores-head", "teacher-scores-body", "teacher-student-list", "teacher-messages-body");
   document.querySelectorAll(".teacher-room-count").forEach((el) => el.remove());
+  document.getElementById("teacher-undo-bar")?.remove();
+  const roomGrid = byId("teacher-room-grid");
+  if (roomGrid) roomGrid.textContent = "กำลังโหลดรายการห้อง...";
   document.querySelectorAll('[id^="teacher-overview-"]:not(button):not(h2)')
     .forEach((el) => { el.textContent = "—"; });
   window.updateTeacherOverviewTitle?.();
@@ -2392,7 +2742,10 @@ document.addEventListener("keydown", function (event) {
   const isSelect = field.tagName === "SELECT";
   const cell = field.closest("td");
   const move = (step) => {
-    const row = step > 0 ? cell.parentElement.nextElementSibling : cell.parentElement.previousElementSibling;
+    let row = cell.parentElement;
+    do {
+      row = step > 0 ? row.nextElementSibling : row.previousElementSibling;
+    } while (row && row.hidden);
     const next = row?.children[cell.cellIndex]?.querySelector("select, input, textarea");
     if (!next) return;
     next.focus({ preventScroll: true });
