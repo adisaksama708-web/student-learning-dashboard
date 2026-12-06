@@ -2400,11 +2400,30 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
             ...room, column: assignment.column, title: assignment.title, newTitle: value
           });
           assignment.dueDate = value;
+          const cd = document.getElementById("teacher-clear-due");
+          if (cd) cd.disabled = !value;
           refreshWorkCards();
         } catch (error) {
           showError(error);
           dueInput.value = assignment.dueDate || "";
         }
+      };
+    }
+
+    const clearDue = document.getElementById("teacher-clear-due");
+    if (clearDue) {
+      clearDue.disabled = !assignment.dueDate;
+      clearDue.onclick = async function () {
+        if (!assignment.dueDate) return;
+        try {
+          await sendTeacherAction("teacher_set_work_due", {
+            ...room, column: assignment.column, title: assignment.title, newTitle: ""
+          });
+          assignment.dueDate = "";
+          if (dueInput) dueInput.value = "";
+          clearDue.disabled = true;
+          refreshWorkCards();
+        } catch (error) { showError(error); }
       };
     }
 
@@ -2500,6 +2519,8 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
       try { admin = sessionStorage.getItem("teacherRole") === "admin"; } catch (e) {}
       const openBtn = document.getElementById("teacher-create-room-open");
       if (openBtn) openBtn.classList.toggle("hidden", !admin);
+      const delBtn = document.getElementById("teacher-delete-room");
+      if (delBtn) delBtn.classList.toggle("hidden", !admin);
 
       const list = document.getElementById("new-room-subject-list");
       const signature = Object.keys(window.teacherSubjectLabels || {}).join("|");
@@ -2539,6 +2560,32 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
       });
       return rows;
     }
+
+    // ลบห้อง: ยืนยัน 2 ครั้ง แล้วลบทั้งแถวตั้งค่าและชีตของห้อง
+    document.addEventListener("click", async function (event) {
+      const btn = event.target.closest && event.target.closest("#teacher-delete-room");
+      if (!btn || btn.disabled) return;
+
+      let room;
+      try { room = selectedRoom(); } catch (error) { return showError(error); }
+      const subj = window.teacherSubjectLabel ? window.teacherSubjectLabel(room.subject) : room.subject;
+      const name = subj + " ห้อง " + room.room;
+
+      if (!confirm("ต้องการลบ " + name + " ใช่ไหม\nชีตงานและชีตคะแนนของห้องนี้จะถูกลบออกจากไฟล์")) return;
+      if (!confirm("ยืนยันอีกครั้ง: ลบ " + name + " ถาวร\nกู้คืนได้ผ่านประวัติเวอร์ชันของ Google Sheets เท่านั้น")) return;
+
+      btn.disabled = true;
+      try {
+        await sendTeacherAction("teacher_delete_room", { ...room, title: room.room });
+        alert("ลบห้องเรียบร้อย");
+        document.getElementById("teacher-room-back")?.click();
+        document.getElementById("teacher-overview-refresh")?.click();
+      } catch (error) {
+        showError(error);
+      } finally {
+        btn.disabled = false;
+      }
+    });
 
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
