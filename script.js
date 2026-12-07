@@ -707,6 +707,7 @@ currentStudentHasScorePopup = studentPopupHasValue;
           progressText.appendChild(updateBreak);
           progressText.appendChild(document.createTextNode(latestWorkUpdate ? `ครูอัปเดตสถานะงานล่าสุด ${latestWorkUpdate}` : 'ยังไม่มีข้อมูลการอัปเดต'));
           renderProgressExtra(assignments);
+          renderSummaryCards(assignments);
         } else {
           summarySection.classList.add('hidden');
         }
@@ -1089,7 +1090,11 @@ window.renderTeacherRoomButtons = function(rooms) {
   });
 
   order.forEach(function(subjectKey) {
-    const list = groups[subjectKey];
+    const list = groups[subjectKey].slice().sort(function (a, b) {
+      const x = parseFloat(a.room), y = parseFloat(b.room);
+      if (!isNaN(x) && !isNaN(y) && x !== y) return x - y;
+      return String(a.room).localeCompare(String(b.room), "th", { numeric: true });
+    });
     const section = document.createElement("div");
     section.className = "teacher-room-group";
 
@@ -2771,7 +2776,22 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
   })();
 
   // TEACHER ANALYTICS (ภาพรวมสถานะงาน: ปรับตามห้องที่เลือก / รวมทุกห้อง)
-  const analytics = { data: null, loadedAt: 0, loading: false };
+  const analytics = { data: null, loadedAt: 0, loading: false, subject: null };
+
+  // เรียงเลขห้องจากน้อยไปมากเสมอ (เลขล้วนเทียบเป็นตัวเลข ไม่เช่นนั้นเทียบแบบธรรมชาติ)
+  function byRoomNo(a, b) {
+    const x = parseFloat(a.room), y = parseFloat(b.room);
+    if (!isNaN(x) && !isNaN(y) && x !== y) return x - y;
+    return String(a.room).localeCompare(String(b.room), "th", { numeric: true });
+  }
+
+  function sortRoomsAsc(rooms) {
+    const order = [];
+    rooms.forEach(function (r) { if (order.indexOf(r.subject) === -1) order.push(r.subject); });
+    return rooms.slice().sort(function (a, b) {
+      return order.indexOf(a.subject) - order.indexOf(b.subject) || byRoomNo(a, b);
+    });
+  }
   const RISK_MIN_PENDING = 3;
 
   function el(tag, className, text) {
@@ -2801,7 +2821,7 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
 
     sendTeacherAction("teacher_get_analytics", {})
       .then(function (data) {
-        analytics.data = data.rooms || [];
+        analytics.data = sortRoomsAsc(data.rooms || []);
         analytics.loadedAt = Date.now();
       })
       .catch(function (error) {
@@ -2816,33 +2836,40 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
   function currentScopeRooms() {
     const all = analytics.data || [];
     const sel = window.teacherSelectedRoom;
-    if (!sel) return { mode: "all", rooms: all };
-    return {
-      mode: "room",
-      rooms: all.filter(function (r) {
-        return String(r.subject) === String(sel.subject) && String(r.room) === String(sel.room);
-      })
-    };
+    if (sel) {
+      return {
+        mode: "room",
+        rooms: all.filter(function (r) {
+          return String(r.subject) === String(sel.subject) && String(r.room) === String(sel.room);
+        })
+      };
+    }
+    if (analytics.subject) {
+      return { mode: "subject", rooms: all.filter(function (r) { return r.subject === analytics.subject; }) };
+    }
+    return { mode: "all", rooms: all };
   }
 
   function roomName(r) {
     return r.subjectLabel + " ห้อง " + (r.roomLabel || r.room);
   }
 
-  function makeTable(headers, rows, className) {
+  function makeTable(headers, rows, className, leftCols) {
+    leftCols = leftCols || [0];
     const wrap = el("div", "analytics-table-wrap");
     const table = el("table", "analytics-table " + (className || ""));
     const thead = el("thead");
     const hr = el("tr");
-    headers.forEach(function (t) { hr.appendChild(el("th", "", t)); });
+    headers.forEach(function (t, i) { hr.appendChild(el("th", leftCols.indexOf(i) !== -1 ? "is-left" : "", t)); });
     thead.appendChild(hr);
     table.appendChild(thead);
     const tbody = el("tbody");
     rows.forEach(function (cells) {
       const tr = el("tr");
-      cells.forEach(function (c) {
-        if (c instanceof Node) { const td = el("td"); td.appendChild(c); tr.appendChild(td); }
-        else tr.appendChild(el("td", "", String(c)));
+      cells.forEach(function (c, i) {
+        const cls = leftCols.indexOf(i) !== -1 ? "is-left" : "";
+        if (c instanceof Node) { const td = el("td", cls); td.appendChild(c); tr.appendChild(td); }
+        else tr.appendChild(el("td", cls, String(c)));
       });
       tbody.appendChild(tr);
     });
@@ -2872,6 +2899,49 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
     } catch (e) {}
   }
 
+  function renderSubjectCards(box, rooms) {
+    if (!rooms.length) { box.appendChild(el("p", "analytics-empty", "ยังไม่มีข้อมูลสถิติ")); return; }
+
+    box.appendChild(el("h3", "analytics-heading", "สถิติเชิงลึก: เลือกวิชา"));
+    const grid = el("div", "subject-card-grid");
+    const order = [];
+    rooms.forEach(function (r) { if (order.indexOf(r.subject) === -1) order.push(r.subject); });
+
+    order.forEach(function (key) {
+      const list = rooms.filter(function (r) { return r.subject === key; });
+      let students = 0, done = 0, miss = 0, risk = 0, never = 0;
+      list.forEach(function (r) {
+        students += r.students.length;
+        done += r.summary.submitted;
+        miss += r.summary.missing;
+        r.students.forEach(function (s) {
+          if (s.pending >= RISK_MIN_PENDING) risk++;
+          if (s.views === 0) never++;
+        });
+      });
+
+      const card = el("button", "subject-card");
+      card.type = "button";
+      card.appendChild(el("span", "subject-card-title", list[0].subjectLabel));
+      card.appendChild(el("span", "subject-card-sub", list.length + " ห้อง • นักเรียน " + students + " คน"));
+      card.appendChild(el("span", "subject-card-rate", pct(done, done + miss) + "%"));
+      card.appendChild(el("span", "subject-card-rate-label", "อัตราการส่งงานรวม"));
+      const stats = el("span", "subject-card-stats");
+      [["ค้างอยู่", miss + " รายการ"], ["เสี่ยง", risk + " คน"], ["ไม่เคยเข้าดู", never + " คน"]].forEach(function (x) {
+        const cell = el("span", "subject-card-stat");
+        cell.appendChild(el("strong", "", x[1]));
+        cell.appendChild(el("small", "", x[0]));
+        stats.appendChild(cell);
+      });
+      card.appendChild(stats);
+      card.appendChild(el("span", "subject-card-open", "ดูรายละเอียด ›"));
+      card.addEventListener("click", function () { analytics.subject = key; renderAnalytics(); box.scrollIntoView({ behavior: "smooth", block: "start" }); });
+      grid.appendChild(card);
+    });
+
+    box.appendChild(grid);
+  }
+
   function renderAnalytics() {
     const box = document.getElementById("teacher-analytics");
     if (!box) return;
@@ -2879,27 +2949,39 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
 
     const scope = currentScopeRooms();
     const rooms = scope.rooms;
+    const rn = scope.mode === "subject" ? function (r) { return "ห้อง " + (r.roomLabel || r.room); } : roomName;
     box.replaceChildren();
+
+    if (scope.mode === "all") { renderSubjectCards(box, rooms); return; }
 
     if (!rooms.length) { box.appendChild(el("p", "analytics-empty", "ยังไม่มีข้อมูลสถิติของห้องนี้")); return; }
 
+    if (scope.mode === "subject") {
+      const back = el("button", "analytics-back", "← กลับไปเลือกวิชา");
+      back.type = "button";
+      back.addEventListener("click", function () { analytics.subject = null; renderAnalytics(); });
+      box.appendChild(back);
+    }
+
     box.appendChild(el("h3", "analytics-heading",
-      scope.mode === "all" ? "สถิติเชิงลึก (รวมทุกห้อง)" : "สถิติเชิงลึก: " + roomName(rooms[0])));
+      scope.mode === "subject" ? "สถิติเชิงลึก: " + rooms[0].subjectLabel : "สถิติเชิงลึก: " + roomName(rooms[0])));
 
     // ---- เปรียบเทียบระหว่างห้อง
-    if (scope.mode === "all" && rooms.length > 1) {
+    if (scope.mode !== "room" && rooms.length > 1) {
       const rows = rooms.map(function (r) {
         const done = r.summary.submitted, miss = r.summary.missing;
         const risk = r.students.filter(function (s) { return s.pending >= RISK_MIN_PENDING; }).length;
         const never = r.students.filter(function (s) { return s.views === 0; }).length;
         return { r: r, rate: pct(done, done + miss), miss: miss, risk: risk, never: never };
-      }).sort(function (a, b) { return b.miss - a.miss; });
+      }).sort(function (a, b) { return byRoomNo(a.r, b.r); });
+      const maxMiss = Math.max.apply(null, rows.map(function (x) { return x.miss; }));
 
-      const d = section("เปรียบเทียบระหว่างห้อง", "เรียงตามจำนวนรายการที่ค้างมากสุด", true);
+      const d = section("เปรียบเทียบระหว่างห้อง", "เรียงตามเลขห้อง • ตัวหนาสีแดง = ค้างมากสุด", true);
       d.appendChild(makeTable(
         ["ห้อง", "นักเรียน", "ส่งแล้ว", "ยังไม่ส่ง (รายการ)", "เสี่ยง (คน)", "ไม่เคยเข้าดู (คน)"],
         rows.map(function (x) {
-          return [roomName(x.r), x.r.students.length, x.rate + "%", x.miss, x.risk, x.never];
+          const missCell = el("span", x.miss === maxMiss && maxMiss > 0 ? "is-worst" : "", String(x.miss));
+          return [rn(x.r), x.r.students.length, x.rate + "%", missCell, x.risk, x.never];
         })
       ));
       box.appendChild(d);
@@ -2910,17 +2992,18 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
     rooms.forEach(function (r) {
       r.students.forEach(function (s) { if (s.pending >= RISK_MIN_PENDING) risky.push({ r: r, s: s }); });
     });
-    risky.sort(function (a, b) { return b.s.pending - a.s.pending || a.s.no - b.s.no; });
+    risky.sort(function (a, b) { return b.s.pending - a.s.pending || byRoomNo(a.r, b.r) || parseFloat(a.s.no) - parseFloat(b.s.no); });
     {
       const d = section("นักเรียนเสี่ยง (ค้าง " + RISK_MIN_PENDING + " งานขึ้นไป)", risky.length + " คน", risky.length > 0 && risky.length <= 12);
       if (risky.length) {
         d.appendChild(makeTable(
-          scope.mode === "all" ? ["ห้อง", "เลขที่", "ชื่อ", "ค้าง (งาน)", "ส่งช้า"] : ["เลขที่", "ชื่อ", "ค้าง (งาน)", "ส่งช้า"],
+          scope.mode !== "room" ? ["ห้อง", "เลขที่", "ชื่อ", "ค้าง (งาน)", "ส่งช้า"] : ["เลขที่", "ชื่อ", "ค้าง (งาน)", "ส่งช้า"],
           risky.map(function (x) {
             const row = [x.s.no, x.s.name, x.s.pending, x.s.late];
-            return scope.mode === "all" ? [roomName(x.r)].concat(row) : row;
+            return scope.mode !== "room" ? [rn(x.r)].concat(row) : row;
           }),
-          "is-risk"
+          "is-risk",
+          scope.mode !== "room" ? [0, 2] : [1]
         ));
       } else d.appendChild(el("p", "analytics-empty", "ไม่มีนักเรียนที่ค้างถึงเกณฑ์"));
       box.appendChild(d);
@@ -2980,7 +3063,7 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
         const table = el("table", "analytics-table");
         const thead = el("thead");
         const hr = el("tr");
-        ["หัวข้อ", "จำนวนคน", "เฉลี่ย", "สูงสุด", "ต่ำสุด", "เกณฑ์ผ่าน (คะแนน)", "ต่ำกว่าเกณฑ์ (คน)"].forEach(function (t) { hr.appendChild(el("th", "", t)); });
+        ["หัวข้อ", "จำนวนคน", "เฉลี่ย", "สูงสุด", "ต่ำสุด", "เกณฑ์ผ่าน (คะแนน)", "ต่ำกว่าเกณฑ์ (คน)"].forEach(function (t, i) { hr.appendChild(el("th", i === 0 ? "is-left" : "", t)); });
         thead.appendChild(hr);
         table.appendChild(thead);
         const tbody = el("tbody");
@@ -2989,7 +3072,7 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
           const v = map[t].values;
           const avg = v.reduce(function (a, b) { return a + b; }, 0) / v.length;
           const tr = el("tr");
-          tr.appendChild(el("td", "", t));
+          tr.appendChild(el("td", "is-left", t));
           tr.appendChild(el("td", "", v.length));
           tr.appendChild(el("td", "", fmt(avg)));
           tr.appendChild(el("td", "", fmt(Math.max.apply(null, v))));
@@ -3033,11 +3116,13 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
       const d = section("นักเรียนที่ไม่เคยเข้ามาตรวจงาน", never.length + " จาก " + total + " คน", false);
       if (never.length) {
         d.appendChild(makeTable(
-          scope.mode === "all" ? ["ห้อง", "เลขที่", "ชื่อ"] : ["เลขที่", "ชื่อ"],
+          scope.mode !== "room" ? ["ห้อง", "เลขที่", "ชื่อ"] : ["เลขที่", "ชื่อ"],
           never.map(function (x) {
             const row = [x.s.no, x.s.name];
-            return scope.mode === "all" ? [roomName(x.r)].concat(row) : row;
-          })
+            return scope.mode !== "room" ? [rn(x.r)].concat(row) : row;
+          }),
+          "",
+          scope.mode !== "room" ? [0, 2] : [1]
         ));
       } else d.appendChild(el("p", "analytics-empty", "ทุกคนเคยเข้ามาตรวจแล้ว 🎉"));
       d.appendChild(el("p", "analytics-note-block", "นับจากชีต “สถิติการเข้าดู” ทั้งหมดที่บันทึกไว้"));
@@ -3539,5 +3624,33 @@ function renderDueCalendar(assignments) {
     row.className = 'due-calendar-item' + (done ? ' is-done' : '');
     row.textContent = (done ? '✓ ' : '• ') + a.name + (done ? ' (ส่งแล้ว)' : '');
     list.appendChild(row);
+  });
+}
+
+
+// ---- การ์ดสรุปรายบุคคล: ส่งแล้ว / ส่งช้า / ยังไม่ส่ง
+function renderSummaryCards(assignments) {
+  const box = document.getElementById('summary-cards');
+  if (!box) return;
+  box.replaceChildren();
+
+  const count = (fn) => assignments.filter(fn).length;
+  const items = [
+    ['ส่งแล้ว', count(a => a.status === 'done' || a.status === true), 'is-done'],
+    ['ส่งช้า', count(a => a.status === 'late'), 'is-late'],
+    ['ยังไม่ส่ง', count(a => ['missing', 'absent'].includes(String(a.status || '').toLowerCase())), 'is-missing']
+  ];
+
+  items.forEach(([label, value, cls]) => {
+    const card = document.createElement('div');
+    card.className = 'summary-stat ' + cls;
+    const num = document.createElement('strong');
+    num.textContent = String(value);
+    const text = document.createElement('span');
+    text.textContent = label;
+    const unit = document.createElement('small');
+    unit.textContent = 'งาน';
+    card.append(num, text, unit);
+    box.appendChild(card);
   });
 }
