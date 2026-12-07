@@ -1254,18 +1254,20 @@
       tr.appendChild(h("td", "", at ? String(at.mcq) : "-"));
       tr.appendChild(h("td", "", finished ? (at.graded ? String(at.text) : "รอตรวจ") : "-"));
       tr.appendChild(h("td", "tex-total", at ? at.total + "/" + at.max : "-"));
-      var act = h("td", "tex-actions");
+      var act = h("td", "tex-act-cell");
+      var actBox = h("div", "tex-actions");
       if (at) {
         var view = h("button", "tex-btn is-primary", finished ? "ตรวจ/ดูคำตอบ" : "ดูคำตอบ"); view.type = "button";
         view.addEventListener("click", function () { openGrade(at.attemptId); });
-        act.appendChild(view);
+        actBox.appendChild(view);
         var rs = h("button", "tex-btn", "ให้สอบใหม่"); rs.type = "button";
         rs.addEventListener("click", function () {
           if (!confirm("ให้ " + s.name + " สอบใหม่? คำตอบเดิมจะถูกยกเลิก")) return;
           teacherPost("teacher_exam_reset", { attemptId: at.attemptId }).then(function (r) { toast(r.message); return pollMonitor(false); }).catch(function (e) { toast(e.message, "warn"); });
         });
-        act.appendChild(rs);
+        actBox.appendChild(rs);
       }
+      act.appendChild(actBox);
       tr.appendChild(act);
       tb.appendChild(tr);
     });
