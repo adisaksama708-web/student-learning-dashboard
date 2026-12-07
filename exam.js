@@ -504,7 +504,22 @@
       if (t && t.closest && t.closest("textarea")) return;
       stop(e);
     });
+    // ตรวจจับการแคปหน้าจอ (PrintScreen, Win+Shift+S, Cmd+Shift+3/4/5) นับเป็น 1 ครั้ง
+    function isShot(e) {
+      var k = (e.key || "").toLowerCase(), c = e.code || "";
+      return k === "printscreen" || c === "PrintScreen" ||
+        (e.metaKey && e.shiftKey && (k === "s" || c === "KeyS" || c === "Digit3" || c === "Digit4" || c === "Digit5")) ||
+        (e.ctrlKey && e.shiftKey && c === "KeyS");
+    }
+    function shotCaught(e) {
+      if (!isShot(e)) return;
+      stop(e);
+      try { navigator.clipboard.writeText(" "); } catch (err) {}
+      reportAway("พยายามแคปหน้าจอ");
+    }
+    on(document, "keyup", shotCaught, true);
     on(document, "keydown", function (e) {
+      if (isShot(e)) { shotCaught(e); return; }
       var k = (e.key || "").toLowerCase();
       var mod = e.ctrlKey || e.metaKey;
       var block =
