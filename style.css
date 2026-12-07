@@ -1664,3 +1664,8 @@ body.exam-active{overflow:hidden}
 .ex-end{max-width:420px;margin:20vh auto;background:#fff;border-radius:1.25rem;padding:2rem;text-align:center}.ex-end-icon{font-size:3rem}.ex-end h2{font-weight:700;margin:.5rem 0}.ex-end p{color:#6b7280;margin-bottom:1rem}
 #exam-toast-box{position:fixed;top:1rem;right:1rem;z-index:10050;display:flex;flex-direction:column;gap:.5rem;max-width:min(92vw,360px)}
 .exam-toast{background:#1f2937;color:#fff;border-radius:.8rem;padding:.6rem .9rem;font-size:.85rem;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .4s}.exam-toast.warn{background:#b91c1c}.exam-toast.is-out{opacity:0}
+
+.tex-table{table-layout:auto}.tex-table td,.tex-table th{text-align:left;vertical-align:middle}
+.tex-table td.tex-name{white-space:nowrap}.tex-act-cell{white-space:nowrap}.tex-act-cell .tex-actions{flex-wrap:nowrap}
+.tex-table tbody tr{height:3.2rem}.tex-table th:nth-child(1),.tex-table td:nth-child(1){width:3.5rem}
+.tex-table th:nth-child(n+4):nth-child(-n+4),.tex-table td:nth-child(4){text-align:center}
