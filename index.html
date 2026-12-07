@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com">
   <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=14">
+<link rel="stylesheet" href="style.css?v=15">
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js" type="text/javascript" defer></script>
   <link rel="stylesheet" href="theme.css?v=1">
   <link rel="stylesheet" href="tailwind.css?v=1">
@@ -24,24 +24,20 @@
      <button data-template-id="home-button" id="home-button" type="button" class="canva-button rounded-xl px-3 py-2 text-sm font-medium text-purple-700 hover:bg-purple-50 focus:outline-none focus:ring-2 focus:ring-purple-400" aria-label="หน้าหลัก" style="color: rgb(124, 58, 237); font-weight: 500; font-size: 14px;">หน้าหลัก</button> <button data-template-id="menu-button" id="menu-button" type="button" class="canva-button rounded-xl bg-purple-600 px-3 py-2 text-sm font-medium text-white hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-400" aria-label="เปิดเมนู" style="background: rgb(124, 58, 237); color: rgb(255, 255, 255); font-weight: 500; font-size: 14px;">เมนู</button>
     </div>
     <div id="main-menu" class="absolute right-2 top-14 hidden w-64 rounded-xl border border-purple-100 bg-white p-2 shadow-xl" role="menu">
-     <button data-template-id="self-check-menu-item" id="self-check-menu-item" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">ตรวจสอบงานตัวเอง</button>
-
-     <div id="result-menu-items" class="hidden">
-      <p class="menu-group-label">ข้อมูลของฉัน</p>
+     <button data-template-id="self-check-menu-item" id="self-check-menu-item" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">ตรวจสอบงานตัวเอง</button> <button data-template-id="stats-menu-item" id="stats-menu-item" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">ภาพรวมข้อมูล</button> <button id="stats-all-rooms" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem">สถิติการส่งงานรายห้อง</button>
+     <div id="stats-submenu" class="hidden ml-4 border-l-2 border-purple-100 pl-2" role="group" aria-label="ตัวเลือกสถิติรายห้อง"></div>
+     <div id="result-menu-items" class="hidden my-1 border-t border-purple-100 pt-1 ml-4 border-l-2 border-purple-100 pl-2">
       <button data-template-id="student-info-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="info-card" role="menuitem">ข้อมูลนักเรียน</button>
       <button data-template-id="announcement-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="announcements-section" role="menuitem">ประกาศสำคัญ</button>
-      <button data-template-id="assignment-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="assignment-section" role="menuitem">งาน</button>
-      <button data-template-id="pending-work-menu-item" id="pending-work-menu-item" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem">งานยังไม่ส่ง<span id="pending-menu-count" class="menu-count hidden"></span></button>
+      <button id="online-exam-menu-item" type="button" class="hidden block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="online-exam-section" role="menuitem">ข้อสอบออนไลน์ <span id="online-exam-menu-badge" class="menu-badge hidden"></span></button>
+      <button data-template-id="assignment-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="assignment-section" data-filter="all" role="menuitem">งานทั้งหมด</button>
+      <button data-template-id="pending-work-menu-item" id="pending-work-menu-item" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="assignment-section" data-filter="pending" role="menuitem">งานยังไม่ส่ง <span id="menu-pending-badge" class="menu-badge hidden"></span></button>
+      <button id="done-work-menu-item" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="assignment-section" data-filter="done" role="menuitem">งานที่ส่งแล้ว</button>
       <button data-template-id="summary-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="summary-section" role="menuitem">สรุปการส่งงาน</button>
       <button data-template-id="exam-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="exam-section" role="menuitem">คะแนนสอบ</button>
       <button data-template-id="grade-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="grade-section" role="menuitem">เกรดของนักเรียน</button>
-      <button data-template-id="show-all-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="all" role="menuitem">แสดงทั้งหมด</button>
+      <button data-template-id="show-all-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50 font-medium" data-section="all" role="menuitem">แสดงทั้งหมด</button>
      </div>
-
-     <p class="menu-group-label">สถิติเว็บไซต์</p>
-     <button data-template-id="stats-menu-item" id="stats-menu-item" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem">ภาพรวมข้อมูล</button>
-     <button id="stats-all-rooms" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem">สถิติการส่งงานรายห้อง</button>
-     <div id="stats-submenu" class="hidden" role="group" aria-label="ตัวเลือกสถิติรายห้อง"></div>
     </div>
    </nav>
     
@@ -137,6 +133,11 @@
      <div data-template-id="announcements-card" class="canva-card rounded-2xl shadow-md p-6 fade-in" style="background: rgb(255, 255, 255);">
       <div id="announcements-content"></div>
      </div>
+    </div>
+    <!-- Online Exam Section -->
+    <div id="online-exam-section" class="hidden">
+     <h2 class="text-base font-semibold text-gray-800 mb-4 flex items-center gap-2"><i data-lucide="file-pen-line" style="width:20px;height:20px;color:#7c3aed;"></i>ข้อสอบออนไลน์</h2>
+     <div id="online-exam-list" class="canva-card rounded-2xl shadow-md p-4 fade-in" style="background: rgb(255, 255, 255);"></div>
     </div>
     <!-- Assignment Section -->
     <div id="assignment-section" class="hidden">
@@ -367,7 +368,8 @@
     </div>
   </form>
 </dialog>
-<script src="script.js?v=14" defer></script>
+<script src="script.js?v=15" defer></script>
+<script src="exam.js?v=1" defer></script>
  
 
 
@@ -403,7 +405,7 @@
     <!-- OVERVIEW -->
     <section class="mb-8">
 <!-- ภาพรวมสถานะงาน -->
-<section id="teacher-overview-card" class="teacher-card-block">
+<section id="teacher-overview-card" class="teacher-card">
   <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
     <h2 id="teacher-overview-title"
         class="text-lg font-bold text-gray-800">
@@ -463,16 +465,30 @@
 
   </div>
 
-  </section>
+</section>
 
-<!-- สถิติเชิงลึก -->
-<section id="teacher-analytics-card" class="teacher-card-block">
+<!-- สถิติเชิงลึก (การ์ดแยก) -->
+<section id="teacher-analytics-card" class="teacher-card">
   <div id="teacher-analytics" class="teacher-analytics" aria-live="polite"></div>
+</section>
+
+<!-- ข้อสอบออนไลน์ (ทางเข้า) -->
+<section id="teacher-exam-entry" class="teacher-card">
+  <div class="teacher-card-head">
+    <div>
+      <h2 class="text-lg font-bold text-gray-800">ข้อสอบออนไลน์</h2>
+      <p class="mt-1 text-sm text-gray-500">คลังข้อสอบ มอบหมายให้ห้องที่ต้องการ และติดตามการสอบแบบเรียลไทม์</p>
+    </div>
+    <button type="button" id="teacher-exam-open" class="teacher-tool-button">เปิดระบบข้อสอบ</button>
+  </div>
+  <p id="teacher-exam-entry-info" class="teacher-exam-entry-info"></p>
 </section>
 
 
    <!-- ROOM SELECTION -->
-<section id="teacher-room-selection" class="teacher-card-block">
+<section id="teacher-exam-panel" class="hidden teacher-card"></section>
+
+<section id="teacher-room-selection" class="teacher-card">
       <div class="mb-4">
         <button type="button" id="teacher-create-room-open" class="teacher-tool-button hidden" style="float:right">+ สร้างห้องใหม่</button>
         <h2 class="text-lg font-bold text-gray-800">
