@@ -83,3 +83,31 @@ button:focus-visible, a:focus-visible { outline: 3px solid #9d87ff; outline-offs
   padding-right: 40px !important;
   background: #fbfaff url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%23221b3a' stroke-width='2'%3E%3Cpath d='M1 1l5 5 5-5'/%3E%3C/svg%3E") no-repeat right 14px center !important;
 }
+
+/* ===== การ์ดแยกหัวข้อหน้าครู ===== */
+#teacher-dashboard .teacher-card-block {
+  background: #fff; border: 1px solid var(--line); border-radius: 22px;
+  box-shadow: var(--shadow); padding: 20px 22px; margin: 0 0 22px;
+}
+#teacher-dashboard .teacher-card-block.hidden { display: none !important; }
+#teacher-dashboard .teacher-card-block:has(> #teacher-analytics:empty) { display: none; }
+#teacher-dashboard .teacher-analytics { margin-top: 0; }
+
+/* การ์ดย่อยในบล็อกใช้สีอ่อนให้แยกจากพื้นบล็อก */
+#teacher-dashboard #teacher-overview-card div:has(> p[id^="teacher-overview-"]) { background: #faf8ff !important; box-shadow: none; }
+#teacher-dashboard .subject-card { background: #faf8ff; }
+#teacher-dashboard .teacher-room-button { background: #faf8ff !important; }
+#teacher-dashboard .teacher-room-button:hover { background: #f1edff !important; }
+
+/* ===== เมนูนักเรียน ===== */
+#main-menu .menu-group-label {
+  margin: 8px 12px 2px; padding-top: 8px; border-top: 1px solid var(--line);
+  font-size: 11px; color: var(--muted);
+}
+#main-menu .menu-count {
+  margin-left: 6px; padding: 0 8px; border-radius: 999px;
+  background: #fee2e2; color: #b91c1c; font-size: 11px; font-weight: 600;
+}
+#main-menu .menu-count.hidden { display: none; }
+#main-menu .menu-active .menu-count { background: #fff; color: #7c3aed; }
+#main-menu #stats-submenu { margin-left: 12px; padding-left: 8px; border-left: 2px solid var(--line); }
