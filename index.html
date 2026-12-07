@@ -24,11 +24,24 @@
      <button data-template-id="home-button" id="home-button" type="button" class="canva-button rounded-xl px-3 py-2 text-sm font-medium text-purple-700 hover:bg-purple-50 focus:outline-none focus:ring-2 focus:ring-purple-400" aria-label="หน้าหลัก" style="color: rgb(124, 58, 237); font-weight: 500; font-size: 14px;">หน้าหลัก</button> <button data-template-id="menu-button" id="menu-button" type="button" class="canva-button rounded-xl bg-purple-600 px-3 py-2 text-sm font-medium text-white hover:bg-purple-700 focus:outline-none focus:ring-2 focus:ring-purple-400" aria-label="เปิดเมนู" style="background: rgb(124, 58, 237); color: rgb(255, 255, 255); font-weight: 500; font-size: 14px;">เมนู</button>
     </div>
     <div id="main-menu" class="absolute right-2 top-14 hidden w-64 rounded-xl border border-purple-100 bg-white p-2 shadow-xl" role="menu">
-     <button data-template-id="self-check-menu-item" id="self-check-menu-item" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">ตรวจสอบงานตัวเอง</button> <button data-template-id="stats-menu-item" id="stats-menu-item" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">ภาพรวมข้อมูล</button> <button id="stats-all-rooms" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem">สถิติการส่งงานรายห้อง</button>
-     <div id="stats-submenu" class="hidden ml-4 border-l-2 border-purple-100 pl-2" role="group" aria-label="ตัวเลือกสถิติรายห้อง"></div>
-     <div id="result-menu-items" class="hidden my-1 border-t border-purple-100 pt-1 ml-4 border-l-2 border-purple-100 pl-2">
-      <button data-template-id="student-info-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="info-card" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">ข้อมูลนักเรียน</button> <button data-template-id="announcement-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="announcements-section" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">ประกาศสำคัญ</button> <button data-template-id="assignment-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="assignment-section" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">งาน</button> <button data-template-id="pending-work-menu-item" id="pending-work-menu-item" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">งานยังไม่ส่ง</button> <button data-template-id="summary-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="summary-section" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">สรุปการส่งงาน</button> <button data-template-id="exam-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="exam-section" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">คะแนนสอบ</button> <button data-template-id="grade-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="grade-section" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">เกรดของนักเรียน</button> <button data-template-id="show-all-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="all" role="menuitem" style="color: rgb(55, 65, 81); font-weight: 500; font-size: 14px;">แสดงทั้งหมด</button>
+     <button data-template-id="self-check-menu-item" id="self-check-menu-item" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem" style="color: rgb(55, 65, 81); font-size: 14px;">ตรวจสอบงานตัวเอง</button>
+
+     <div id="result-menu-items" class="hidden">
+      <p class="menu-group-label">ข้อมูลของฉัน</p>
+      <button data-template-id="student-info-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="info-card" role="menuitem">ข้อมูลนักเรียน</button>
+      <button data-template-id="announcement-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="announcements-section" role="menuitem">ประกาศสำคัญ</button>
+      <button data-template-id="assignment-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="assignment-section" role="menuitem">งาน</button>
+      <button data-template-id="pending-work-menu-item" id="pending-work-menu-item" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem">งานยังไม่ส่ง<span id="pending-menu-count" class="menu-count hidden"></span></button>
+      <button data-template-id="summary-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="summary-section" role="menuitem">สรุปการส่งงาน</button>
+      <button data-template-id="exam-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="exam-section" role="menuitem">คะแนนสอบ</button>
+      <button data-template-id="grade-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="grade-section" role="menuitem">เกรดของนักเรียน</button>
+      <button data-template-id="show-all-button" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" data-section="all" role="menuitem">แสดงทั้งหมด</button>
      </div>
+
+     <p class="menu-group-label">สถิติเว็บไซต์</p>
+     <button data-template-id="stats-menu-item" id="stats-menu-item" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem">ภาพรวมข้อมูล</button>
+     <button id="stats-all-rooms" type="button" class="block w-full rounded-lg px-3 py-2 text-left text-sm text-gray-700 hover:bg-purple-50" role="menuitem">สถิติการส่งงานรายห้อง</button>
+     <div id="stats-submenu" class="hidden" role="group" aria-label="ตัวเลือกสถิติรายห้อง"></div>
     </div>
    </nav>
     
@@ -390,7 +403,7 @@
     <!-- OVERVIEW -->
     <section class="mb-8">
 <!-- ภาพรวมสถานะงาน -->
-<section>
+<section id="teacher-overview-card" class="teacher-card-block">
   <div class="flex flex-wrap items-center justify-between gap-3 mb-4">
     <h2 id="teacher-overview-title"
         class="text-lg font-bold text-gray-800">
@@ -450,12 +463,16 @@
 
   </div>
 
+  </section>
+
+<!-- สถิติเชิงลึก -->
+<section id="teacher-analytics-card" class="teacher-card-block">
   <div id="teacher-analytics" class="teacher-analytics" aria-live="polite"></div>
 </section>
 
 
    <!-- ROOM SELECTION -->
-<section id="teacher-room-selection">
+<section id="teacher-room-selection" class="teacher-card-block">
       <div class="mb-4">
         <button type="button" id="teacher-create-room-open" class="teacher-tool-button hidden" style="float:right">+ สร้างห้องใหม่</button>
         <h2 class="text-lg font-bold text-gray-800">
