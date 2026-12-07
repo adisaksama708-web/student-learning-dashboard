@@ -663,12 +663,27 @@
     syncPage();
   }
 
+  function roomsFromDashboard() {
+    var data = window.teacherRoomData || [];
+    var order = [], map = {};
+    data.forEach(function (r) {
+      if (!map[r.subject]) {
+        map[r.subject] = { key: r.subject, label: window.teacherSubjectLabel ? window.teacherSubjectLabel(r.subject) : r.subject, rooms: [] };
+        order.push(r.subject);
+      }
+      map[r.subject].rooms.push({ room: String(r.room), label: "ห้อง " + (r.roomLabel || r.room) });
+    });
+    return order.map(function (k) { return map[k]; });
+  }
+
   function loadRooms() {
-    if (T.rooms) return Promise.resolve(T.rooms);
+    var local = roomsFromDashboard();
+    if (local.length) { T.rooms = local; return Promise.resolve(T.rooms); }
+    if (T.rooms && T.rooms.length) return Promise.resolve(T.rooms);
     return fetch(API + "?action=rooms").then(function (r) { return r.json(); }).then(function (d) {
       T.rooms = d.subjects || [];
       return T.rooms;
-    }).catch(function () { T.rooms = []; return T.rooms; });
+    }).catch(function () { return []; });
   }
 
   function roomLabelOf(subject, room) {
@@ -1120,6 +1135,7 @@
         g.appendChild(grid);
         wrap.appendChild(g);
       });
+      if (!checks.length) wrap.appendChild(h("p", "tex-empty", "ยังไม่พบรายการห้อง กรุณากลับหน้าหลัก กด “รีเฟรชข้อมูล” แล้วลองใหม่"));
       box.appendChild(wrap);
 
       var code = h("input"); code.type = "text"; code.maxLength = 20; code.placeholder = "เว้นว่าง = ไม่ใช้รหัส";
