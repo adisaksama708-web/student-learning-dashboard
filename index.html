@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com">
   <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=12">
+<link rel="stylesheet" href="style.css?v=13">
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js" type="text/javascript" defer></script>
   <link rel="stylesheet" href="theme.css?v=1">
   <link rel="stylesheet" href="tailwind.css?v=1">
@@ -128,8 +128,20 @@
     <!-- Assignment Section -->
     <div id="assignment-section" class="hidden">
      <h2 class="text-base font-semibold text-gray-800 mb-4 flex items-center gap-2"><i data-lucide="check-circle-2" style="width:20px;height:20px;color:#7c3aed;"></i>งาน</h2>
+     <div id="assignment-filter" class="assignment-filter">
+      <div class="assignment-filter-tabs" role="group" aria-label="กรองงาน">
+       <button type="button" data-mode="all" class="is-active">ทั้งหมด</button>
+       <button type="button" data-mode="pending">ยังไม่ส่ง</button>
+       <button type="button" data-mode="done">ส่งแล้ว</button>
+      </div>
+      <input type="search" id="assignment-search" placeholder="ค้นหาชื่องาน" aria-label="ค้นหางาน" autocomplete="off">
+     </div>
      <div id="assignment-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6"></div>
      <p id="pending-count" class="hidden" aria-live="polite"></p>
+     <div id="due-calendar" class="due-calendar hidden">
+      <h3 class="due-calendar-title">กำหนดส่งใน 7 วันข้างหน้า</h3>
+      <div id="due-calendar-list"></div>
+     </div>
     </div>
     <!-- Summary Card -->
     <div id="summary-section" class="hidden">
@@ -141,6 +153,7 @@
        <div id="progress-bar" class="h-full bg-gradient-to-r from-purple-400 to-purple-600 rounded-full transition-all duration-700" style="width:0%"></div>
       </div>
       <p id="progress-text" class="text-center text-sm text-gray-600 mt-2"></p>
+      <div id="progress-extra" class="progress-extra"></div>
      </div>
     </div>
     <!-- Exam Section -->
@@ -267,7 +280,6 @@
       <input
         type="text"
         id="teacher-username"
-        value="Adisak"
         autocomplete="username"
         required
       >
@@ -321,7 +333,27 @@
     </div>
   </form>
 </dialog>
-<script src="script.js?v=12" defer></script>
+<dialog id="teacher-copy-dialog" class="teacher-dialog">
+  <form id="teacher-copy-form" method="dialog">
+    <h3>คัดลอกงานไปห้องอื่น</h3>
+    <p class="teacher-dialog-hint" id="teacher-copy-source"></p>
+    <fieldset class="teacher-fieldset">
+      <legend>งานที่จะคัดลอก</legend>
+      <div id="teacher-copy-works" class="teacher-check-list"></div>
+    </fieldset>
+    <fieldset class="teacher-fieldset">
+      <legend>ห้องปลายทาง</legend>
+      <div id="teacher-copy-rooms" class="teacher-check-list"></div>
+    </fieldset>
+    <p class="teacher-dialog-hint">งานที่มีชื่อซ้ำในห้องปลายทางจะถูกข้าม และกำหนดส่งจะถูกคัดลอกไปด้วย</p>
+    <p id="teacher-copy-message" class="teacher-dialog-message" aria-live="polite"></p>
+    <div class="teacher-dialog-actions">
+      <button type="button" id="teacher-copy-cancel" class="teacher-tool-button">ปิด</button>
+      <button type="submit" id="teacher-copy-submit" class="teacher-tool-button is-primary">คัดลอก</button>
+    </div>
+  </form>
+</dialog>
+<script src="script.js?v=13" defer></script>
  
 
 
@@ -416,6 +448,8 @@
     </div>
 
   </div>
+
+  <div id="teacher-analytics" class="teacher-analytics" aria-live="polite"></div>
 </section>
 
 
@@ -431,7 +465,7 @@
         </p>
       </div>
 
-      <div id="teacher-room-grid" class="grid grid-cols-1 gap-3 md:grid-cols-2"><p class="text-sm text-gray-500">กำลังโหลดรายการห้อง...</p></div>
+      <div id="teacher-room-grid" class="teacher-room-groups"><p class="text-sm text-gray-500">กำลังโหลดรายการห้อง...</p></div>
     </section>
 
 
@@ -507,11 +541,6 @@
       </div>
     </div>
 
-    <div class="teacher-export-bar">
-      <span>ส่งออกรายงานห้องนี้:</span>
-      <button type="button" id="teacher-export-xlsx">Excel (.xlsx)</button>
-      <button type="button" id="teacher-export-pdf">PDF (พิมพ์)</button>
-    </div>
 
     <!-- ANNOUNCEMENT & POPUP MANAGEMENT -->
     <div id="teacher-messages-view" class="hidden mt-6">
@@ -594,8 +623,7 @@
   </label>
   <button type="button" id="teacher-clear-due" class="teacher-tool-button" title="ล้างกำหนดส่งของงานนี้">ล้างกำหนดส่ง</button>
   <button type="button" id="teacher-rename-job" class="teacher-tool-button">เปลี่ยนชื่องาน</button>
-  <button type="button" id="teacher-move-left" class="teacher-tool-button" title="ย้ายงานนี้ไปทางซ้าย">◀ เลื่อนซ้าย</button>
-  <button type="button" id="teacher-move-right" class="teacher-tool-button" title="ย้ายงานนี้ไปทางขวา">เลื่อนขวา ▶</button>
+  <button type="button" id="teacher-copy-open" class="teacher-tool-button" title="คัดลอกหัวข้อและกำหนดส่งไปห้องอื่น">คัดลอกงานไปห้องอื่น</button>
   <button type="button" id="teacher-copy-line" class="teacher-tool-button">คัดลอกสรุปงานค้าง</button>
   <button type="button" id="teacher-share-line" class="teacher-tool-button">ส่งเข้า LINE</button>
 </div>
