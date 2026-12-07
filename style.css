@@ -1563,3 +1563,104 @@ body input::placeholder {
 .summary-stat.is-done { background:#e9f9ee; border-color:#bfe8cc; color:#15803d; }
 .summary-stat.is-late { background:#fef7dc; border-color:#f3e0a0; color:#a16207; }
 .summary-stat.is-missing { background:#fdecec; border-color:#f5c2c2; color:#b91c1c; }
+
+/* ===== batch 8: การ์ดหัวข้อครู ===== */
+.teacher-card{background:#fff;border:1px solid #e9e1ff;border-radius:1.25rem;padding:1.25rem;margin-bottom:1.25rem;box-shadow:0 4px 18px rgba(124,58,237,.07)}
+.teacher-card-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:1rem}
+#teacher-analytics-card:has(#teacher-analytics:empty){display:none}
+#teacher-dashboard[data-page="analytics"] #teacher-overview-card,
+#teacher-dashboard[data-page="analytics"] #teacher-room-selection,
+#teacher-dashboard[data-page="analytics"] #teacher-exam-entry,
+#teacher-dashboard[data-page="exam"] #teacher-overview-card,
+#teacher-dashboard[data-page="exam"] #teacher-analytics-card,
+#teacher-dashboard[data-page="exam"] #teacher-room-selection,
+#teacher-dashboard[data-page="exam"] #teacher-exam-entry,
+#teacher-dashboard[data-page="exam"] #teacher-room-detail,
+#teacher-dashboard[data-page="room"] #teacher-analytics-card,
+#teacher-dashboard[data-page="room"] #teacher-exam-entry,
+#teacher-dashboard[data-page="room"] #teacher-room-selection{display:none!important}
+.teacher-exam-entry-info{display:flex;flex-wrap:wrap;gap:.5rem;font-size:.85rem;color:#6b7280}
+.tex-chip{background:#f5f3ff;color:#6d28d9;border-radius:999px;padding:.2rem .75rem;font-size:.8rem}
+.tex-chip.is-live{background:#dcfce7;color:#166534}.tex-chip.is-danger{background:#fee2e2;color:#b91c1c}
+.teacher-tool-button.is-primary{background:#7c3aed;color:#fff;border-color:#7c3aed}
+.menu-badge{display:inline-block;min-width:1.3rem;text-align:center;background:#ef4444;color:#fff;border-radius:999px;font-size:.7rem;padding:0 .35rem;margin-left:.25rem}
+.menu-badge.hidden{display:none}
+#online-exam-section.is-empty{display:none!important}
+#online-exam-menu-item.hidden{display:none}
+
+/* ===== ข้อสอบ: ครู ===== */
+.tex-block{border:1px solid #eee7ff;border-radius:1rem;padding:1rem;margin-bottom:1rem;background:#fcfbff}
+.tex-block-head{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.75rem}
+.tex-block-head h3{font-weight:700;color:#374151}
+.tex-row{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.75rem;padding:.75rem;border:1px solid #eee;border-radius:.75rem;background:#fff;margin-bottom:.5rem}
+.tex-row.has-violation{border-color:#fca5a5;background:#fff5f5}
+.tex-title{font-weight:600;color:#1f2937}.tex-meta{font-size:.8rem;color:#6b7280;margin-top:.15rem}
+.tex-actions{display:flex;flex-wrap:wrap;gap:.35rem;align-items:center}
+.tex-btn{border:1px solid #ddd6fe;background:#fff;color:#6d28d9;border-radius:.6rem;padding:.3rem .7rem;font-size:.8rem;cursor:pointer}
+.tex-btn.is-primary{background:#7c3aed;color:#fff;border-color:#7c3aed}.tex-btn.is-danger{color:#b91c1c;border-color:#fecaca}
+.tex-empty{color:#9ca3af;font-size:.9rem;padding:.5rem}
+.tex-badge{display:inline-block;border-radius:999px;padding:.1rem .6rem;font-size:.72rem;background:#f3f4f6;color:#4b5563}
+.tex-badge.is-open,.tex-badge.is-live{background:#dbeafe;color:#1d4ed8}.tex-badge.is-done{background:#dcfce7;color:#166534}.tex-badge.is-danger{background:#fee2e2;color:#b91c1c}
+.tex-form{display:grid;grid-template-columns:repeat(auto-fit,minmax(200px,1fr));gap:.75rem;margin-bottom:1rem}
+.tex-field{display:flex;flex-direction:column;gap:.25rem;font-size:.8rem;color:#4b5563}
+.tex-field input,.tex-q textarea,.tex-choice input[type=text],.tex-import textarea,.tex-points input{border:1px solid #d8d0f5;border-radius:.6rem;padding:.45rem .6rem;font:inherit;font-size:.9rem;width:100%}
+.tex-q{border:1px solid #e5defa;border-radius:.9rem;padding:.8rem;margin-bottom:.7rem;background:#fff}
+.tex-q-head{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;margin-bottom:.5rem}
+.tex-q-tools{margin-left:auto;display:flex;gap:.3rem}
+.tex-points{font-size:.8rem;color:#4b5563;display:inline-flex;align-items:center;gap:.3rem}.tex-points input{width:5rem}
+.tex-choice{display:flex;align-items:center;gap:.4rem;margin-top:.35rem}.tex-letter{font-weight:600;color:#7c3aed;width:1.2rem}
+.tex-hint{font-size:.78rem;color:#9ca3af;margin-top:.4rem;white-space:pre-wrap}
+.tex-add-row,.tex-foot{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin:.75rem 0}.tex-foot{justify-content:flex-end}
+.tex-summary{margin-left:auto;font-size:.85rem;color:#6b7280}
+.tex-import{border:1px dashed #c4b5fd;border-radius:.8rem;padding:.7rem;margin-top:.5rem}.tex-import summary{cursor:pointer;color:#6d28d9;font-weight:600}
+.tex-chips{display:flex;flex-wrap:wrap;gap:.6rem;margin-bottom:.5rem}
+.tex-stat{background:#f5f3ff;border-radius:.8rem;padding:.5rem 1rem;text-align:center;min-width:5.5rem}.tex-stat strong{display:block;font-size:1.4rem;color:#6d28d9}.tex-stat span{font-size:.75rem;color:#6b7280}
+.tex-stat.is-live{background:#dbeafe}.tex-stat.is-done{background:#dcfce7}.tex-stat.is-danger{background:#fee2e2}.tex-stat.is-danger strong{color:#b91c1c}
+.tex-live{font-size:.78rem;color:#16a34a;margin-bottom:.5rem}
+.tex-table-wrap{overflow-x:auto}.tex-table{width:100%;border-collapse:collapse;font-size:.85rem}
+.tex-table th{background:#f5f3ff;color:#5b21b6;text-align:left;padding:.5rem;white-space:nowrap}.tex-table td{padding:.5rem;border-bottom:1px solid #f0ecfb;vertical-align:middle}
+.tex-table tr.is-violation{background:#fff1f1}.tex-viol{color:#b91c1c;font-weight:700}.tex-last{font-size:.75rem;color:#6b7280;max-width:14rem}.tex-total{font-weight:600}
+.tex-room-group{margin-bottom:.6rem}.tex-room-subject{font-weight:600;color:#5b21b6;margin-bottom:.3rem}
+.tex-room-grid{display:flex;flex-wrap:wrap;gap:.4rem}.tex-room-check{display:inline-flex;gap:.3rem;align-items:center;border:1px solid #ddd6fe;border-radius:.6rem;padding:.3rem .6rem;font-size:.85rem}
+.tex-assign,.tex-grade{max-width:640px;max-height:88vh;overflow:auto;text-align:left}
+.tex-written{background:#f9fafb;border:1px solid #e5e7eb;border-radius:.6rem;padding:.6rem;white-space:pre-wrap;margin:.4rem 0;font-size:.9rem}
+.tex-ans{font-size:.85rem;margin-top:.3rem}.tex-ans.is-right{color:#166534}.tex-ans.is-wrong{color:#b91c1c}.tex-ans.is-key{color:#6d28d9}.tex-q-text{white-space:pre-wrap}
+
+/* ===== ข้อสอบ: นักเรียน ===== */
+.oe-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.6rem;padding:.7rem;border:1px solid #eee7ff;border-radius:.8rem;margin-bottom:.5rem}
+.oe-title{font-weight:600;color:#1f2937}.oe-meta{font-size:.8rem;color:#6b7280}.oe-right{display:flex;gap:.5rem;align-items:center}
+.oe-badge{border-radius:999px;padding:.15rem .7rem;font-size:.75rem;background:#f3f4f6;color:#4b5563}.oe-badge.is-open{background:#fef3c7;color:#92400e}.oe-badge.is-running{background:#dbeafe;color:#1d4ed8}.oe-badge.is-done{background:#dcfce7;color:#166534}
+.oe-start,.oe-btn-primary{background:#7c3aed;color:#fff;border:0;border-radius:.8rem;padding:.55rem 1.2rem;font:inherit;font-weight:600;cursor:pointer}
+.oe-btn-secondary{background:#fff;color:#6d28d9;border:1px solid #ddd6fe;border-radius:.8rem;padding:.55rem 1.2rem;font:inherit;cursor:pointer}
+.oe-btn-primary:disabled,.oe-btn-secondary:disabled{opacity:.6}
+.oe-overlay{position:fixed;inset:0;z-index:9000;background:rgba(30,20,60,.55);display:flex;align-items:center;justify-content:center;padding:1rem}
+.oe-overlay-top{z-index:10020}
+.oe-dialog{background:#fff;border-radius:1.25rem;padding:1.5rem;max-width:420px;width:100%;text-align:center;box-shadow:0 20px 60px rgba(0,0,0,.3)}
+.oe-dialog-small{max-width:340px}.oe-dialog-icon{font-size:2.5rem}.oe-dialog-title{font-size:1.15rem;font-weight:700;color:#374151}
+.oe-dialog-exam{font-weight:600;color:#6d28d9;margin:.3rem 0}.oe-dialog-meta{font-size:.85rem;color:#6b7280}
+.oe-rules{text-align:left;font-size:.82rem;color:#4b5563;margin:.8rem 0;padding-left:1.2rem;list-style:disc}
+.oe-code-label{display:block;text-align:left;font-size:.8rem;color:#4b5563;margin:.5rem 0}.oe-code-input{display:block;width:100%;border:1px solid #d8d0f5;border-radius:.6rem;padding:.5rem;margin-top:.2rem}
+.oe-dialog-msg{color:#b91c1c;font-size:.85rem;min-height:1.2rem}.oe-dialog-actions{display:flex;justify-content:center;gap:.6rem;margin-top:.8rem}
+body.exam-active{overflow:hidden}
+.ex-page{position:fixed;inset:0;z-index:10000;background:#f5f3ff;overflow:auto;-webkit-user-select:none;user-select:none}
+.ex-page textarea{-webkit-user-select:text;user-select:text}
+.ex-bar{position:sticky;top:0;z-index:2;display:flex;align-items:center;gap:.75rem;background:#fff;padding:.7rem 1rem;box-shadow:0 2px 10px rgba(0,0,0,.08)}
+.ex-bar-title{flex:1;display:flex;flex-direction:column;min-width:0}.ex-bar-title strong{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.ex-viol{font-size:.75rem;color:#6b7280}.ex-viol.is-danger{color:#b91c1c;font-weight:600}
+.ex-timer{font-variant-numeric:tabular-nums;font-size:1.3rem;font-weight:700;color:#6d28d9}.ex-timer.is-low{color:#dc2626}
+.ex-submit{background:#16a34a;color:#fff;border:0;border-radius:.7rem;padding:.5rem 1rem;font:inherit;font-weight:600;cursor:pointer}.ex-submit:disabled{opacity:.6}
+.ex-submit-big{padding:.8rem 2rem;font-size:1.05rem}
+.ex-progress{height:4px;background:#ddd6fe;position:sticky;top:3.6rem;z-index:2}.ex-progress-fill{height:100%;background:#7c3aed;transition:width .3s}
+.ex-body{max-width:760px;margin:0 auto;padding:1rem}
+.ex-q{background:#fff;border-radius:1rem;padding:1rem;margin-bottom:.9rem;box-shadow:0 2px 10px rgba(124,58,237,.08)}
+.ex-q-head{display:flex;gap:.5rem;align-items:center;margin-bottom:.5rem;font-size:.8rem}.ex-q-no{font-weight:700;color:#6d28d9}.ex-q-type{background:#f5f3ff;color:#6d28d9;border-radius:999px;padding:0 .6rem}.ex-q-points{margin-left:auto;color:#6b7280}
+.ex-q-text{white-space:pre-wrap;font-size:1rem;color:#1f2937;margin-bottom:.7rem}
+.ex-choice{display:flex;align-items:center;gap:.6rem;border:1.5px solid #e5defa;border-radius:.8rem;padding:.65rem .8rem;margin-bottom:.4rem;cursor:pointer}
+.ex-choice.is-picked{border-color:#7c3aed;background:#f5f3ff}.ex-choice input{accent-color:#7c3aed;width:1.1rem;height:1.1rem}.ex-choice-letter{font-weight:700;color:#7c3aed}
+.ex-text{width:100%;border:1.5px solid #e5defa;border-radius:.8rem;padding:.7rem;font:inherit}
+.ex-foot{text-align:center;padding:1rem 1rem 3rem}
+.ex-cover{position:absolute;inset:0;z-index:5;background:#1e143c;display:flex;align-items:center;justify-content:center;padding:1rem;position:fixed}
+.ex-cover.hidden{display:none}.ex-cover-box{background:#fff;border-radius:1.25rem;padding:1.5rem;max-width:400px;text-align:center}.ex-cover-icon{font-size:2.5rem}.ex-cover-msg{margin:.6rem 0 1rem;color:#4b5563;font-size:.9rem}
+.ex-end{max-width:420px;margin:20vh auto;background:#fff;border-radius:1.25rem;padding:2rem;text-align:center}.ex-end-icon{font-size:3rem}.ex-end h2{font-weight:700;margin:.5rem 0}.ex-end p{color:#6b7280;margin-bottom:1rem}
+#exam-toast-box{position:fixed;top:1rem;right:1rem;z-index:10050;display:flex;flex-direction:column;gap:.5rem;max-width:min(92vw,360px)}
+.exam-toast{background:#1f2937;color:#fff;border-radius:.8rem;padding:.6rem .9rem;font-size:.85rem;box-shadow:0 6px 20px rgba(0,0,0,.25);transition:opacity .4s}.exam-toast.warn{background:#b91c1c}.exam-toast.is-out{opacity:0}
