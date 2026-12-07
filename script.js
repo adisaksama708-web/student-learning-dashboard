@@ -235,6 +235,7 @@ const closePendingWorkModal = () => {
 
   // แสดงข้อมูลทุกส่วน
   showResultSection('all');
+  setActiveMenu(document.querySelector('#result-menu-items [data-section="all"]'));
 
   // แสดงเมนูหลัก
   mainMenu.classList.remove('hidden');
@@ -365,16 +366,32 @@ const closePendingWorkModal = () => {
 
   const noPendingMessage = document.getElementById('no-pending-message');
 
-  if (section === 'all') {
-    setAssignmentFilter('all');
-  } else if (section === 'assignment-section') {
-    setAssignmentFilter('pending');
-  }
+  setAssignmentFilter('all');
 
   // คงเมนูหลักไว้และใช้งานได้ตามปกติ
   mainMenu.classList.remove('hidden');
 };
-        document.getElementById('back-button').addEventListener('click', () => {
+        // ปรับเมนูให้ตรงกับข้อมูลของนักเรียนที่ค้นหา: ซ่อนหัวข้อที่ไม่มีข้อมูล แสดงจำนวนงานค้าง
+    const updateStudentMenu = ({ hasAnnouncement, total, pending, hasExams, hasGrades }) => {
+      const visible = {
+        'info-card': true,
+        'announcements-section': hasAnnouncement,
+        'assignment-section': total > 0,
+        'summary-section': total > 0,
+        'exam-section': hasExams,
+        'grade-section': hasGrades,
+        'all': true
+      };
+      document.querySelectorAll('#result-menu-items [data-section]').forEach(btn => {
+        btn.classList.toggle('hidden', !visible[btn.dataset.section]);
+      });
+      document.getElementById('pending-work-menu-item').classList.toggle('hidden', pending === 0);
+      const count = document.getElementById('pending-menu-count');
+      count.textContent = String(pending);
+      count.classList.toggle('hidden', pending === 0);
+      setActiveMenu(document.querySelector('#result-menu-items [data-section="all"]'));
+    };
+    document.getElementById('back-button').addEventListener('click', () => {
       if (document.getElementById('results').classList.contains('hidden')) showHome();
       else { document.getElementById('results').classList.add('hidden'); formCard.scrollIntoView({ behavior: 'smooth', block: 'start' }); }
     });
@@ -389,7 +406,13 @@ const closePendingWorkModal = () => {
       pendingWorkModal.classList.remove('hidden');
       document.getElementById('pending-work-close').focus();
     });
-    document.getElementById('stats-menu-item').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-menu-item')); statsSubmenu.classList.remove('hidden'); setStatsExpanded(statsRoomToggle, statsRoomPanel, true); });
+    document.getElementById('stats-menu-item').addEventListener('click', () => {
+      setActiveMenu(document.getElementById('stats-menu-item'));
+      statsSubmenu.classList.add('hidden');
+      setStatsExpanded(statsRoomToggle, statsRoomPanel, false);
+      mainMenu.classList.add('hidden');
+      statsOverview.scrollIntoView({ behavior: 'smooth', block: 'start' });
+    });
     document.getElementById('stats-all-rooms').addEventListener('click', () => { setActiveMenu(document.getElementById('stats-all-rooms')); statsSubmenu.classList.remove('hidden'); setStatsExpanded(statsRoomToggle, statsRoomPanel, true); });
     document.querySelectorAll('[data-section]').forEach(button => button.addEventListener('click', () => { setActiveMenu(button); statsRoomPanel.classList.add('hidden'); statsSubmenu.classList.add('hidden'); showResultSection(button.dataset.section); }));
     window.addEventListener('popstate', showHome);
@@ -815,6 +838,12 @@ document.getElementById('results').classList.remove('hidden');
 resultMenuItems.classList.remove('hidden');
 // แสดงข้อมูลนักเรียนทุกส่วนตั้งแต่ค้นหาสำเร็จ
 showResultSection('all');
+updateStudentMenu({
+  hasAnnouncement: !!announcements.trim(),
+  total, pending,
+  hasExams: exams.length > 0,
+  hasGrades: grades.length > 0
+});
 // แสดงปุ่มเมนูตามปกติ
 mainMenu.classList.remove('hidden');
       } catch (err) {
@@ -2942,9 +2971,17 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
     box.appendChild(grid);
   }
 
+  // หน้ารายวิชา = ซ่อนภาพรวมทุกห้องและปุ่มเลือกห้อง / หน้าห้อง = ซ่อนปุ่มเลือกห้อง
+  function syncTeacherLayout() {
+    const inSubject = !window.teacherSelectedRoom && !!analytics.subject;
+    document.getElementById("teacher-overview-card")?.classList.toggle("hidden", inSubject);
+    document.getElementById("teacher-room-selection")?.classList.toggle("hidden", inSubject || !!window.teacherSelectedRoom);
+  }
+
   function renderAnalytics() {
     const box = document.getElementById("teacher-analytics");
     if (!box) return;
+    syncTeacherLayout();
     if (!analytics.data) return;
 
     const scope = currentScopeRooms();
@@ -3131,7 +3168,12 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
   }
 
   // โหลด/สลับขอบเขตเมื่อ: ล็อกอิน, รีเฟรช, เข้าห้อง, กลับ
-  window.addEventListener("teacherLoginSuccess", function () { analytics.data = null; loadAnalytics(true); });
+  window.addEventListener("teacherLoginSuccess", function () {
+    analytics.data = null;
+    analytics.subject = null;
+    syncTeacherLayout();
+    loadAnalytics(true);
+  });
   document.addEventListener("click", function (event) {
     const t = event.target;
     if (!t.closest) return;
