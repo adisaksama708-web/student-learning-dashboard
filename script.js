@@ -2902,7 +2902,7 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
   function renderSubjectCards(box, rooms) {
     if (!rooms.length) { box.appendChild(el("p", "analytics-empty", "ยังไม่มีข้อมูลสถิติ")); return; }
 
-    box.appendChild(el("h3", "analytics-heading", "สถิติเชิงลึก: เลือกวิชา"));
+    box.appendChild(el("h3", "analytics-heading", "สถิติเชิงลึก : เลือกวิชา"));
     const grid = el("div", "subject-card-grid");
     const order = [];
     rooms.forEach(function (r) { if (order.indexOf(r.subject) === -1) order.push(r.subject); });
