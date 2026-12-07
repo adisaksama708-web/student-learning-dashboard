@@ -1,3 +1,59 @@
+// กรองงานในหน้านักเรียน: ยังไม่ส่ง / ส่งแล้ว / ทั้งหมด + ค้นหาชื่องาน
+let assignmentFilterMode = 'all';
+function applyAssignmentFilter() {
+  const cards = document.querySelectorAll('#assignment-grid > [data-pending]');
+  const search = (document.getElementById('assignment-search')?.value || '').trim().toLowerCase();
+  let visible = 0;
+  cards.forEach(card => {
+    const isPending = card.dataset.pending === 'true';
+    const okMode = assignmentFilterMode === 'all' || (assignmentFilterMode === 'pending' ? isPending : card.dataset.done === 'true');
+    const okSearch = !search || (card.dataset.name || '').toLowerCase().includes(search);
+    const show = okMode && okSearch;
+    card.classList.toggle('hidden', !show);
+    if (show) visible++;
+  });
+  document.querySelectorAll('#assignment-filter [data-mode]').forEach(btn => {
+    btn.classList.toggle('is-active', btn.dataset.mode === assignmentFilterMode);
+  });
+  const message = document.getElementById('no-pending-message');
+  if (message) {
+    message.textContent = search ? 'ไม่พบงานที่ค้นหา'
+      : assignmentFilterMode === 'pending' ? 'ไม่มีงานที่ค้างส่ง'
+      : assignmentFilterMode === 'done' ? 'ยังไม่มีงานที่ส่งแล้ว' : 'ไม่มีงาน';
+    message.classList.toggle('hidden', visible > 0);
+  }
+}
+function setAssignmentFilter(mode) {
+  assignmentFilterMode = mode;
+  applyAssignmentFilter();
+}
+document.addEventListener('click', (event) => {
+  const btn = event.target.closest && event.target.closest('#assignment-filter [data-mode]');
+  if (btn) setAssignmentFilter(btn.dataset.mode);
+});
+document.addEventListener('input', (event) => {
+  if (event.target && event.target.id === 'assignment-search') applyAssignmentFilter();
+});
+
+// จำนวนวันจากวันนี้ถึงกำหนดส่ง (ติดลบ = เกินกำหนด)
+function daysUntil(iso) {
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ''))) return null;
+  const t = new Date(); t.setHours(0, 0, 0, 0);
+  return Math.round((new Date(iso + 'T00:00:00') - t) / 86400000);
+}
+function dueBadgeText(days) {
+  if (days === null) return '';
+  if (days < 0) return `เกินกำหนด ${-days} วัน`;
+  if (days === 0) return 'ครบกำหนดวันนี้';
+  return `เหลืออีก ${days} วัน`;
+}
+function formatChangedAt(iso) {
+  const d = new Date(iso);
+  if (isNaN(d)) return '';
+  return d.toLocaleDateString('th-TH', { day: 'numeric', month: 'short', year: 'numeric' }) + ' ' +
+    d.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+}
+
 // แปลง yyyy-mm-dd เป็นวันที่ไทย
 function formatDueDate(iso) {
   if (!/^\d{4}-\d{2}-\d{2}$/.test(String(iso || ""))) return "";
@@ -20,6 +76,7 @@ function isPastDue(iso) {
     lucide.createIcons(); 
 
     const API_URL = 'https://script.google.com/macros/s/AKfycbxq9SqfvsixFM403-dxUxnxzHQbOVIUFfxPuR5eHlAxXVxeRNhsJ74lObaPtkr4kHMf/exec';
+    window.__API_URL = API_URL;
     const responseCache = new Map();
     const WEB_APP_URL = "https://script.google.com/macros/s/AKfycbxq9SqfvsixFM403-dxUxnxzHQbOVIUFfxPuR5eHlAxXVxeRNhsJ74lObaPtkr4kHMf/exec";
 
@@ -309,31 +366,9 @@ const closePendingWorkModal = () => {
   const noPendingMessage = document.getElementById('no-pending-message');
 
   if (section === 'all') {
-    // แสดงรายการงานทุกชิ้น
-    assignmentCards.forEach(card => {
-      card.classList.remove('hidden');
-    });
-
-    if (noPendingMessage) {
-      noPendingMessage.classList.add('hidden');
-    }
+    setAssignmentFilter('all');
   } else if (section === 'assignment-section') {
-    // แสดงเฉพาะงานที่ยังต้องติดตาม
-    assignmentCards.forEach(card => {
-      card.classList.toggle(
-        'hidden',
-        card.dataset.pending !== 'true'
-      );
-    });
-
-    if (noPendingMessage) {
-      noPendingMessage.classList.toggle(
-        'hidden',
-        [...assignmentCards].some(
-          card => card.dataset.pending === 'true'
-        )
-      );
-    }
+    setAssignmentFilter('pending');
   }
 
   // คงเมนูหลักไว้และใช้งานได้ตามปกติ
@@ -575,20 +610,37 @@ currentStudentHasScorePopup = studentPopupHasValue;
             card.style.color = statusTextColor;
           }
           card.dataset.pending = String(isPending);
-          if (!isPending) card.classList.add('hidden');
+          card.dataset.name = String(a.name || '');
+          card.dataset.done = String(status === 'done' || status === true || status === 'late');
           card.style.animationDelay = `${i * 0.05}s`;
           card.style.opacity = '0';
           card.innerHTML = `
-            <p class="font-medium text-gray-800 text-sm"${status === 'no_permission' ? ` style="color:${statusTextColor}"` : ''}>${a.name}</p>
+            <p class="font-medium text-gray-800 text-sm"${status === 'no_permission' ? ` style="color:${statusTextColor}"` : status === 'absent' ? ' style="color:#fff"' : ''}>${a.name}</p>
             <span class="assignment-status-bar ${textColor}"${status === 'no_permission' ? ` style="color:${statusTextColor};background:rgba(255,255,255,.2)"` : ''}>${statusText}${scoreText ? ` <span class="${scoreColor}">${scoreText}</span>` : ''}</span>
 
           `;
           const dueText = formatDueDate(a.dueDate);
           if (dueText) {
+            const days = daysUntil(a.dueDate);
             const dueLine = document.createElement('p');
-            dueLine.className = 'assignment-due' + (isPending && isPastDue(a.dueDate) ? ' is-overdue' : '');
+            dueLine.className = 'assignment-due' + (isPending && days !== null && days < 0 ? ' is-overdue' : '');
             dueLine.textContent = `กำหนดส่ง ${dueText}`;
+            if (isPending && days !== null) {
+              const badge = document.createElement('span');
+              badge.className = 'due-badge' + (days < 0 ? ' is-overdue' : days <= 2 ? ' is-soon' : '');
+              badge.textContent = dueBadgeText(days);
+              dueLine.appendChild(badge);
+            }
             card.appendChild(dueLine);
+          }
+          if (a.changedAt) {
+            const changed = formatChangedAt(a.changedAt);
+            if (changed) {
+              const hist = document.createElement('p');
+              hist.className = 'assignment-history';
+              hist.textContent = `ครูบันทึกว่า “${statusText}” เมื่อ ${changed}`;
+              card.appendChild(hist);
+            }
           }
           grid.appendChild(card);
         });
@@ -599,8 +651,11 @@ currentStudentHasScorePopup = studentPopupHasValue;
         pendingMessage.id = 'no-pending-message';
         pendingMessage.className = 'col-span-full text-center text-gray-500 py-6';
         pendingMessage.textContent = 'ไม่มีงานที่ค้างส่ง';
-        pendingMessage.classList.toggle('hidden', pending > 0);
         grid.appendChild(pendingMessage);
+        const searchBox = document.getElementById('assignment-search');
+        if (searchBox) searchBox.value = '';
+        setAssignmentFilter('all');
+        renderDueCalendar(assignments);
 
         // Show only unsubmitted assignments in the announcement-style popup.
         pendingWorkList.innerHTML = '';
@@ -651,6 +706,7 @@ currentStudentHasScorePopup = studentPopupHasValue;
           const updateBreak = document.createElement('br');
           progressText.appendChild(updateBreak);
           progressText.appendChild(document.createTextNode(latestWorkUpdate ? `ครูอัปเดตสถานะงานล่าสุด ${latestWorkUpdate}` : 'ยังไม่มีข้อมูลการอัปเดต'));
+          renderProgressExtra(assignments);
         } else {
           summarySection.classList.add('hidden');
         }
@@ -1024,30 +1080,53 @@ window.renderTeacherRoomButtons = function(rooms) {
   if (!grid) return;
   grid.replaceChildren();
 
-  rooms.forEach(function(room, index) {
-    const button = document.createElement("button");
-    button.type = "button";
-    button.className = "teacher-room-button rounded-2xl border border-purple-100 bg-white p-5 text-left shadow-sm transition hover:border-purple-400 hover:bg-purple-50" +
-      (rooms.length % 2 === 1 && index === rooms.length - 1 ? " md:col-span-2" : "");
-    button.dataset.subject = room.subject;
-    button.dataset.room = room.room;
+  // จัดกลุ่มตามวิชา โดยคงลำดับที่พบในชีตตั้งค่าห้อง
+  const order = [];
+  const groups = {};
+  rooms.forEach(function(room) {
+    if (!groups[room.subject]) { groups[room.subject] = []; order.push(room.subject); }
+    groups[room.subject].push(room);
+  });
 
-    const row = document.createElement("span");
-    row.className = "flex items-center justify-between";
-    const left = document.createElement("span");
-    const subject = document.createElement("span");
-    subject.className = "block text-xs font-medium text-purple-600";
-    subject.textContent = window.teacherSubjectLabel(room.subject);
-    const title = document.createElement("span");
-    title.className = "mt-1 block text-lg font-bold text-gray-800";
-    title.textContent = "ห้อง " + (room.roomLabel || room.room);
-    left.append(subject, title);
-    const arrow = document.createElement("span");
-    arrow.className = "text-2xl text-purple-500";
-    arrow.textContent = "›";
-    row.append(left, arrow);
-    button.appendChild(row);
-    grid.appendChild(button);
+  order.forEach(function(subjectKey) {
+    const list = groups[subjectKey];
+    const section = document.createElement("div");
+    section.className = "teacher-room-group";
+
+    const heading = document.createElement("h3");
+    heading.className = "teacher-room-group-title";
+    heading.textContent = window.teacherSubjectLabel(subjectKey);
+    const count = document.createElement("span");
+    count.textContent = list.length + " ห้อง";
+    heading.appendChild(count);
+    section.appendChild(heading);
+
+    const row = document.createElement("div");
+    row.className = "grid grid-cols-1 gap-3 md:grid-cols-2";
+
+    list.forEach(function(room, index) {
+      const button = document.createElement("button");
+      button.type = "button";
+      button.className = "teacher-room-button rounded-2xl border border-purple-100 bg-white p-5 text-left shadow-sm transition hover:border-purple-400 hover:bg-purple-50" +
+        (list.length % 2 === 1 && index === list.length - 1 ? " md:col-span-2" : "");
+      button.dataset.subject = room.subject;
+      button.dataset.room = room.room;
+
+      const line = document.createElement("span");
+      line.className = "flex items-center justify-between";
+      const title = document.createElement("span");
+      title.className = "block text-lg font-bold text-gray-800";
+      title.textContent = "ห้อง " + (room.roomLabel || room.room);
+      const arrow = document.createElement("span");
+      arrow.className = "text-2xl text-purple-500";
+      arrow.textContent = "›";
+      line.append(title, arrow);
+      button.appendChild(line);
+      row.appendChild(button);
+    });
+
+    section.appendChild(row);
+    grid.appendChild(section);
   });
 };
 
@@ -2382,10 +2461,10 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
 
     const dueInput = document.getElementById("teacher-work-due");
     const rename = document.getElementById("teacher-rename-job");
-    const left = document.getElementById("teacher-move-left");
-    const right = document.getElementById("teacher-move-right");
     const copy = document.getElementById("teacher-copy-line");
     const share = document.getElementById("teacher-share-line");
+    const copyOpen = document.getElementById("teacher-copy-open");
+    if (copyOpen) copyOpen.onclick = function () { openCopyDialog(room); };
 
     function busy() {
       if (body.querySelector(".teacher-saving")) {
@@ -2444,20 +2523,6 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
         } catch (error) { showError(error); }
       };
     }
-
-    function mover(direction) {
-      return async function () {
-        if (busy()) return;
-        try {
-          const result = await sendTeacherAction("teacher_move_work", {
-            ...room, column: assignment.column, title: assignment.title, newTitle: direction
-          });
-          await loadTeacherWork(result.column || assignment.column);
-        } catch (error) { showError(error); }
-      };
-    }
-    if (left) left.onclick = mover("left");
-    if (right) right.onclick = mover("right");
 
     if (copy) {
       copy.onclick = async function () {
@@ -2626,6 +2691,371 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
     });
   })();
 
+  // COPY WORKS TO OTHER ROOMS
+  function openCopyDialog(room) {
+    const dialog = document.getElementById("teacher-copy-dialog");
+    if (!dialog || !lastWork) return;
+
+    const subj = window.teacherSubjectLabel ? window.teacherSubjectLabel(room.subject) : room.subject;
+    document.getElementById("teacher-copy-source").textContent = "จาก " + subj + " ห้อง " + room.room;
+    document.getElementById("teacher-copy-message").textContent = "";
+
+    const works = document.getElementById("teacher-copy-works");
+    works.replaceChildren();
+    lastWork.assignments.forEach(function (a) {
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.checked = true;
+      box.value = a.title;
+      label.append(box, document.createTextNode(" " + a.title + (a.dueDate ? " (" + formatDueDate(a.dueDate) + ")" : "")));
+      works.appendChild(label);
+    });
+
+    const rooms = document.getElementById("teacher-copy-rooms");
+    rooms.replaceChildren();
+    (window.teacherRoomData || []).forEach(function (r) {
+      if (String(r.subject) === String(room.subject) && String(r.room) === String(room.room)) return;
+      const label = document.createElement("label");
+      const box = document.createElement("input");
+      box.type = "checkbox";
+      box.dataset.subject = r.subject;
+      box.dataset.room = r.room;
+      label.append(box, document.createTextNode(" " + (window.teacherSubjectLabel ? window.teacherSubjectLabel(r.subject) : r.subject) + " ห้อง " + (r.roomLabel || r.room)));
+      rooms.appendChild(label);
+    });
+
+    if (dialog.showModal) dialog.showModal(); else dialog.setAttribute("open", "");
+  }
+
+  (function setupCopyDialog() {
+    const dialog = document.getElementById("teacher-copy-dialog");
+    const form = document.getElementById("teacher-copy-form");
+    if (!dialog || !form) return;
+    const msg = document.getElementById("teacher-copy-message");
+    const submit = document.getElementById("teacher-copy-submit");
+
+    document.getElementById("teacher-copy-cancel").addEventListener("click", function () {
+      if (dialog.close) dialog.close(); else dialog.removeAttribute("open");
+    });
+
+    form.addEventListener("submit", async function (event) {
+      event.preventDefault();
+      const titles = Array.from(document.querySelectorAll("#teacher-copy-works input:checked")).map(function (b) { return b.value; });
+      const targets = Array.from(document.querySelectorAll("#teacher-copy-rooms input:checked")).map(function (b) {
+        return { subject: b.dataset.subject, room: b.dataset.room };
+      });
+      if (!titles.length) { msg.textContent = "กรุณาเลือกงานอย่างน้อย 1 งาน"; return; }
+      if (!targets.length) { msg.textContent = "กรุณาเลือกห้องปลายทางอย่างน้อย 1 ห้อง"; return; }
+      if (!confirm("คัดลอก " + titles.length + " งาน ไป " + targets.length + " ห้อง ใช่ไหม")) return;
+
+      let room;
+      try { room = selectedRoom(); } catch (error) { msg.textContent = error.message; return; }
+
+      submit.disabled = true;
+      msg.textContent = "กำลังคัดลอก...";
+      try {
+        const result = await sendTeacherAction("teacher_copy_works", {
+          ...room,
+          payload: JSON.stringify({ titles: titles, targets: targets })
+        });
+        msg.textContent = (result.report || []).join("\n") || result.message;
+        msg.style.whiteSpace = "pre-line";
+        analytics.loadedAt = 0;
+      } catch (error) {
+        msg.textContent = error.message || "คัดลอกไม่สำเร็จ";
+      } finally {
+        submit.disabled = false;
+      }
+    });
+  })();
+
+  // TEACHER ANALYTICS (ภาพรวมสถานะงาน: ปรับตามห้องที่เลือก / รวมทุกห้อง)
+  const analytics = { data: null, loadedAt: 0, loading: false };
+  const RISK_MIN_PENDING = 3;
+
+  function el(tag, className, text) {
+    const node = document.createElement(tag);
+    if (className) node.className = className;
+    if (text !== undefined) node.textContent = text;
+    return node;
+  }
+
+  function fmt(n) {
+    if (n === null || n === undefined || !isFinite(n)) return "–";
+    return Number(n).toFixed(2).replace(/\.?0+$/, "");
+  }
+
+  function pct(part, whole) {
+    return whole > 0 ? Math.round((part * 1000) / whole) / 10 : 0;
+  }
+
+  function loadAnalytics(force) {
+    if (analytics.loading) return;
+    if (!force && analytics.data && Date.now() - analytics.loadedAt < 60000) { renderAnalytics(); return; }
+    if (!sessionStorage.getItem("teacherToken")) return;
+
+    analytics.loading = true;
+    const box = document.getElementById("teacher-analytics");
+    if (box && !analytics.data) box.textContent = "กำลังโหลดสถิติเชิงลึก...";
+
+    sendTeacherAction("teacher_get_analytics", {})
+      .then(function (data) {
+        analytics.data = data.rooms || [];
+        analytics.loadedAt = Date.now();
+      })
+      .catch(function (error) {
+        if (box && !analytics.data) box.textContent = "โหลดสถิติเชิงลึกไม่สำเร็จ: " + (error.message || "");
+      })
+      .finally(function () {
+        analytics.loading = false;
+        renderAnalytics();
+      });
+  }
+
+  function currentScopeRooms() {
+    const all = analytics.data || [];
+    const sel = window.teacherSelectedRoom;
+    if (!sel) return { mode: "all", rooms: all };
+    return {
+      mode: "room",
+      rooms: all.filter(function (r) {
+        return String(r.subject) === String(sel.subject) && String(r.room) === String(sel.room);
+      })
+    };
+  }
+
+  function roomName(r) {
+    return r.subjectLabel + " ห้อง " + (r.roomLabel || r.room);
+  }
+
+  function makeTable(headers, rows, className) {
+    const wrap = el("div", "analytics-table-wrap");
+    const table = el("table", "analytics-table " + (className || ""));
+    const thead = el("thead");
+    const hr = el("tr");
+    headers.forEach(function (t) { hr.appendChild(el("th", "", t)); });
+    thead.appendChild(hr);
+    table.appendChild(thead);
+    const tbody = el("tbody");
+    rows.forEach(function (cells) {
+      const tr = el("tr");
+      cells.forEach(function (c) {
+        if (c instanceof Node) { const td = el("td"); td.appendChild(c); tr.appendChild(td); }
+        else tr.appendChild(el("td", "", String(c)));
+      });
+      tbody.appendChild(tr);
+    });
+    table.appendChild(tbody);
+    wrap.appendChild(table);
+    return wrap;
+  }
+
+  function section(title, note, open) {
+    const d = el("details", "analytics-block");
+    if (open) d.open = true;
+    const sm = el("summary");
+    sm.appendChild(el("strong", "", title));
+    if (note) sm.appendChild(el("span", "analytics-note", note));
+    d.appendChild(sm);
+    return d;
+  }
+
+  function passMarks() {
+    try { return JSON.parse(localStorage.getItem("teacherPassMarks") || "{}") || {}; } catch (e) { return {}; }
+  }
+  function savePassMark(title, value) {
+    try {
+      const m = passMarks();
+      if (value === "" || isNaN(Number(value))) delete m[title]; else m[title] = Number(value);
+      localStorage.setItem("teacherPassMarks", JSON.stringify(m));
+    } catch (e) {}
+  }
+
+  function renderAnalytics() {
+    const box = document.getElementById("teacher-analytics");
+    if (!box) return;
+    if (!analytics.data) return;
+
+    const scope = currentScopeRooms();
+    const rooms = scope.rooms;
+    box.replaceChildren();
+
+    if (!rooms.length) { box.appendChild(el("p", "analytics-empty", "ยังไม่มีข้อมูลสถิติของห้องนี้")); return; }
+
+    box.appendChild(el("h3", "analytics-heading",
+      scope.mode === "all" ? "สถิติเชิงลึก (รวมทุกห้อง)" : "สถิติเชิงลึก: " + roomName(rooms[0])));
+
+    // ---- เปรียบเทียบระหว่างห้อง
+    if (scope.mode === "all" && rooms.length > 1) {
+      const rows = rooms.map(function (r) {
+        const done = r.summary.submitted, miss = r.summary.missing;
+        const risk = r.students.filter(function (s) { return s.pending >= RISK_MIN_PENDING; }).length;
+        const never = r.students.filter(function (s) { return s.views === 0; }).length;
+        return { r: r, rate: pct(done, done + miss), miss: miss, risk: risk, never: never };
+      }).sort(function (a, b) { return b.miss - a.miss; });
+
+      const d = section("เปรียบเทียบระหว่างห้อง", "เรียงตามจำนวนรายการที่ค้างมากสุด", true);
+      d.appendChild(makeTable(
+        ["ห้อง", "นักเรียน", "ส่งแล้ว", "ยังไม่ส่ง (รายการ)", "เสี่ยง (คน)", "ไม่เคยเข้าดู (คน)"],
+        rows.map(function (x) {
+          return [roomName(x.r), x.r.students.length, x.rate + "%", x.miss, x.risk, x.never];
+        })
+      ));
+      box.appendChild(d);
+    }
+
+    // ---- นักเรียนเสี่ยง
+    const risky = [];
+    rooms.forEach(function (r) {
+      r.students.forEach(function (s) { if (s.pending >= RISK_MIN_PENDING) risky.push({ r: r, s: s }); });
+    });
+    risky.sort(function (a, b) { return b.s.pending - a.s.pending || a.s.no - b.s.no; });
+    {
+      const d = section("นักเรียนเสี่ยง (ค้าง " + RISK_MIN_PENDING + " งานขึ้นไป)", risky.length + " คน", risky.length > 0 && risky.length <= 12);
+      if (risky.length) {
+        d.appendChild(makeTable(
+          scope.mode === "all" ? ["ห้อง", "เลขที่", "ชื่อ", "ค้าง (งาน)", "ส่งช้า"] : ["เลขที่", "ชื่อ", "ค้าง (งาน)", "ส่งช้า"],
+          risky.map(function (x) {
+            const row = [x.s.no, x.s.name, x.s.pending, x.s.late];
+            return scope.mode === "all" ? [roomName(x.r)].concat(row) : row;
+          }),
+          "is-risk"
+        ));
+      } else d.appendChild(el("p", "analytics-empty", "ไม่มีนักเรียนที่ค้างถึงเกณฑ์"));
+      box.appendChild(d);
+    }
+
+    // ---- อัตราการส่งต่องาน
+    {
+      const map = {};
+      rooms.forEach(function (r) {
+        r.works.forEach(function (w) {
+          const m = map[w.title] || (map[w.title] = { title: w.title, submitted: 0, late: 0, missing: 0, noperm: 0, total: 0 });
+          m.submitted += w.submitted; m.late += w.late; m.missing += w.missing; m.noperm += w.noperm; m.total += w.total;
+        });
+      });
+      const list = Object.keys(map).map(function (k) {
+        const m = map[k];
+        const eligible = m.total - m.noperm;
+        m.rate = pct(m.submitted, eligible);
+        m.eligible = eligible;
+        return m;
+      }).sort(function (a, b) { return a.rate - b.rate; });
+
+      const d = section("อัตราการส่งต่องาน", "เรียงจากส่งน้อยสุด", false);
+      if (list.length) {
+        const wrap = el("div", "work-rate-list");
+        list.forEach(function (m) {
+          const row = el("div", "work-rate-row");
+          row.appendChild(el("span", "work-rate-title", m.title));
+          const track = el("span", "work-rate-track");
+          const bar = el("span", "work-rate-bar" + (m.rate < 50 ? " is-low" : ""));
+          bar.style.width = Math.max(m.rate, 1) + "%";
+          track.appendChild(bar);
+          row.appendChild(track);
+          row.appendChild(el("span", "work-rate-value", m.rate + "% (" + m.submitted + "/" + m.eligible + ")"));
+          wrap.appendChild(row);
+        });
+        d.appendChild(wrap);
+      } else d.appendChild(el("p", "analytics-empty", "ยังไม่มีงาน"));
+      box.appendChild(d);
+    }
+
+    // ---- คะแนนเชิงสถิติ
+    {
+      const map = {};
+      rooms.forEach(function (r) {
+        r.scores.forEach(function (sc) {
+          const m = map[sc.title] || (map[sc.title] = { title: sc.title, values: [] });
+          m.values = m.values.concat(sc.values);
+        });
+      });
+      const titles = Object.keys(map).filter(function (t) { return map[t].values.length; });
+      const marks = passMarks();
+
+      const d = section("คะแนนเชิงสถิติ", "เฉลี่ย / สูงสุด / ต่ำสุด / ต่ำกว่าเกณฑ์", false);
+      if (titles.length) {
+        const wrap = el("div", "analytics-table-wrap");
+        const table = el("table", "analytics-table");
+        const thead = el("thead");
+        const hr = el("tr");
+        ["หัวข้อ", "จำนวนคน", "เฉลี่ย", "สูงสุด", "ต่ำสุด", "เกณฑ์ผ่าน (คะแนน)", "ต่ำกว่าเกณฑ์ (คน)"].forEach(function (t) { hr.appendChild(el("th", "", t)); });
+        thead.appendChild(hr);
+        table.appendChild(thead);
+        const tbody = el("tbody");
+
+        titles.forEach(function (t) {
+          const v = map[t].values;
+          const avg = v.reduce(function (a, b) { return a + b; }, 0) / v.length;
+          const tr = el("tr");
+          tr.appendChild(el("td", "", t));
+          tr.appendChild(el("td", "", v.length));
+          tr.appendChild(el("td", "", fmt(avg)));
+          tr.appendChild(el("td", "", fmt(Math.max.apply(null, v))));
+          tr.appendChild(el("td", "", fmt(Math.min.apply(null, v))));
+
+          const tdIn = el("td");
+          const input = el("input", "pass-mark-input");
+          input.type = "number";
+          input.step = "any";
+          input.placeholder = "ใส่เกณฑ์";
+          input.setAttribute("aria-label", "เกณฑ์ผ่าน " + t);
+          if (marks[t] !== undefined) input.value = marks[t];
+          tdIn.appendChild(input);
+          tr.appendChild(tdIn);
+
+          const below = el("td", "", "–");
+          function update() {
+            savePassMark(t, input.value);
+            below.textContent = input.value === "" ? "–" : String(v.filter(function (x) { return x < Number(input.value); }).length);
+          }
+          input.addEventListener("input", update);
+          if (marks[t] !== undefined) below.textContent = String(v.filter(function (x) { return x < marks[t]; }).length);
+          tr.appendChild(below);
+          tbody.appendChild(tr);
+        });
+        table.appendChild(tbody);
+        wrap.appendChild(table);
+        d.appendChild(wrap);
+        d.appendChild(el("p", "analytics-note-block", "เกณฑ์ผ่านที่กรอกจะจำไว้ในเบราว์เซอร์เครื่องนี้ (ไม่ได้บันทึกลงชีต)"));
+      } else d.appendChild(el("p", "analytics-empty", "ยังไม่มีคะแนนที่เป็นตัวเลข"));
+      box.appendChild(d);
+    }
+
+    // ---- นักเรียนที่ไม่เคยเข้ามาตรวจ
+    {
+      const never = [];
+      let total = 0;
+      rooms.forEach(function (r) {
+        r.students.forEach(function (s) { total++; if (s.views === 0) never.push({ r: r, s: s }); });
+      });
+      const d = section("นักเรียนที่ไม่เคยเข้ามาตรวจงาน", never.length + " จาก " + total + " คน", false);
+      if (never.length) {
+        d.appendChild(makeTable(
+          scope.mode === "all" ? ["ห้อง", "เลขที่", "ชื่อ"] : ["เลขที่", "ชื่อ"],
+          never.map(function (x) {
+            const row = [x.s.no, x.s.name];
+            return scope.mode === "all" ? [roomName(x.r)].concat(row) : row;
+          })
+        ));
+      } else d.appendChild(el("p", "analytics-empty", "ทุกคนเคยเข้ามาตรวจแล้ว 🎉"));
+      d.appendChild(el("p", "analytics-note-block", "นับจากชีต “สถิติการเข้าดู” ทั้งหมดที่บันทึกไว้"));
+      box.appendChild(d);
+    }
+  }
+
+  // โหลด/สลับขอบเขตเมื่อ: ล็อกอิน, รีเฟรช, เข้าห้อง, กลับ
+  window.addEventListener("teacherLoginSuccess", function () { analytics.data = null; loadAnalytics(true); });
+  document.addEventListener("click", function (event) {
+    const t = event.target;
+    if (!t.closest) return;
+    if (t.closest("#teacher-overview-refresh")) { loadAnalytics(true); return; }
+    if (t.closest(".teacher-room-button, #teacher-room-back")) {
+      setTimeout(function () { loadAnalytics(false); }, 80);
+    }
+  });
+
   // SEARCH / FILTER IN WORK TABLE
   // ===================================================
 
@@ -2718,145 +3148,6 @@ if (event.target.closest && event.target.closest("#teacher-room-back")) {
 
     document.body.appendChild(bar);
   }
-
-
-  // ===================================================
-  // EXPORT REPORT (Excel / PDF)
-  // ===================================================
-
-  const EXPORT_STATUS = {
-    missing: "ยังไม่ส่ง",
-    submitted: "ส่งแล้ว",
-    late: "ส่งช้า",
-    absent: "ไม่มาโรงเรียน",
-    no_permission: "ไม่มีสิทธิ์ส่ง"
-  };
-
-  async function buildRoomReport() {
-    const room = selectedRoom();
-    const work = await sendTeacherAction("teacher_get_room_work", room);
-    const scores = await sendTeacherAction("teacher_get_room_scores", room);
-
-    const assignments = work.assignments || [];
-    const workRows = [["ลำดับ", "เลขที่", "รหัสนักเรียน", "ชื่อ-นามสกุล"]
-      .concat(assignments.map(function (item) { return item.title; }))
-      .concat(["ส่งแล้ว (รวมส่งช้า)", "ยังไม่ส่ง"])];
-
-    (work.students || []).forEach(function (student, index) {
-      let done = 0;
-      let pending = 0;
-      const cells = assignments.map(function (item) {
-        const status = (student.statuses || [])[item.column - 5] || "missing";
-        if (status === "submitted" || status === "late") done++;
-        else if (status === "missing" || status === "absent") pending++;
-        return EXPORT_STATUS[status] || status;
-      });
-      workRows.push([index + 1, student.number || "", student.id, student.name].concat(cells, [done, pending]));
-    });
-
-    const columns = scores.columns || [];
-    const scoreRows = [["ลำดับ", "เลขที่", "รหัสนักเรียน", "ชื่อ-นามสกุล"]
-      .concat(columns.map(function (item) { return item.title; }))];
-
-    (scores.students || []).forEach(function (student, index) {
-      scoreRows.push([index + 1, student.number || "", student.id, student.name].concat(
-        columns.map(function (item) {
-          const value = (student.scores || {})[item.column];
-          return value === null || value === undefined ? "" : value;
-        })
-      ));
-    });
-
-    const title = window.teacherSubjectLabel(room.subject) + " ห้อง " + room.room;
-    return { title: title, workRows: workRows, scoreRows: scoreRows };
-  }
-
-  function loadSheetJs() {
-    if (window.XLSX) return Promise.resolve();
-    return new Promise(function (resolve, reject) {
-      const script = document.createElement("script");
-      script.src = "https://cdn.jsdelivr.net/npm/xlsx@0.18.5/dist/xlsx.full.min.js";
-      script.onload = resolve;
-      script.onerror = function () { reject(new Error("โหลดตัวสร้างไฟล์ Excel ไม่ได้ กรุณาตรวจสอบอินเทอร์เน็ต")); };
-      document.head.appendChild(script);
-    });
-  }
-
-  function escapeHtml(value) {
-    return String(value == null ? "" : value).replace(/[&<>"']/g, function (ch) {
-      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch];
-    });
-  }
-
-  function reportTable(rows) {
-    return "<table><thead><tr>" + rows[0].map(function (cell) { return "<th>" + escapeHtml(cell) + "</th>"; }).join("") +
-      "</tr></thead><tbody>" + rows.slice(1).map(function (row) {
-        return "<tr>" + row.map(function (cell) { return "<td>" + escapeHtml(cell) + "</td>"; }).join("") + "</tr>";
-      }).join("") + "</tbody></table>";
-  }
-
-  async function exportRoom(kind, button) {
-    let popup = null;
-    if (kind === "pdf") {
-      // ต้องเปิดหน้าต่างทันทีที่กด ไม่เช่นนั้นเบราว์เซอร์อาจบล็อก
-      popup = window.open("", "_blank");
-      if (!popup) {
-        alert("เบราว์เซอร์บล็อกหน้าต่างใหม่ กรุณาอนุญาตป๊อปอัปของเว็บนี้แล้วลองอีกครั้ง");
-        return;
-      }
-      popup.document.write("<p style=\"font-family:sans-serif\">กำลังสร้างรายงาน...</p>");
-    }
-
-    const original = button.textContent;
-    button.disabled = true;
-    button.textContent = "กำลังสร้าง...";
-
-    try {
-      const report = await buildRoomReport();
-      const stamp = new Date().toISOString().slice(0, 10);
-
-      if (kind === "xlsx") {
-        await loadSheetJs();
-        const book = XLSX.utils.book_new();
-        [["งาน", report.workRows], ["คะแนน", report.scoreRows]].forEach(function (pair) {
-          const sheet = XLSX.utils.aoa_to_sheet(pair[1]);
-          sheet["!cols"] = pair[1][0].map(function (_, index) { return { wch: index === 3 ? 28 : 14 }; });
-          XLSX.utils.book_append_sheet(book, sheet, pair[0]);
-        });
-        XLSX.writeFile(book, "รายงาน " + report.title + " " + stamp + ".xlsx");
-      } else {
-        popup.document.open();
-        popup.document.write(
-          '<!doctype html><html lang="th"><head><meta charset="utf-8"><title>รายงาน ' + escapeHtml(report.title) + '</title>' +
-          '<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;600&display=swap" rel="stylesheet">' +
-          '<style>@page{size:A4 landscape;margin:10mm}body{font-family:Mitr,sans-serif;color:#221b3a;font-size:11px}' +
-          'h1{font-size:16px;margin:0 0 4px}h2{font-size:13px;margin:16px 0 6px}table{border-collapse:collapse;width:100%}' +
-          'th,td{border:1px solid #bbb;padding:3px 5px;text-align:left}th{background:#f1edff;font-weight:600}' +
-          'tr{page-break-inside:avoid}thead{display:table-header-group}' +
-          '.bar{margin-bottom:10px}@media print{.bar{display:none}}</style></head><body>' +
-          '<div class="bar"><button onclick="window.print()">พิมพ์ / บันทึกเป็น PDF</button></div>' +
-          '<h1>รายงาน ' + escapeHtml(report.title) + '</h1><div>วันที่ ' + escapeHtml(new Date().toLocaleDateString("th-TH")) + '</div>' +
-          '<h2>สถานะการส่งงาน</h2>' + reportTable(report.workRows) +
-          '<h2>คะแนน</h2>' + reportTable(report.scoreRows) +
-          '</body></html>'
-        );
-        popup.document.close();
-        setTimeout(function () { popup.focus(); popup.print(); }, 1200);
-      }
-    } catch (error) {
-      if (popup) popup.close();
-      showError(error);
-    } finally {
-      button.disabled = false;
-      button.textContent = original;
-    }
-  }
-
-  document.addEventListener("click", function (event) {
-    const button = event.target.closest?.("#teacher-export-xlsx, #teacher-export-pdf");
-    if (!button) return;
-    exportRoom(button.id === "teacher-export-xlsx" ? "xlsx" : "pdf", button);
-  });
 
 
   // ===================================================
@@ -3111,6 +3402,18 @@ function resetApp() {
 window.addEventListener("click", function (event) {
   if (event.target.closest?.("#teacher-dashboard-logout, #home-button")) {
     event.preventDefault();
+    // ลบเซสชันฝั่งเซิร์ฟเวอร์ด้วย (ไม่รอผลลัพธ์)
+    try {
+      const token = sessionStorage.getItem("teacherToken");
+      if (token && window.__API_URL) {
+        fetch(window.__API_URL, {
+          method: "POST",
+          mode: "no-cors",
+          keepalive: true,
+          body: new URLSearchParams({ action: "teacher_logout", token: token })
+        }).catch(function () {});
+      }
+    } catch (error) {}
     resetApp();
   }
 }, true);
@@ -3171,3 +3474,70 @@ document.addEventListener("keydown", function (event) {
     move(1);
   }
 });
+
+
+// ---- ความคืบหน้าส่วนตัว: ส่งช้า + งานค้างที่ใกล้ครบกำหนดที่สุด
+function renderProgressExtra(assignments) {
+  const box = document.getElementById('progress-extra');
+  if (!box) return;
+  box.replaceChildren();
+
+  const late = assignments.filter(a => a.status === 'late').length;
+  const lateLine = document.createElement('p');
+  lateLine.textContent = late > 0 ? `ส่งช้า ${late} งาน` : 'ยังไม่มีงานที่ส่งช้า';
+  box.appendChild(lateLine);
+
+  const pendingWithDue = assignments
+    .filter(a => ['missing', 'absent'].includes(String(a.status || '').toLowerCase()) && daysUntil(a.dueDate) !== null)
+    .sort((x, y) => daysUntil(x.dueDate) - daysUntil(y.dueDate));
+
+  if (pendingWithDue.length) {
+    const nearest = pendingWithDue[0];
+    const days = daysUntil(nearest.dueDate);
+    const line = document.createElement('p');
+    line.className = days < 0 ? 'is-overdue' : (days <= 2 ? 'is-soon' : '');
+    line.textContent = `งานค้างที่ใกล้กำหนดที่สุด: ${nearest.name} (${dueBadgeText(days)})`;
+    box.appendChild(line);
+  }
+}
+
+// ---- ปฏิทินกำหนดส่ง 7 วันข้างหน้า
+function renderDueCalendar(assignments) {
+  const wrap = document.getElementById('due-calendar');
+  const list = document.getElementById('due-calendar-list');
+  if (!wrap || !list) return;
+  list.replaceChildren();
+
+  const upcoming = assignments
+    .map(a => ({ a, days: daysUntil(a.dueDate) }))
+    .filter(x => x.days !== null && x.days >= 0 && x.days <= 7)
+    .sort((x, y) => x.days - y.days);
+
+  const hasAnyDue = assignments.some(a => a.dueDate);
+  wrap.classList.toggle('hidden', !hasAnyDue);
+  if (!hasAnyDue) return;
+
+  if (!upcoming.length) {
+    const empty = document.createElement('p');
+    empty.className = 'due-calendar-empty';
+    empty.textContent = 'ไม่มีงานที่ถึงกำหนดใน 7 วันข้างหน้า';
+    list.appendChild(empty);
+    return;
+  }
+
+  let currentDate = '';
+  upcoming.forEach(({ a, days }) => {
+    if (a.dueDate !== currentDate) {
+      currentDate = a.dueDate;
+      const head = document.createElement('p');
+      head.className = 'due-calendar-date';
+      head.textContent = `${formatDueDate(a.dueDate)} • ${dueBadgeText(days)}`;
+      list.appendChild(head);
+    }
+    const done = ['done', 'late'].includes(a.status);
+    const row = document.createElement('p');
+    row.className = 'due-calendar-item' + (done ? ' is-done' : '');
+    row.textContent = (done ? '✓ ' : '• ') + a.name + (done ? ' (ส่งแล้ว)' : '');
+    list.appendChild(row);
+  });
+}
