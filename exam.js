@@ -1,11 +1,16 @@
 /* =====================================================
-   ระบบสอบออนไลน์ (นักเรียน + ครู) และตัวจัดหน้าครู
-   ต้องโหลดหลัง script.js
+   ระบบสอบออนไลน์ (นักเรียน + ครู) เชื่อมต่อ Supabase
+   ต้องโหลดหลัง script.js และ @supabase/supabase-js
    ===================================================== */
 (function () {
   "use strict";
 
   var API = window.__API_URL || "";
+  var SB_CFG = window.__SUPABASE_CONFIG || {};
+  var sb = (window.supabase && SB_CFG.url && SB_CFG.anonKey)
+    ? window.supabase.createClient(SB_CFG.url, SB_CFG.anonKey)
+    : null;
+
   var LETTERS = ["ก", "ข", "ค", "ง", "จ", "ฉ"];
 
   function $(id) { return document.getElementById(id); }
@@ -17,61 +22,12 @@
     return node;
   }
 
-  function makeNonce() {
-    return Date.now().toString(36) + Math.random().toString(36).slice(2, 10);
-  }
-
-  // ส่งคำขอผ่าน iframe+form (รูปแบบเดียวกับระบบครู) แล้วรอ postMessage กลับ
-  function post(action, values, resultType, timeoutMs) {
-    return new Promise(function (resolve, reject) {
-      if (!API) { reject(new Error("ไม่พบ URL ของเซิร์ฟเวอร์")); return; }
-      var nonce = makeNonce();
-      var done = false;
-      var frame = document.createElement("iframe");
-      frame.name = "exam-frame-" + nonce;
-      frame.style.display = "none";
-      var form = document.createElement("form");
-      form.method = "POST";
-      form.action = API;
-      form.target = frame.name;
-      form.style.display = "none";
-
-      function finish(error, data) {
-        if (done) return;
-        done = true;
-        clearTimeout(timer);
-        window.removeEventListener("message", listener);
-        setTimeout(function () { frame.remove(); form.remove(); }, 1000);
-        if (error) reject(error); else resolve(data);
-      }
-
-      function listener(event) {
-        var d = event.data;
-        if (!d || d.type !== resultType || d.nonce !== nonce || d.action !== action) return;
-        if (!d.success) finish(new Error(d.message || "ดำเนินการไม่สำเร็จ"));
-        else finish(null, d);
-      }
-
-      var timer = setTimeout(function () { finish(new Error("หมดเวลารอข้อมูลจากเซิร์ฟเวอร์")); }, timeoutMs || 25000);
-      window.addEventListener("message", listener);
-
-      var payload = Object.assign({}, values, { action: action, nonce: nonce });
-      Object.keys(payload).forEach(function (k) {
-        var input = document.createElement("input");
-        input.type = "hidden";
-        input.name = k;
-        input.value = payload[k] == null ? "" : String(payload[k]);
-        form.appendChild(input);
-      });
-      document.body.appendChild(frame);
-      document.body.appendChild(form);
-      try { form.submit(); } catch (e) { finish(new Error("ส่งข้อมูลไม่สำเร็จ")); }
+  function rpc(fnName, params) {
+    if (!sb) return Promise.reject(new Error("ยังไม่ได้เชื่อมต่อฐานข้อมูล Supabase"));
+    return sb.rpc(fnName, params || {}).then(function (res) {
+      if (res.error) throw new Error(res.error.message || "เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์");
+      return res.data;
     });
-  }
-
-  function studentPost(action, values, timeout) { return post(action, values, "EXAM_ACTION_RESULT", timeout); }
-  function teacherPost(action, values) {
-    return post(action, Object.assign({ token: sessionStorage.getItem("teacherToken") || "" }, values), "TEACHER_ACTION_RESULT", 40000);
   }
 
   function toast(message, kind) {
@@ -88,18 +44,49 @@
     return (m < 10 ? "0" : "") + m + ":" + (s < 10 ? "0" : "") + s;
   }
 
+  function fmtThaiTime(iso) {
+    if (!iso) return "";
+    try {
+      var d = new Date(iso);
+      if (isNaN(d.getTime())) return String(iso);
+      return d.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit", second: "2-digit" });
+    } catch (e) {
+      return String(iso);
+    }
+  }
+
+  function submitReasonLabel(reason) {
+    if (reason === "timeout") return "หมดเวลา";
+    if (reason === "violation") return "ถูกบังคับส่ง";
+    return "ส่งแล้ว";
+  }
+
   /* =====================================================
      นักเรียน
      ===================================================== */
-  var student = null;     // { subject, room, studentId }
-  var exams = [];         // onlineExams จากเซิร์ฟเวอร์
+  var student = null;     // { subject, room, studentId, studentName, studentNo }
+  var exams = [];         // รายการข้อสอบของห้องนี้จาก Supabase
   var popupTimer = null;
   var popupShownFor = "";
   var session = null;     // การสอบที่กำลังทำ
 
+  function readStudentProfileFromDOM(d) {
+    var nameEl = $("student-name");
+    var numEl = $("student-number");
+    var rawName = (d.studentName || (nameEl && nameEl.textContent) || "").trim();
+    var rawNo = (d.studentNo || (numEl && numEl.textContent) || "").replace(/^เลขที่\s*/, "").trim();
+    return {
+      subject: String(d.subject || ""),
+      room: String(d.room || ""),
+      studentId: String(d.studentId || ""),
+      studentName: rawName,
+      studentNo: rawNo
+    };
+  }
+
   function stateLabel(e) {
     if (e.state === "inprogress") return { text: "กำลังสอบอยู่ (ทำต่อ)", cls: "is-running" };
-    if (e.state === "done") return { text: "ส่งแล้ว", cls: "is-done" };
+    if (e.state === "done") return { text: e.resultStatus || "ส่งแล้ว", cls: "is-done" };
     if (e.closed) return { text: "ปิดรับแล้ว", cls: "is-closed" };
     return { text: "ยังไม่ได้สอบ", cls: "is-open" };
   }
@@ -122,11 +109,16 @@
       var row = h("div", "oe-row");
       var info = h("div", "oe-info");
       info.appendChild(h("p", "oe-title", e.title));
-      info.appendChild(h("p", "oe-meta", "เวลาสอบ " + (e.duration || "-") + " นาที"));
+      var metaParts = ["เวลาสอบ " + (e.duration || "-") + " นาที"];
+      if (e.questionCount) metaParts.push(e.questionCount + " ข้อ");
+      if (e.state === "done" && e.totalScore != null) {
+        metaParts.push("ได้ " + e.totalScore + "/" + e.totalPoints + " คะแนน");
+      }
+      info.appendChild(h("p", "oe-meta", metaParts.join(" · ")));
       row.appendChild(info);
       var right = h("div", "oe-right");
       right.appendChild(h("span", "oe-badge " + st.cls, st.text));
-      if (e.state !== "done" && !e.closed || e.state === "inprogress") {
+      if ((e.state !== "done" && !e.closed) || e.state === "inprogress") {
         var btn = h("button", "oe-start", e.state === "inprogress" ? "ทำต่อ" : "เริ่มสอบ");
         btn.type = "button";
         btn.addEventListener("click", function () { openStartDialog(e); });
@@ -137,26 +129,69 @@
     });
   }
 
+  function loadStudentExams() {
+    if (!student || !student.studentId || !student.subject || !student.room) return Promise.resolve();
+    return rpc("get_student_available_exams", {
+      p_student_id: student.studentId,
+      p_subject: student.subject,
+      p_class_room: student.room
+    }).then(function (res) {
+      var serverNow = res && res.server_now ? new Date(res.server_now).getTime() : Date.now();
+      var list = (res && res.exams) || [];
+      exams = list.map(function (item) {
+        var sub = item.submission || { status: "not_started" };
+        var endMs = item.end_at ? new Date(item.end_at).getTime() : null;
+        var isClosed = item.assignment_status === "closed" || (endMs && serverNow > endMs);
+        var mappedState = sub.status === "submitted"
+          ? "done"
+          : (sub.status === "in_progress" ? "inprogress" : "not_started");
+        return {
+          assignId: item.assignment_id,
+          examId: item.exam_id,
+          title: item.title,
+          duration: item.duration_minutes,
+          maxViolations: item.max_tab_switches,
+          questionCount: item.question_count,
+          totalPoints: item.total_points,
+          needsCode: !!item.needs_code,
+          closed: isClosed,
+          state: mappedState,
+          resultStatus: mappedState === "done" ? submitReasonLabel(sub.submit_reason) : "",
+          totalScore: sub.total_score
+        };
+      });
+      renderStudentExams();
+      schedulePopup();
+    }).catch(function () {
+      exams = [];
+      renderStudentExams();
+    });
+  }
+
   window.addEventListener("student-loaded", function (event) {
     var d = event.detail || {};
-    student = { subject: d.subject, room: d.room, studentId: d.studentId };
-    exams = (d.data && d.data.onlineExams) || [];
+    student = readStudentProfileFromDOM(d);
+    exams = [];
     renderStudentExams();
+
     var pend = (d.data && d.data.assignments || []).filter(function (a) { return a.status === "missing"; }).length;
     var pb = $("menu-pending-badge");
     if (pb) { pb.textContent = String(pend); pb.classList.toggle("hidden", !pend); }
-    schedulePopup();
+
+    loadStudentExams();
   });
 
   function otherPopupOpen() {
-    var a = $("student-popup-overlay"), b = $("pending-work-modal");
-    return (a && !a.classList.contains("hidden")) || (b && !b.classList.contains("hidden"));
+    var a1 = $("studentPopup-overlay"), a2 = $("student-popup-overlay"), b = $("pending-work-modal");
+    return (a1 && !a1.classList.contains("hidden")) ||
+           (a2 && !a2.classList.contains("hidden")) ||
+           (b && !b.classList.contains("hidden"));
   }
 
   function schedulePopup() {
     clearInterval(popupTimer);
     var target = exams.filter(function (e) { return e.state !== "done" && !e.closed; })[0];
-    if (!target || session) return;
+    if (!target || session || !student) return;
     var key = student.subject + "|" + student.room + "|" + student.studentId + "|" + target.assignId;
     if (popupShownFor === key) return;
     var tries = 0;
@@ -198,7 +233,7 @@
     box.appendChild(rules);
 
     var codeInput = null;
-    if (e.needsCode) {
+    if (e.needsCode && e.state !== "inprogress") {
       var label = h("label", "oe-code-label", "รหัสเข้าสอบ (ขอจากครู)");
       codeInput = h("input", "oe-code-input");
       codeInput.type = "text";
@@ -221,24 +256,35 @@
     go.addEventListener("click", function () {
       msg.textContent = "";
       if (codeInput && !codeInput.value.trim()) { msg.textContent = "กรุณากรอกรหัสเข้าสอบ"; codeInput.focus(); return; }
+
       // ขอเต็มจอตอนที่ยังอยู่ในจังหวะที่ผู้ใช้กดปุ่ม
       try {
         var root = document.documentElement;
         var req = root.requestFullscreen || root.webkitRequestFullscreen;
         if (req) { var p = req.call(root); if (p && p.catch) p.catch(function () {}); }
       } catch (err) {}
+
+      // อัปเดตชื่อ-เลขที่ล่าสุดจากหน้าจอ
+      student = readStudentProfileFromDOM(student);
       go.disabled = true; later.disabled = true;
       go.textContent = "กำลังเตรียมข้อสอบ...";
-      studentPost("exam_start", {
-        subject: student.subject, room: student.room, studentId: student.studentId,
-        assignId: e.assignId, code: codeInput ? codeInput.value.trim() : ""
-      }, 40000).then(function (reply) {
+
+      rpc("start_or_resume_exam", {
+        p_assignment_id: e.assignId,
+        p_student_id: student.studentId,
+        p_student_name: student.studentName,
+        p_student_no: student.studentNo,
+        p_class_room: student.room,
+        p_access_code: codeInput ? codeInput.value.trim() : ""
+      }).then(function (reply) {
         closeStartDialog();
-        if (reply.finished) {
-          e.state = "done"; e.resultStatus = reply.status;
+        var sub = reply.submission || {};
+        if (sub.status === "submitted") {
+          e.state = "done";
+          e.resultStatus = submitReasonLabel(sub.submit_reason);
           renderStudentExams();
           leaveFullscreen();
-          toast("ข้อสอบนี้ส่งแล้ว (" + reply.status + ")");
+          toast("ข้อสอบนี้ส่งแล้ว (" + e.resultStatus + ")");
           return;
         }
         beginExam(e, reply);
@@ -276,12 +322,44 @@
 
   // ---------- หน้าสอบ ----------
   function beginExam(exam, reply) {
+    var sub = reply.submission || {};
+    var exMeta = reply.exam || {};
+    var serverNowMs = new Date(reply.server_now).getTime();
+    var startedAtMs = new Date(sub.started_at).getTime();
+    var durationMs = (Number(exMeta.duration_minutes) || 30) * 60 * 1000;
+    var endsAtMs = startedAtMs + durationMs;
+    if (reply.end_at) {
+      var hardEnd = new Date(reply.end_at).getTime();
+      if (!isNaN(hardEnd) && hardEnd < endsAtMs) endsAtMs = hardEnd;
+    }
+
+    var mappedQuestions = (reply.questions || []).map(function (q) {
+      return {
+        id: q.id,
+        type: q.question_type === "written" ? "text" : "mcq",
+        text: q.question_text,
+        choices: Array.isArray(q.choices) ? q.choices : [],
+        points: Number(q.points) || 0
+      };
+    });
+
     var s = {
-      exam: exam, attemptId: reply.attemptId, token: reply.examToken, title: reply.title,
-      endsAt: Number(reply.endsAt), offset: Number(reply.serverNow) - Date.now(),
-      maxViolations: Number(reply.maxViolations), violations: Number(reply.violations) || 0,
-      questions: reply.questions, answers: reply.answers || {}, dirty: false,
-      away: false, ended: false, submitting: false, saving: false, queue: [], handlers: []
+      exam: exam,
+      attemptId: sub.id,
+      studentId: student.studentId,
+      title: exMeta.title || exam.title,
+      endsAt: endsAtMs,
+      offset: serverNowMs - Date.now(),
+      maxViolations: Number(exMeta.max_tab_switches != null ? exMeta.max_tab_switches : 3),
+      violations: Number(sub.tab_leave_count) || 0,
+      questions: mappedQuestions,
+      answers: Object.assign({}, sub.answers || {}),
+      dirty: false,
+      away: false,
+      ended: false,
+      submitting: false,
+      saving: false,
+      handlers: []
     };
     session = s;
     document.body.classList.add("exam-active");
@@ -308,7 +386,6 @@
     page.appendChild(progress);
 
     var body = h("div", "ex-body");
-    var mcqCount = 0, textCount = 0;
     s.questions.forEach(function (q, i) {
       var card = h("section", "ex-q");
       card.dataset.qid = q.id;
@@ -320,7 +397,6 @@
       card.appendChild(h("p", "ex-q-text", q.text));
 
       if (q.type === "mcq") {
-        mcqCount++;
         var choices = h("div", "ex-choices");
         q.choices.forEach(function (c, ci) {
           var label = h("label", "ex-choice");
@@ -328,9 +404,12 @@
           radio.type = "radio";
           radio.name = "ex-" + q.id;
           radio.value = String(ci);
-          if (s.answers[q.id] !== undefined && Number(s.answers[q.id]) === ci) { radio.checked = true; label.classList.add("is-picked"); }
+          if (s.answers[q.id] !== undefined && s.answers[q.id] !== "" && Number(s.answers[q.id]) === ci) {
+            radio.checked = true;
+            label.classList.add("is-picked");
+          }
           radio.addEventListener("change", function () {
-            s.answers[q.id] = ci;
+            s.answers[q.id] = String(ci);
             choices.querySelectorAll(".ex-choice").forEach(function (n) { n.classList.remove("is-picked"); });
             label.classList.add("is-picked");
             markDirty();
@@ -342,7 +421,6 @@
         });
         card.appendChild(choices);
       } else {
-        textCount++;
         var area = document.createElement("textarea");
         area.className = "ex-text";
         area.rows = 5;
@@ -393,7 +471,7 @@
         var v = s.answers[q.id];
         return v !== undefined && v !== null && String(v).trim() !== "";
       }).length;
-      progressFill.style.width = Math.round(answered * 100 / s.questions.length) + "%";
+      progressFill.style.width = (s.questions.length ? Math.round(answered * 100 / s.questions.length) : 0) + "%";
       return answered;
     }
     updateProgress();
@@ -416,9 +494,19 @@
       if (s.ended || s.saving || (!s.dirty && !force)) return Promise.resolve();
       s.saving = true;
       s.dirty = false;
-      return studentPost("exam_save", { attemptId: s.attemptId, examToken: s.token, payload: JSON.stringify(s.answers) }, 20000)
-        .catch(function () { s.dirty = true; })
-        .then(function () { s.saving = false; });
+      return rpc("autosave_exam_answers", {
+        p_submission_id: s.attemptId,
+        p_student_id: s.studentId,
+        p_answers: s.answers
+      }).then(function (r) {
+        if (r && r.status && r.status !== "in_progress") {
+          finishExam(submitReasonLabel(r.status), true, null);
+        }
+      }).catch(function () {
+        s.dirty = true;
+      }).then(function () {
+        s.saving = false;
+      });
     }
     var saveTimer = setInterval(function () { saveAnswers(false); }, 20000);
 
@@ -435,11 +523,19 @@
     }
 
     function sendViolation(reason, attempt) {
-      studentPost("exam_violation", {
-        attemptId: s.attemptId, examToken: s.token, event: reason, payload: JSON.stringify(s.answers)
-      }, 20000).then(function (r) {
-        if (r.state) { s.violations = Math.max(s.violations, r.state.violations); updateViol(); }
-        if (r.forced || (r.state && r.state.status !== "กำลังสอบ")) finishExam(r.state ? r.state.status : "ถูกบังคับส่ง", true);
+      rpc("log_exam_tab_leave", {
+        p_submission_id: s.attemptId,
+        p_student_id: s.studentId,
+        p_event_type: reason,
+        p_detail: reason
+      }).then(function (r) {
+        if (r && r.tab_leave_count != null) {
+          s.violations = Math.max(s.violations, Number(r.tab_leave_count));
+          updateViol();
+        }
+        if ((r && r.should_auto_submit) || s.violations > s.maxViolations) {
+          submit("violation");
+        }
       }).catch(function () {
         if (attempt < 3 && !s.ended) setTimeout(function () { sendViolation(reason, attempt + 1); }, 2500);
       });
@@ -484,9 +580,12 @@
         if (req && !isFullscreen()) { var p = req.call(root); if (p && p.catch) p.catch(function () {}); }
       } catch (e) {}
       setTimeout(function () {
-        // เบราว์เซอร์ที่เต็มจอไม่ได้ ให้กลับได้เมื่อหน้าต่างมีโฟกัส
         s.away = false;
-        if (fullscreenSupported() && !isFullscreen()) { s.away = true; coverMsg.textContent = "กรุณากด “อนุญาต” เพื่อเข้าโหมดเต็มหน้าจอ แล้วกดปุ่มอีกครั้ง"; return; }
+        if (fullscreenSupported() && !isFullscreen()) {
+          s.away = true;
+          coverMsg.textContent = "กรุณากด “อนุญาต” เพื่อเข้าโหมดเต็มหน้าจอ แล้วกดปุ่มอีกครั้ง";
+          return;
+        }
         cover.classList.add("hidden");
       }, 250);
     });
@@ -508,7 +607,7 @@
       var k = (e.key || "").toLowerCase();
       var mod = e.ctrlKey || e.metaKey;
       var block =
-        k === "f12" || k === "printscreen" || k === "f5" || k === "f11" && false ||
+        k === "f12" || k === "printscreen" || k === "f5" ||
         (mod && ["u", "s", "p", "c", "x", "v", "f", "g", "j", "k", "l", "o", "r", "d", "e", "h"].indexOf(k) !== -1) ||
         (mod && e.shiftKey && ["i", "j", "c", "r", "p", "n"].indexOf(k) !== -1) ||
         (e.altKey && (k === "arrowleft" || k === "arrowright")) ||
@@ -526,18 +625,25 @@
       return e.returnValue;
     });
     on(window, "pagehide", function () {
-      if (s.ended) return;
+      if (s.ended || !SB_CFG.url || !SB_CFG.anonKey) return;
       try {
-        var fd = new FormData();
-        fd.append("action", "exam_save");
-        fd.append("nonce", "beacon");
-        fd.append("attemptId", s.attemptId);
-        fd.append("examToken", s.token);
-        fd.append("payload", JSON.stringify(s.answers));
-        navigator.sendBeacon(API, fd);
+        fetch(SB_CFG.url + "/rest/v1/rpc/autosave_exam_answers", {
+          method: "POST",
+          keepalive: true,
+          headers: {
+            "Content-Type": "application/json",
+            "apikey": SB_CFG.anonKey,
+            "Authorization": "Bearer " + SB_CFG.anonKey
+          },
+          body: JSON.stringify({
+            p_submission_id: s.attemptId,
+            p_student_id: s.studentId,
+            p_answers: s.answers
+          })
+        });
       } catch (err) {}
     });
-    // กันย้อนกลับด้วยปุ่ม Back
+
     try { history.pushState({ exam: 1 }, "", location.href); } catch (e) {}
     on(window, "popstate", function () {
       try { history.pushState({ exam: 1 }, "", location.href); } catch (e) {}
@@ -549,31 +655,35 @@
       if (s.ended || s.submitting) return;
       s.submitting = true;
       submitBtn.disabled = true; footSubmit.disabled = true;
-      toast(reason === "timeout" ? "หมดเวลา กำลังส่งข้อสอบ..." : "กำลังส่งข้อสอบ...");
+      var reasonCode = reason || "manual";
+      toast(reasonCode === "timeout" ? "หมดเวลา กำลังส่งข้อสอบ..." : (reasonCode === "violation" ? "เกินจำนวนครั้งที่กำหนด กำลังส่งข้อสอบ..." : "กำลังส่งข้อสอบ..."));
       var tries = 0;
       (function go() {
-        studentPost("exam_submit", { attemptId: s.attemptId, examToken: s.token, reason: reason || "", payload: JSON.stringify(s.answers) }, 30000)
-          .then(function (r) { finishExam(r.status || "ส่งแล้ว", false); })
-          .catch(function (err) {
-            tries++;
-            if (tries < 4) setTimeout(go, 2000);
-            else {
-              s.submitting = false; submitBtn.disabled = false; footSubmit.disabled = false;
-              toast("ส่งไม่สำเร็จ: " + err.message + " — ตรวจสอบอินเทอร์เน็ตแล้วกดส่งอีกครั้ง", "warn");
-            }
-          });
+        rpc("submit_exam", {
+          p_submission_id: s.attemptId,
+          p_student_id: s.studentId,
+          p_answers: s.answers,
+          p_submit_reason: reasonCode
+        }).then(function (r) {
+          finishExam(submitReasonLabel(reasonCode), reasonCode === "violation", r);
+        }).catch(function (err) {
+          tries++;
+          if (tries < 4) setTimeout(go, 2000);
+          else {
+            s.submitting = false; submitBtn.disabled = false; footSubmit.disabled = false;
+            toast("ส่งไม่สำเร็จ: " + err.message + " — ตรวจสอบอินเทอร์เน็ตแล้วกดส่งอีกครั้ง", "warn");
+          }
+        });
       })();
     }
 
     function askSubmit() {
-      var answered = updateProgress();
       var total = s.questions.length;
-      var left = total - Math.round(answered * 100 / total) * total / 100;
       var unanswered = total - s.questions.filter(function (q) {
         var v = s.answers[q.id]; return v !== undefined && v !== null && String(v).trim() !== "";
       }).length;
       var text = unanswered ? "ยังไม่ได้ตอบ " + unanswered + " ข้อ ต้องการส่งข้อสอบหรือไม่?" : "ตรวจคำตอบครบแล้ว ต้องการส่งข้อสอบหรือไม่?";
-      confirmBox(text, "ส่งข้อสอบ", "กลับไปตรวจ", function () { submit(""); });
+      confirmBox(text, "ส่งข้อสอบ", "กลับไปตรวจ", function () { submit("manual"); });
     }
     submitBtn.addEventListener("click", askSubmit);
     footSubmit.addEventListener("click", askSubmit);
@@ -592,7 +702,7 @@
       yes.focus();
     }
 
-    function finishExam(status, forced) {
+    function finishExam(status, forced, result) {
       if (s.ended) return;
       s.ended = true;
       clearInterval(tickTimer); clearInterval(saveTimer);
@@ -604,25 +714,37 @@
       end.appendChild(h("h2", "", forced ? "ระบบส่งข้อสอบให้แล้ว" : "ส่งข้อสอบเรียบร้อย"));
       end.appendChild(h("p", "", forced
         ? "คุณออกจากหน้าสอบเกินจำนวนที่กำหนด ระบบจึงส่งคำตอบที่ทำไว้ให้ครูโดยอัตโนมัติ (" + status + ")"
-        : status === "หมดเวลา" ? "หมดเวลาสอบ ระบบส่งคำตอบของคุณแล้ว" : "ครูจะประกาศคะแนนในภายหลัง"));
+        : status === "หมดเวลา" ? "หมดเวลาสอบ ระบบส่งคำตอบของคุณแล้ว" : "บันทึกคำตอบเรียบร้อยแล้ว"));
+
+      if (result && result.show_score_immediately && result.total_score != null) {
+        var scoreNote = result.has_written
+          ? "คะแนนปรนัยเบื้องต้น " + result.auto_score + " / " + result.total_points + " คะแนน (รอครูตรวจข้อเขียน)"
+          : "คะแนนที่ได้ " + result.total_score + " / " + result.total_points + " คะแนน";
+        end.appendChild(h("p", "font-semibold text-purple-700 mt-2", scoreNote));
+        exam.totalScore = result.total_score;
+      }
+
       var back = h("button", "oe-btn-primary", "กลับหน้าหลัก");
       back.type = "button";
       back.addEventListener("click", function () {
         page.remove();
         document.body.classList.remove("exam-active");
         session = null;
+        loadStudentExams();
       });
       end.appendChild(back);
       page.appendChild(end);
-      exam.state = "done"; exam.resultStatus = status;
+      exam.state = "done";
+      exam.resultStatus = status;
       renderStudentExams();
     }
 
-    // เข้าหน้าสอบซ้ำ (รีเฟรช/กลับมา) ให้แจ้งเตือน
-    if (reply.resumed) toast("กลับเข้าหน้าสอบ ระบบบันทึกเป็นการออกจากหน้าสอบ 1 ครั้ง", "warn");
+    if (reply.resumed) {
+      toast("กลับเข้าหน้าสอบ ระบบบันทึกเป็นการออกจากหน้าสอบ 1 ครั้ง", "warn");
+      if (s.violations > s.maxViolations) submit("violation");
+    }
     window.scrollTo(0, 0);
 
-    // ทดสอบ/ดีบัก
     window.__examSession = s;
     window.__examReportAway = reportAway;
   }
@@ -632,6 +754,7 @@
      ===================================================== */
   var T = {
     exams: [], assigns: [], rooms: null, view: "list", monitorId: null,
+    monitorData: null, monitorChannel: null,
     pollTimer: null, entryTimer: null, lastViol: {}, loadingList: false
   };
 
@@ -671,7 +794,11 @@
         map[r.subject] = { key: r.subject, label: window.teacherSubjectLabel ? window.teacherSubjectLabel(r.subject) : r.subject, rooms: [] };
         order.push(r.subject);
       }
-      map[r.subject].rooms.push({ room: String(r.room), label: "ห้อง " + (r.roomLabel || r.room) });
+      map[r.subject].rooms.push({
+        room: String(r.room),
+        label: "ห้อง " + (r.roomLabel || r.room),
+        students: Array.isArray(r.students) ? r.students : []
+      });
     });
     return order.map(function (k) { return map[k]; });
   }
@@ -680,19 +807,25 @@
     var local = roomsFromDashboard();
     if (local.length) { T.rooms = local; return Promise.resolve(T.rooms); }
     if (T.rooms && T.rooms.length) return Promise.resolve(T.rooms);
+    if (!API) return Promise.resolve([]);
     return fetch(API + "?action=rooms").then(function (r) { return r.json(); }).then(function (d) {
       T.rooms = d.subjects || [];
       return T.rooms;
     }).catch(function () { return []; });
   }
 
-  function roomLabelOf(subject, room) {
+  function roomObjOf(subject, room) {
     var found = null;
     (T.rooms || []).forEach(function (s) {
       if (s.key !== subject) return;
-      s.rooms.forEach(function (r) { if (String(r.room) === String(room)) found = r.label; });
+      s.rooms.forEach(function (r) { if (String(r.room) === String(room)) found = r; });
     });
-    return found || ("ห้อง " + room);
+    return found;
+  }
+
+  function roomLabelOf(subject, room) {
+    var r = roomObjOf(subject, room);
+    return (r && r.label) || ("ห้อง " + room);
   }
 
   function subjectLabelOf(subject) {
@@ -702,13 +835,66 @@
 
   function refreshLists() {
     T.loadingList = true;
-    return teacherPost("teacher_exam_list", {}).then(function (d) {
-      T.exams = d.exams || [];
-      T.assigns = d.assignments || [];
+    return Promise.all([
+      rpc("teacher_get_exams"),
+      sb ? sb.from("exam_submissions").select("assignment_id, status, tab_leave_count") : Promise.resolve({ data: [] })
+    ]).then(function (res) {
+      var rawExams = res[0] || [];
+      var subs = (res[1] && res[1].data) || [];
+
+      // สรุปจำนวนผู้เข้าสอบแยกตาม assignment_id
+      var statMap = {};
+      subs.forEach(function (s) {
+        if (!statMap[s.assignment_id]) statMap[s.assignment_id] = { started: 0, running: 0, done: 0, violators: 0 };
+        var st = statMap[s.assignment_id];
+        if (s.status !== "not_started") st.started++;
+        if (s.status === "in_progress") st.running++;
+        if (s.status === "submitted") st.done++;
+        if (Number(s.tab_leave_count) > 0) st.violators++;
+      });
+
+      T.exams = rawExams.map(function (e) {
+        return {
+          examId: e.id,
+          title: e.title,
+          subject: e.subject,
+          duration: e.duration_minutes,
+          maxScore: Number(e.total_points) || 0,
+          count: Number(e.question_count) || 0
+        };
+      });
+
+      var flatAssigns = [];
+      rawExams.forEach(function (e) {
+        (e.assignments || []).forEach(function (a) {
+          var st = statMap[a.id] || { started: 0, running: 0, done: 0, violators: 0 };
+          flatAssigns.push({
+            assignId: a.id,
+            examId: e.id,
+            title: e.title,
+            subject: a.subject,
+            room: a.class_room,
+            status: a.status === "active" ? "open" : "closed",
+            code: a.access_code || "",
+            duration: a.duration_minutes || e.duration_minutes,
+            maxViolations: a.max_tab_switches != null ? a.max_tab_switches : e.max_tab_switches,
+            started: st.started,
+            running: st.running,
+            done: st.done,
+            violators: st.violators,
+            createdAt: a.created_at || ""
+          });
+        });
+      });
+
+      flatAssigns.sort(function (x, y) { return String(x.createdAt).localeCompare(String(y.createdAt)); });
+      T.assigns = flatAssigns;
       T.loadingList = false;
       updateEntryInfo();
-      return d;
-    }).catch(function (e) { T.loadingList = false; throw e; });
+    }).catch(function (e) {
+      T.loadingList = false;
+      throw e;
+    });
   }
 
   function updateEntryInfo() {
@@ -773,6 +959,10 @@
     clearInterval(T.pollTimer);
     T.pollTimer = null;
     T.monitorId = null;
+    if (T.monitorChannel && sb) {
+      try { sb.removeChannel(T.monitorChannel); } catch (e) {}
+      T.monitorChannel = null;
+    }
   }
 
   function headerBar(title, subtitle, backText, onBack) {
@@ -796,7 +986,7 @@
     T.view = "list";
     var panel = $("teacher-exam-panel");
     panel.replaceChildren();
-    panel.appendChild(headerBar("ข้อสอบออนไลน์", "จัดการคลังข้อสอบและติดตามการสอบ", "← กลับหน้าหลัก", closePanel));
+    panel.appendChild(headerBar("ข้อสอบออนไลน์", "จัดการคลังข้อสอบและติดตามการสอบแบบเรียลไทม์", "← กลับหน้าหลัก", closePanel));
 
     // คลังข้อสอบ
     var bank = h("div", "tex-block");
@@ -836,6 +1026,7 @@
     rf.addEventListener("click", function () { refreshLists().then(renderList).catch(function (e) { toast(e.message, "warn"); }); });
     ah.appendChild(rf);
     asg.appendChild(ah);
+
     if (!T.assigns.length) asg.appendChild(h("p", "tex-empty", "ยังไม่ได้มอบหมายข้อสอบให้ห้องใด"));
     T.assigns.slice().reverse().forEach(function (a) {
       var row = h("div", "tex-row" + (a.violators ? " has-violation" : ""));
@@ -853,14 +1044,21 @@
       mon.addEventListener("click", function () { openMonitor(a.assignId); });
       var tog = h("button", "tex-btn", a.status === "open" ? "ปิดรับ" : "เปิดรับ"); tog.type = "button";
       tog.addEventListener("click", function () {
-        teacherPost("teacher_exam_set_status", { assignId: a.assignId, status: a.status === "open" ? "closed" : "open" })
-          .then(function (d) { toast(d.message); return refreshLists(); }).then(renderList).catch(function (e) { toast(e.message, "warn"); });
+        var nextStatus = a.status === "open" ? "closed" : "active";
+        rpc("teacher_update_assignment_status", { p_assignment_id: a.assignId, p_status: nextStatus })
+          .then(function () {
+            toast(nextStatus === "active" ? "เปิดรับคำตอบแล้ว" : "ปิดรับคำตอบแล้ว");
+            return refreshLists();
+          }).then(renderList).catch(function (e) { toast(e.message, "warn"); });
       });
       var del = h("button", "tex-btn is-danger", "ยกเลิก"); del.type = "button";
       del.addEventListener("click", function () {
-        if (!confirm("ยกเลิกการมอบหมาย \"" + a.title + "\" ให้ " + roomLabelOf(a.subject, a.room) + " ?")) return;
-        teacherPost("teacher_exam_unassign", { assignId: a.assignId })
-          .then(function (d) { toast(d.message); return refreshLists(); }).then(renderList).catch(function (e) { toast(e.message, "warn"); });
+        if (!confirm("ยกเลิกการมอบหมาย \"" + a.title + "\" ให้ " + roomLabelOf(a.subject, a.room) + " ? (ผลสอบของห้องนี้จะถูกลบด้วย)")) return;
+        rpc("teacher_unassign_exam", { p_assignment_id: a.assignId })
+          .then(function () {
+            toast("ยกเลิกการมอบหมายแล้ว");
+            return refreshLists();
+          }).then(renderList).catch(function (e) { toast(e.message, "warn"); });
       });
       act.appendChild(mon); act.appendChild(tog); act.appendChild(del);
       row.appendChild(act);
@@ -871,8 +1069,11 @@
 
   function deleteExam(ex) {
     if (!confirm("ลบข้อสอบ \"" + ex.title + "\" ออกจากคลัง?")) return;
-    teacherPost("teacher_exam_delete", { examId: ex.examId })
-      .then(function (d) { toast(d.message); return refreshLists(); }).then(renderList).catch(function (e) { toast(e.message, "warn"); });
+    rpc("teacher_delete_exam", { p_exam_id: ex.examId })
+      .then(function () {
+        toast("ลบข้อสอบเรียบร้อย");
+        return refreshLists();
+      }).then(renderList).catch(function (e) { toast(e.message, "warn"); });
   }
 
   // ---------- ตัวแก้ไขข้อสอบ ----------
@@ -926,7 +1127,28 @@
     panel.appendChild(h("p", "tex-empty", "กำลังโหลดข้อสอบ..."));
 
     var ready = examId
-      ? teacherPost("teacher_exam_get", { examId: examId }).then(function (d) { return d.exam; })
+      ? rpc("teacher_get_exam_detail", { p_exam_id: examId }).then(function (d) {
+          var ex = d.exam || {};
+          return {
+            examId: ex.id,
+            title: ex.title || "",
+            subject: ex.subject || "",
+            duration: ex.duration_minutes || 30,
+            locked: !!d.has_submissions,
+            questions: (d.questions || []).map(function (q) {
+              if (q.question_type === "written") {
+                return { type: "text", text: q.question_text || "", points: Number(q.points) || 5 };
+              }
+              return {
+                type: "mcq",
+                text: q.question_text || "",
+                choices: Array.isArray(q.choices) && q.choices.length ? q.choices : ["", "", "", ""],
+                answer: q.correct_answer != null && q.correct_answer !== "" ? Number(q.correct_answer) : -1,
+                points: Number(q.points) || 1
+              };
+            })
+          };
+        })
       : Promise.resolve({ title: "", subject: "", duration: 30, questions: [blankQuestion("mcq")], locked: false });
 
     Promise.all([ready, loadRooms()]).then(function (res) {
@@ -934,7 +1156,8 @@
       var state = {
         examId: asCopy ? "" : (exam.examId || ""),
         title: asCopy ? exam.title + " (สำเนา)" : exam.title,
-        subject: exam.subject || "", duration: exam.duration || 30,
+        subject: exam.subject || "",
+        duration: exam.duration || 30,
         questions: (exam.questions || []).map(function (q) { return JSON.parse(JSON.stringify(q)); })
       };
       if (!asCopy && exam.locked) {
@@ -1091,18 +1314,52 @@
           if (q.answer < 0 || !q.choices[q.answer] || !q.choices[q.answer].trim()) { toast("ข้อ " + (i + 1) + " ยังไม่ได้เลือกเฉลย", "warn"); return; }
         }
       }
-      // ตัดตัวเลือกว่างและปรับตำแหน่งเฉลย
-      var payload = state.questions.map(function (q) {
-        if (q.type !== "mcq") return { type: "text", text: q.text, points: Number(q.points) || 0 };
+
+      var payload = state.questions.map(function (q, idx) {
+        if (q.type !== "mcq") {
+          return {
+            question_order: idx + 1,
+            question_type: "written",
+            question_text: q.text.trim(),
+            choices: [],
+            correct_answer: null,
+            points: Number(q.points) || 0
+          };
+        }
         var map = [], choices = [];
-        q.choices.forEach(function (c, ci) { if (c.trim()) { map[ci] = choices.length; choices.push(c); } });
-        return { type: "mcq", text: q.text, choices: choices, answer: map[q.answer], points: Number(q.points) || 0 };
+        q.choices.forEach(function (c, ci) {
+          if (c.trim()) {
+            map[ci] = choices.length;
+            choices.push(c.trim());
+          }
+        });
+        return {
+          question_order: idx + 1,
+          question_type: "multiple_choice",
+          question_text: q.text.trim(),
+          choices: choices,
+          correct_answer: String(map[q.answer]),
+          points: Number(q.points) || 0
+        };
       });
+
       save.disabled = true; save.textContent = "กำลังบันทึก...";
-      teacherPost("teacher_exam_save", {
-        examId: state.examId, title: state.title.trim(), examSubject: state.subject.trim(),
-        duration: state.duration, payload: JSON.stringify(payload)
-      }).then(function (d) { toast(d.message); return refreshLists(); }).then(renderList)
+      rpc("teacher_save_exam", {
+        p_exam_id: state.examId || null,
+        p_title: state.title.trim(),
+        p_subject: state.subject.trim(),
+        p_description: "",
+        p_duration_minutes: Number(state.duration) || 30,
+        p_max_tab_switches: 3,
+        p_shuffle_questions: false,
+        p_shuffle_choices: false,
+        p_show_score_immediately: true,
+        p_created_by: "teacher",
+        p_questions: payload
+      }).then(function () {
+        toast("บันทึกข้อสอบเรียบร้อย");
+        return refreshLists();
+      }).then(renderList)
         .catch(function (e) { save.disabled = false; save.textContent = "บันทึกข้อสอบ"; toast(e.message, "warn"); });
     });
     foot.appendChild(cancel); foot.appendChild(save);
@@ -1152,16 +1409,38 @@
       no.addEventListener("click", function () { layer.remove(); });
       var yes = h("button", "oe-btn-primary", "มอบหมาย"); yes.type = "button";
       yes.addEventListener("click", function () {
-        var targets = checks.filter(function (c) { return c.cb.checked; }).map(function (c) { return { subject: c.subject, room: c.room }; });
+        var targets = checks.filter(function (c) { return c.cb.checked; });
         if (!targets.length) { toast("กรุณาเลือกห้องอย่างน้อย 1 ห้อง", "warn"); return; }
+
+        // จัดกลุ่มห้องตามรายวิชา
+        var bySubj = {};
+        targets.forEach(function (t) {
+          if (!bySubj[t.subject]) bySubj[t.subject] = [];
+          bySubj[t.subject].push(String(t.room));
+        });
+
         yes.disabled = true; yes.textContent = "กำลังมอบหมาย...";
-        teacherPost("teacher_exam_assign", {
-          examId: ex.examId, code: code.value.trim(), maxViolations: viol.value, duration: dur.value, payload: JSON.stringify(targets)
-        }).then(function (d) {
+        var jobs = Object.keys(bySubj).map(function (subj) {
+          return rpc("teacher_assign_exam", {
+            p_exam_id: ex.examId,
+            p_subject: subj,
+            p_class_rooms: bySubj[subj],
+            p_start_at: new Date().toISOString(),
+            p_end_at: null,
+            p_access_code: code.value.trim(),
+            p_duration_minutes: Number(dur.value) || ex.duration,
+            p_max_tab_switches: Number(viol.value)
+          });
+        });
+
+        Promise.all(jobs).then(function () {
           layer.remove();
-          toast(d.message + (d.skipped && d.skipped.length ? " (ข้าม: " + d.skipped.join(", ") + ")" : ""));
+          toast("มอบหมายข้อสอบให้ " + targets.length + " ห้องเรียบร้อย");
           return refreshLists();
-        }).then(renderList).catch(function (e) { yes.disabled = false; yes.textContent = "มอบหมาย"; toast(e.message, "warn"); });
+        }).then(renderList).catch(function (e) {
+          yes.disabled = false; yes.textContent = "มอบหมาย";
+          toast(e.message, "warn");
+        });
       });
       actions.appendChild(no); actions.appendChild(yes);
       box.appendChild(actions);
@@ -1170,27 +1449,136 @@
     });
   }
 
-  // ---------- ติดตามสด ----------
+  // ---------- ติดตามสด (Supabase Realtime + Fallback Polling) ----------
   function openMonitor(assignId) {
+    stopMonitor();
     T.view = "monitor";
     T.monitorId = assignId;
     T.lastViol = {};
     var panel = $("teacher-exam-panel");
     panel.replaceChildren();
-    panel.appendChild(h("p", "tex-empty", "กำลังโหลด..."));
+    panel.appendChild(h("p", "tex-empty", "กำลังโหลดข้อมูลติดตามการสอบ..."));
+
     loadRooms().then(function () { return pollMonitor(true); });
-    clearInterval(T.pollTimer);
+
+    // เชื่อมต่อ Supabase Realtime เพื่ออัปเดตทันทีเมื่อนักเรียนเริ่มสอบ สลับแท็บ หรือส่งข้อสอบ
+    if (sb) {
+      T.monitorChannel = sb.channel("exam-monitor-" + assignId)
+        .on("postgres_changes", {
+          event: "*",
+          schema: "public",
+          table: "exam_submissions",
+          filter: "assignment_id=eq." + assignId
+        }, function () {
+          if (T.monitorId === assignId) pollMonitor(false);
+        })
+        .on("postgres_changes", {
+          event: "INSERT",
+          schema: "public",
+          table: "exam_tab_logs",
+          filter: "assignment_id=eq." + assignId
+        }, function () {
+          if (T.monitorId === assignId) pollMonitor(false);
+        })
+        .subscribe();
+    }
+
+    // ตัวสำรองดึงข้อมูลซ้ำทุก 15 วินาที
     T.pollTimer = setInterval(function () {
       if (document.hidden || T.monitorId !== assignId) return;
       pollMonitor(false);
-    }, 8000);
+    }, 15000);
+  }
+
+  function buildMonitorRows(raw) {
+    var a = raw.assignment || {};
+    var ex = raw.exam || {};
+    var subs = raw.submissions || [];
+    var logs = raw.tab_logs || [];
+
+    // หาเหตุการณ์ล่าสุดของแต่ละ submission
+    var latestLogMap = {};
+    logs.forEach(function (l) {
+      if (!latestLogMap[l.submission_id]) {
+        latestLogMap[l.submission_id] = (l.detail || l.event_type || "") + " (" + fmtThaiTime(l.created_at) + ")";
+      }
+    });
+
+    var subMap = {};
+    subs.forEach(function (s) { subMap[String(s.student_id)] = s; });
+
+    var roomObj = roomObjOf(a.subject, a.class_room);
+    var roster = (roomObj && roomObj.students) || [];
+    var seen = {};
+    var students = [];
+
+    function toRow(studentId, number, name, s) {
+      var attempt = null;
+      if (s) {
+        var stText = s.status === "in_progress"
+          ? "กำลังสอบ"
+          : submitReasonLabel(s.submit_reason);
+        attempt = {
+          attemptId: s.id,
+          status: stText,
+          rawStatus: s.status,
+          violations: Number(s.tab_leave_count) || 0,
+          last: latestLogMap[s.id] || "",
+          mcq: Number(s.auto_score) || 0,
+          text: Number(s.written_score) || 0,
+          total: Number(s.total_score) || 0,
+          max: Number(ex.total_points) || 0,
+          graded: !!s.is_graded,
+          submittedAt: s.submitted_at || "",
+          answers: s.answers || {},
+          questionScores: s.question_scores || {}
+        };
+      }
+      return {
+        studentId: String(studentId),
+        number: String(number || "-"),
+        name: String(name || studentId),
+        attempt: attempt
+      };
+    }
+
+    roster.forEach(function (r) {
+      var sid = String(r.id || r.studentId || r.code || "");
+      if (!sid) return;
+      seen[sid] = true;
+      students.push(toRow(sid, r.number || r.no, r.name, subMap[sid]));
+    });
+
+    subs.forEach(function (s) {
+      var sid = String(s.student_id);
+      if (seen[sid]) return;
+      seen[sid] = true;
+      students.push(toRow(sid, s.student_no, s.student_name || sid, s));
+    });
+
+    return {
+      serverTime: raw.server_now || new Date().toISOString(),
+      assignment: {
+        assignId: a.id,
+        title: ex.title || "",
+        subject: a.subject,
+        room: a.class_room,
+        maxViolations: a.max_tab_switches != null ? a.max_tab_switches : ex.max_tab_switches,
+        totalPoints: Number(ex.total_points) || 0
+      },
+      questions: raw.questions || [],
+      students: students
+    };
   }
 
   function pollMonitor(first) {
     var id = T.monitorId;
     if (!id) return Promise.resolve();
-    return teacherPost("teacher_exam_monitor", { assignId: id }).then(function (d) {
+    return rpc("teacher_get_monitor_data", { p_assignment_id: id }).then(function (raw) {
       if (T.monitorId !== id) return;
+      var d = buildMonitorRows(raw);
+      T.monitorData = d;
+
       d.students.forEach(function (s) {
         var v = s.attempt ? s.attempt.violations : 0;
         var prev = T.lastViol[s.studentId];
@@ -1207,6 +1595,46 @@
     });
   }
 
+  function exportMonitorExcel(d) {
+    var a = d.assignment;
+    var rows = [
+      ["เลขที่", "รหัสนักเรียน", "ชื่อ-นามสกุล", "สถานะ", "ออกจากหน้าสอบ (ครั้ง)", "คะแนนข้อกา", "คะแนนข้อเขียน", "คะแนนรวม", "คะแนนเต็ม", "เวลาส่ง"]
+    ];
+    d.students.slice().sort(function (x, y) { return Number(x.number) - Number(y.number); }).forEach(function (s) {
+      var at = s.attempt;
+      rows.push([
+        s.number,
+        s.studentId,
+        s.name,
+        at ? at.status : "ยังไม่เริ่ม",
+        at ? at.violations : 0,
+        at ? at.mcq : "",
+        at ? (at.graded ? at.text : "รอตรวจ") : "",
+        at ? at.total : "",
+        a.totalPoints,
+        at && at.submittedAt ? fmtThaiTime(at.submittedAt) : ""
+      ]);
+    });
+
+    var csv = "\uFEFF" + rows.map(function (r) {
+      return r.map(function (val) {
+        var str = String(val == null ? "" : val).replace(/"/g, '""');
+        return '"' + str + '"';
+      }).join(",");
+    }).join("\r\n");
+
+    var blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    var url = URL.createObjectURL(blob);
+    var link = document.createElement("a");
+    link.href = url;
+    link.download = "ผลสอบ_" + (a.title || "exam").replace(/[^\wก-๙\-]+/g, "_") + "_" + roomLabelOf(a.subject, a.room).replace(/\//g, "-") + ".csv";
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    toast("ดาวน์โหลดไฟล์ผลสอบเรียบร้อย (เปิดด้วย Excel ได้ทันที)");
+  }
+
   function renderMonitor(d) {
     var panel = $("teacher-exam-panel");
     var a = d.assignment;
@@ -1219,7 +1647,7 @@
     var total = d.students.length, notStarted = 0, running = 0, done = 0, viol = 0;
     d.students.forEach(function (s) {
       if (!s.attempt) notStarted++;
-      else if (s.attempt.status === "กำลังสอบ") running++;
+      else if (s.attempt.rawStatus === "in_progress") running++;
       else done++;
       if (s.attempt && s.attempt.violations > 0) viol++;
     });
@@ -1231,7 +1659,14 @@
       chips.appendChild(chip);
     });
     panel.appendChild(chips);
-    panel.appendChild(h("p", "tex-live", "● อัปเดตอัตโนมัติทุก 8 วินาที · ล่าสุด " + (d.serverTime || "").slice(11)));
+
+    var barRow = h("div", "flex flex-wrap items-center justify-between gap-2 my-2");
+    barRow.appendChild(h("p", "tex-live", "● อัปเดตเรียลไทม์อัตโนมัติ · ล่าสุด " + fmtThaiTime(d.serverTime)));
+    var exportBtn = h("button", "teacher-tool-button", "📥 ส่งออก Excel (.csv)");
+    exportBtn.type = "button";
+    exportBtn.addEventListener("click", function () { exportMonitorExcel(d); });
+    barRow.appendChild(exportBtn);
+    panel.appendChild(barRow);
 
     var wrap = h("div", "tex-table-wrap");
     var table = h("table", "tex-table");
@@ -1246,11 +1681,11 @@
       tr.appendChild(h("td", "tex-name", s.name));
       var st = h("td");
       if (!at) st.appendChild(badge("ยังไม่เริ่ม", "is-closed"));
-      else st.appendChild(badge(at.status, at.status === "กำลังสอบ" ? "is-live" : at.status === "ส่งแล้ว" ? "is-done" : "is-danger"));
+      else st.appendChild(badge(at.status, at.rawStatus === "in_progress" ? "is-live" : at.status === "ส่งแล้ว" ? "is-done" : "is-danger"));
       tr.appendChild(st);
       tr.appendChild(h("td", at && at.violations ? "tex-viol" : "", at ? String(at.violations) : "-"));
       tr.appendChild(h("td", "tex-last", at ? at.last : ""));
-      var finished = at && at.status !== "กำลังสอบ";
+      var finished = at && at.rawStatus !== "in_progress";
       tr.appendChild(h("td", "", at ? String(at.mcq) : "-"));
       tr.appendChild(h("td", "", finished ? (at.graded ? String(at.text) : "รอตรวจ") : "-"));
       tr.appendChild(h("td", "tex-total", at ? at.total + "/" + at.max : "-"));
@@ -1258,12 +1693,16 @@
       var actBox = h("div", "tex-actions");
       if (at) {
         var view = h("button", "tex-btn is-primary", finished ? "ตรวจ/ดูคำตอบ" : "ดูคำตอบ"); view.type = "button";
-        view.addEventListener("click", function () { openGrade(at.attemptId); });
+        view.addEventListener("click", function () { openGrade(s); });
         actBox.appendChild(view);
         var rs = h("button", "tex-btn", "ให้สอบใหม่"); rs.type = "button";
         rs.addEventListener("click", function () {
           if (!confirm("ให้ " + s.name + " สอบใหม่? คำตอบเดิมจะถูกยกเลิก")) return;
-          teacherPost("teacher_exam_reset", { attemptId: at.attemptId }).then(function (r) { toast(r.message); return pollMonitor(false); }).catch(function (e) { toast(e.message, "warn"); });
+          rpc("teacher_reset_submission", { p_submission_id: at.attemptId })
+            .then(function () {
+              toast("ล้างข้อมูลเดิมเรียบร้อย นักเรียนสามารถเข้าสอบใหม่ได้ทันที");
+              return pollMonitor(false);
+            }).catch(function (e) { toast(e.message, "warn"); });
         });
         actBox.appendChild(rs);
       }
@@ -1272,68 +1711,86 @@
       tb.appendChild(tr);
     });
     table.appendChild(tb); wrap.appendChild(table); panel.appendChild(wrap);
-    panel.appendChild(h("p", "tex-hint", "บันทึกทุกคนทุกห้องอยู่ในชีต “ผลสอบ” (รวมทุกห้องในชีตเดียว) และประวัติการออกจากหน้าสอบอยู่ในชีต “บันทึกการออกจากหน้าสอบ”"));
+    panel.appendChild(h("p", "tex-hint", "ข้อมูลผลสอบและประวัติสลับแท็บถูกบันทึกแบบเรียลไทม์บน Supabase และสามารถกดปุ่ม “ส่งออก Excel (.csv)” ด้านบนเพื่อนำไปใช้ในชีตคะแนนได้ทันที"));
     window.scrollTo(0, scroll);
   }
 
   // ---------- ตรวจข้อสอบ ----------
-  function openGrade(attemptId) {
-    teacherPost("teacher_exam_attempt", { attemptId: attemptId }).then(function (d) {
-      var layer = h("div", "oe-overlay oe-overlay-top");
-      var box = h("div", "oe-dialog tex-grade");
-      var st = d.student, at = d.attempt;
-      box.appendChild(h("h3", "oe-dialog-title", "เลขที่ " + st.number + " " + st.name));
-      box.appendChild(h("p", "tex-meta", "สถานะ: " + at.status + " · ออกจากหน้าสอบ " + at.violations + " ครั้ง" + (at.last ? " · ล่าสุด: " + at.last : "")));
-      var inputs = {};
-      var list = h("div", "tex-grade-list");
-      d.questions.forEach(function (q, i) {
-        var c = h("div", "tex-q");
-        var head = h("div", "tex-q-head");
-        head.appendChild(h("strong", "", "ข้อ " + (i + 1)));
-        head.appendChild(badge(q.type === "mcq" ? "ข้อกา" : "ข้อเขียน", q.type === "mcq" ? "is-open" : "is-closed"));
-        head.appendChild(h("span", "tex-meta", q.points + " คะแนน"));
-        c.appendChild(head);
-        c.appendChild(h("p", "tex-q-text", q.text));
-        var ans = d.answers[q.id];
-        if (q.type === "mcq") {
-          var ok = ans !== undefined && Number(ans) === q.answer;
-          c.appendChild(h("p", ok ? "tex-ans is-right" : "tex-ans is-wrong",
-            "นักเรียนตอบ: " + (ans === undefined ? "(ไม่ได้ตอบ)" : LETTERS[ans] + ". " + q.choices[ans]) + (ok ? "  ✓" : "  ✗")));
-          if (!ok) c.appendChild(h("p", "tex-ans is-key", "เฉลย: " + LETTERS[q.answer] + ". " + q.choices[q.answer]));
-        } else {
-          var box2 = h("div", "tex-written", ans === undefined ? "(ไม่ได้ตอบ)" : ans);
-          c.appendChild(box2);
-          var l = h("label", "tex-points");
-          l.appendChild(document.createTextNode("ให้คะแนน (เต็ม " + q.points + ") "));
-          var inp = h("input"); inp.type = "number"; inp.min = 0; inp.max = q.points; inp.step = "0.5";
-          if (d.textScores[q.id] !== undefined) inp.value = d.textScores[q.id];
-          l.appendChild(inp); inputs[q.id] = inp;
-          c.appendChild(l);
-        }
-        list.appendChild(c);
-      });
-      box.appendChild(list);
+  function openGrade(studentRow) {
+    var d = T.monitorData;
+    if (!d || !studentRow || !studentRow.attempt) return;
+    var at = studentRow.attempt;
+    var layer = h("div", "oe-overlay oe-overlay-top");
+    var box = h("div", "oe-dialog tex-grade");
+    box.appendChild(h("h3", "oe-dialog-title", "เลขที่ " + studentRow.number + " " + studentRow.name));
+    box.appendChild(h("p", "tex-meta", "สถานะ: " + at.status + " · ออกจากหน้าสอบ " + at.violations + " ครั้ง" + (at.last ? " · ล่าสุด: " + at.last : "")));
 
-      var actions = h("div", "oe-dialog-actions");
-      var close = h("button", "oe-btn-secondary", "ปิด"); close.type = "button";
-      close.addEventListener("click", function () { layer.remove(); });
-      actions.appendChild(close);
-      if (Object.keys(inputs).length) {
-        var save = h("button", "oe-btn-primary", "บันทึกคะแนนข้อเขียน"); save.type = "button";
-        save.addEventListener("click", function () {
-          var scores = {};
-          Object.keys(inputs).forEach(function (k) { scores[k] = inputs[k].value; });
-          save.disabled = true;
-          teacherPost("teacher_exam_grade", { attemptId: attemptId, payload: JSON.stringify(scores) })
-            .then(function (r) { toast(r.message + " (รวม " + r.total + ")"); layer.remove(); return pollMonitor(false); })
-            .catch(function (e) { save.disabled = false; toast(e.message, "warn"); });
-        });
-        actions.appendChild(save);
+    var inputs = {};
+    var list = h("div", "tex-grade-list");
+    (d.questions || []).forEach(function (q, i) {
+      var c = h("div", "tex-q");
+      var head = h("div", "tex-q-head");
+      head.appendChild(h("strong", "", "ข้อ " + (i + 1)));
+      var isMcq = q.question_type !== "written";
+      head.appendChild(badge(isMcq ? "ข้อกา" : "ข้อเขียน", isMcq ? "is-open" : "is-closed"));
+      head.appendChild(h("span", "tex-meta", q.points + " คะแนน"));
+      c.appendChild(head);
+      c.appendChild(h("p", "tex-q-text", q.question_text));
+
+      var ans = at.answers ? at.answers[q.id] : undefined;
+      if (isMcq) {
+        var ansIdx = ans !== undefined && ans !== "" ? Number(ans) : -1;
+        var keyIdx = q.correct_answer != null && q.correct_answer !== "" ? Number(q.correct_answer) : -1;
+        var choices = Array.isArray(q.choices) ? q.choices : [];
+        var ok = ansIdx >= 0 && ansIdx === keyIdx;
+        c.appendChild(h("p", ok ? "tex-ans is-right" : "tex-ans is-wrong",
+          "นักเรียนตอบ: " + (ansIdx < 0 ? "(ไม่ได้ตอบ)" : LETTERS[ansIdx] + ". " + (choices[ansIdx] || "")) + (ok ? "  ✓" : "  ✗")));
+        if (!ok && keyIdx >= 0) {
+          c.appendChild(h("p", "tex-ans is-key", "เฉลย: " + LETTERS[keyIdx] + ". " + (choices[keyIdx] || "")));
+        }
+      } else {
+        var box2 = h("div", "tex-written", (ans === undefined || ans === "") ? "(ไม่ได้ตอบ)" : String(ans));
+        c.appendChild(box2);
+        var l = h("label", "tex-points");
+        l.appendChild(document.createTextNode("ให้คะแนน (เต็ม " + q.points + ") "));
+        var inp = h("input"); inp.type = "number"; inp.min = 0; inp.max = q.points; inp.step = "0.5";
+        if (at.questionScores && at.questionScores[q.id] !== undefined) {
+          inp.value = at.questionScores[q.id];
+        }
+        l.appendChild(inp); inputs[q.id] = inp;
+        c.appendChild(l);
       }
-      box.appendChild(actions);
-      layer.appendChild(box);
-      document.body.appendChild(layer);
-    }).catch(function (e) { toast(e.message, "warn"); });
+      list.appendChild(c);
+    });
+    box.appendChild(list);
+
+    var actions = h("div", "oe-dialog-actions");
+    var close = h("button", "oe-btn-secondary", "ปิด"); close.type = "button";
+    close.addEventListener("click", function () { layer.remove(); });
+    actions.appendChild(close);
+    if (Object.keys(inputs).length) {
+      var save = h("button", "oe-btn-primary", "บันทึกคะแนนข้อเขียน"); save.type = "button";
+      save.addEventListener("click", function () {
+        var scores = {};
+        Object.keys(inputs).forEach(function (k) { scores[k] = Number(inputs[k].value) || 0; });
+        save.disabled = true;
+        rpc("teacher_grade_written", {
+          p_submission_id: at.attemptId,
+          p_written_scores: scores
+        }).then(function (updated) {
+          toast("บันทึกคะแนนข้อเขียนเรียบร้อย (รวม " + updated.total_score + ")");
+          layer.remove();
+          return pollMonitor(false);
+        }).catch(function (e) {
+          save.disabled = false;
+          toast(e.message, "warn");
+        });
+      });
+      actions.appendChild(save);
+    }
+    box.appendChild(actions);
+    layer.appendChild(box);
+    document.body.appendChild(layer);
   }
 
   /* =====================================================
@@ -1348,7 +1805,6 @@
     watchPages();
   }
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
-  // ครูอาจแสดงแดชบอร์ดภายหลัง
   setTimeout(init, 1500);
 
   window.__examTest = { parseImport: parseImport };
