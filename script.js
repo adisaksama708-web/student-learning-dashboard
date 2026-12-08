@@ -659,10 +659,10 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
         const isAbsent = String(assignment.status || '').trim().toLowerCase() === 'absent' ||
           String(assignment.statusText || '').includes('ไม่มาโรงเรียน');
         item.className = isAbsent ? 'pending-dark-card' : '';
-        item.innerHTML = `<span class="pending-work-name">${assignment.name || 'งานที่ยังไม่ส่ง'}</span><span class="pending-work-status">${isAbsent ? 'ไม่มาโรงเรียน' : 'ยังไม่ส่ง'}</span>`;
+        item.innerHTML = `<span class="pending-work-name">${assignment.name || 'งานที่ยังไม่ส่ง'}</span><span class="pending-work-status">${isAbsent ? 'ไม่มาโรงเรียน (ยังไม่ส่ง)' : 'ยังไม่ส่ง'}</span>`;
         pendingWorkList.appendChild(item);
       });
-      pendingWorkTotal.textContent = '';
+      pendingWorkTotal.textContent = `รวมงานที่ยังไม่ส่งทั้งหมด ${pending} งาน`;
     } else {
       const emptyMessage = document.createElement('p');
       emptyMessage.className = 'py-4 text-center text-gray-500';
