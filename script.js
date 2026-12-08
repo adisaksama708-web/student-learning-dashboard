@@ -702,7 +702,25 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
     const examSection = document.getElementById('exam-section');
     const examGrid = document.getElementById('exam-grid');
 
-    const allExams = (data.exams || data.scores || []).filter(e => e && e.name && e.score !== undefined && e.score !== 'undefined');
+    // กรองช่องคะแนนที่ครูสั่งซ่อนจากนักเรียนออก
+    let hiddenScoreTitles = new Set();
+    try {
+      const visRes = await supabaseRpc('dash_get_score_visibility', {
+        p_subject: subject,
+        p_room: String(room)
+      });
+      if (visRes && Array.isArray(visRes.hidden)) {
+        hiddenScoreTitles = new Set(visRes.hidden.map(t => String(t).trim()));
+      }
+    } catch (e) {}
+
+    const allExams = (data.exams || data.scores || []).filter(e =>
+      e &&
+      e.name &&
+      e.score !== undefined &&
+      e.score !== 'undefined' &&
+      !hiddenScoreTitles.has(String(e.name).trim())
+    );
     const grades = allExams.filter(e => /เกรด|grade/i.test(String(e.name)));
     const exams = allExams.filter(e => !/เกรด|grade/i.test(String(e.name)));
     const gradeSection = document.getElementById('grade-section');
@@ -1450,6 +1468,105 @@ if (document.readyState === "loading") {
     downloadCsvFile(filename, rows);
   }
 
+  // ===================================================
+  // FORMULA & SCORE TABLE HELPERS
+  // ===================================================
+
+  function isTotalColTitle(title) {
+    return /^รวมคะแนน$/i.test(String(title || "").trim());
+  }
+
+  function isGradeColTitle(title) {
+    return /^เกรด$/i.test(String(title || "").trim());
+  }
+
+  function isNeed4ColTitle(title) {
+    return /เก็บเกรด\s*4/i.test(String(title || "").trim());
+  }
+
+  function isFormulaColTitle(title) {
+    return isTotalColTitle(title) || isGradeColTitle(title) || isNeed4ColTitle(title);
+  }
+
+  function calcTotalScore(student, includedCols) {
+    let sum = 0;
+    includedCols.forEach(function (col) {
+      const raw = (student.scores || {})[col.column];
+      const str = raw == null ? "" : String(raw).trim();
+      if (str !== "" && /^-?\d+(\.\d+)?$/.test(str)) {
+        sum += Number(str);
+      }
+    });
+    return Math.round(sum * 100) / 100;
+  }
+
+  // =IF(N4>=80,"4",IF(N4>=75,"3.5",IF(N4>=70,"3",IF(N4>=65,"2.5",IF(N4>=60,"2",IF(N4>=55,"1.5",IF(N4>=50,"1","0")))))))
+  function calcGradeFromTotal(total) {
+    const n = Number(total) || 0;
+    if (n >= 80) return "4";
+    if (n >= 75) return "3.5";
+    if (n >= 70) return "3";
+    if (n >= 65) return "2.5";
+    if (n >= 60) return "2";
+    if (n >= 55) return "1.5";
+    if (n >= 50) return "1";
+    return "0";
+  }
+
+  // =IF(AND((80-N4)>=0, (80-N4)<=80), 80-N4, 0)
+  function calcNeed4FromTotal(total) {
+    const n = Number(total) || 0;
+    const diff = Math.round((80 - n) * 100) / 100;
+    if (diff >= 0 && diff <= 80) return String(diff);
+    return "0";
+  }
+
+  function getSumConfigKey(room) {
+    return "teacherScoreSumCfg:" + room.subject + ":" + room.room;
+  }
+
+  function loadSumConfig(room, regularCols) {
+    const colIds = regularCols.map(function (c) { return String(c.id); });
+    const defaultExcluded = regularCols
+      .filter(function (c) { return /ไม่รวม/.test(String(c.title || "")); })
+      .map(function (c) { return String(c.id); });
+
+    const fallback = {
+      startIdx: 0,
+      endIdx: Math.max(0, regularCols.length - 1),
+      excludedIds: defaultExcluded
+    };
+
+    if (!regularCols.length) return fallback;
+
+    try {
+      const saved = JSON.parse(localStorage.getItem(getSumConfigKey(room)) || "null");
+      if (!saved) return fallback;
+      const startIdx = Math.min(Math.max(0, Number(saved.startIdx) || 0), regularCols.length - 1);
+      const endIdx = Math.min(Math.max(startIdx, Number(saved.endIdx) ?? (regularCols.length - 1)), regularCols.length - 1);
+      const excludedIds = Array.isArray(saved.excludedIds)
+        ? saved.excludedIds.map(String).filter(function (id) { return colIds.indexOf(id) !== -1; })
+        : defaultExcluded;
+      return { startIdx: startIdx, endIdx: endIdx, excludedIds: excludedIds };
+    } catch (e) {
+      return fallback;
+    }
+  }
+
+  function saveSumConfig(room, cfg) {
+    try {
+      localStorage.setItem(getSumConfigKey(room), JSON.stringify(cfg));
+    } catch (e) {}
+  }
+
+  function getIncludedRegularCols(regularCols, cfg) {
+    if (!regularCols.length) return [];
+    const excludedSet = new Set((cfg.excludedIds || []).map(String));
+    return regularCols.filter(function (col, idx) {
+      return idx >= cfg.startIdx && idx <= cfg.endIdx && !excludedSet.has(String(col.id));
+    });
+  }
+
   function exportTeacherScoresExcel() {
     if (!lastScores || !Array.isArray(lastScores.students) || lastScores.students.length === 0) {
       alert("ยังไม่มีข้อมูลคะแนนหรือรายชื่อนักเรียนสำหรับส่งออก");
@@ -1457,42 +1574,52 @@ if (document.readyState === "loading") {
     }
 
     const columns = lastScores.columns || [];
-    const header = [
-      "ลำดับ",
-      "เลขที่",
-      "รหัสนักเรียน",
-      "ชื่อ-นามสกุล"
-    ].concat(
-      columns.map(function (c) { return c.title; }),
-      ["คะแนนรวม"]
-    );
+    const regularCols = columns.filter(function (c) { return !isFormulaColTitle(c.title); });
+    const cfg = loadSumConfig(lastScores.room, regularCols);
+    const includedCols = getIncludedRegularCols(regularCols, cfg);
+
+    const hasTotalDb = columns.some(function (c) { return isTotalColTitle(c.title); });
+    const hasGradeDb = columns.some(function (c) { return isGradeColTitle(c.title); });
+    const hasNeed4Db = columns.some(function (c) { return isNeed4ColTitle(c.title); });
+
+    const extraHeaders = [];
+    if (!hasTotalDb) extraHeaders.push("รวมคะแนน");
+    if (!hasGradeDb) extraHeaders.push("เกรด");
+    if (!hasNeed4Db) extraHeaders.push("เก็บเกรด 4 เพิ่มอีก");
+
+    const header = ["ลำดับ", "เลขที่", "รหัสนักเรียน", "ชื่อ-นามสกุล"]
+      .concat(columns.map(function (c) { return c.title; }))
+      .concat(extraHeaders);
 
     const rows = [header];
 
     lastScores.students.forEach(function (student, index) {
-      let total = 0;
-      let hasNumber = false;
+      const total = calcTotalScore(student, includedCols);
+      const grade = calcGradeFromTotal(total);
+      const need4 = calcNeed4FromTotal(total);
 
       const scoreCells = columns.map(function (col) {
+        if (isTotalColTitle(col.title)) return total;
+        if (isGradeColTitle(col.title)) return grade;
+        if (isNeed4ColTitle(col.title)) return Number(need4);
+
         const raw = (student.scores || {})[col.column];
         const str = raw == null ? "" : String(raw).trim();
-        if (str !== "" && /^-?\d+(\.\d+)?$/.test(str)) {
-          const num = Number(str);
-          total += num;
-          hasNumber = true;
-          return num;
-        }
+        if (str !== "" && /^-?\d+(\.\d+)?$/.test(str)) return Number(str);
         return str;
       });
 
-      const roundedTotal = hasNumber ? Math.round(total * 100) / 100 : "";
+      const extraCells = [];
+      if (!hasTotalDb) extraCells.push(total);
+      if (!hasGradeDb) extraCells.push(grade);
+      if (!hasNeed4Db) extraCells.push(Number(need4));
 
       rows.push([
         index + 1,
         studentNumber(student),
         student.id || "",
         student.name || ""
-      ].concat(scoreCells, [roundedTotal]));
+      ].concat(scoreCells, extraCells));
     });
 
     const subjLabel = window.teacherSubjectLabel ? window.teacherSubjectLabel(lastScores.room.subject) : lastScores.room.subject;
@@ -2050,7 +2177,13 @@ if (document.readyState === "loading") {
   async function loadTeacherScores() {
     try {
       const room = selectedRoom();
-      const data = await sendTeacherAction("teacher_get_room_scores", room);
+      const [data, visRes] = await Promise.all([
+        sendTeacherAction("teacher_get_room_scores", room),
+        supabaseRpc("dash_get_score_visibility", {
+          p_subject: room.subject,
+          p_room: String(room.room)
+        }).catch(function () { return { hidden: [] }; })
+      ]);
 
       const head = document.getElementById("teacher-scores-head");
       const body = document.getElementById("teacher-scores-body");
@@ -2059,111 +2192,535 @@ if (document.readyState === "loading") {
         throw new Error("ไม่พบตารางจัดการคะแนนใน HTML");
       }
 
+      const hiddenSet = new Set(((visRes && visRes.hidden) || []).map(function (t) { return String(t).trim(); }));
       const columns = data.columns || [];
       const students = data.students || [];
       lastScores = { room: room, columns: columns, students: students };
 
+      const regularCols = columns.filter(function (c) { return !isFormulaColTitle(c.title); });
+      const totalDbCol = columns.find(function (c) { return isTotalColTitle(c.title); }) || null;
+      const gradeDbCol = columns.find(function (c) { return isGradeColTitle(c.title); }) || null;
+      const need4DbCol = columns.find(function (c) { return isNeed4ColTitle(c.title); }) || null;
+
+      // จัดลำดับคอลัมน์แสดงผล: ช่องคะแนนทั่วไป -> รวมคะแนน -> เกรด -> เก็บเกรด 4 เพิ่มอีก
+      const displayCols = regularCols.map(function (c) {
+        return { kind: "regular", title: c.title, col: c };
+      });
+      displayCols.push({ kind: "total", title: totalDbCol ? totalDbCol.title : "รวมคะแนน", col: totalDbCol });
+      displayCols.push({ kind: "grade", title: gradeDbCol ? gradeDbCol.title : "เกรด", col: gradeDbCol });
+      displayCols.push({ kind: "need4", title: need4DbCol ? need4DbCol.title : "เก็บเกรด 4 เพิ่มอีก", col: need4DbCol });
+
       const table = head.closest("table");
       table?.classList.add("teacher-scores-table", "teacher-jobs-table");
-      table?.parentElement?.classList.add("teacher-jobs-scroll");
-      ensureExportButton("teacher-export-scores", "teacher-add-score", table?.parentElement || head, exportTeacherScoresExcel);
+      const scrollWrapper = table?.parentElement;
+      scrollWrapper?.classList.add("teacher-jobs-scroll");
+      ensureExportButton("teacher-export-scores", "teacher-add-score", scrollWrapper || head, exportTeacherScoresExcel);
 
-      const titles = ["ลำดับ", "รหัสนักเรียน", "ชื่อ-นามสกุล", "เลขที่"]
-        .concat(columns.map(function (item) {
-          return item.title;
-        }));
+      // สร้างแผงควบคุมด้านบนตารางคะแนน (เลือกช่วงรวมคะแนน + ปุ่มซ่อน/แสดงต่อนักเรียน + สถานะวางจาก Excel/Sheets)
+      let controlPanel = document.getElementById("teacher-scores-control-panel");
+      if (!controlPanel && scrollWrapper && scrollWrapper.parentElement) {
+        controlPanel = document.createElement("div");
+        controlPanel.id = "teacher-scores-control-panel";
+        scrollWrapper.parentElement.insertBefore(controlPanel, scrollWrapper);
+      }
 
-      makeHeaderRow(head, titles);
-      columns.forEach(function (column, index) {
-        const button = document.createElement("button");
-        button.type = "button";
-        button.className = "teacher-delete-button";
-        button.textContent = "ลบ";
-        button.setAttribute("aria-label", "ลบคะแนน " + column.title);
-        button.addEventListener("click", async function () {
-          if (body.querySelector(".teacher-saving")) return alert("กำลังบันทึกอยู่ กรุณารอสักครู่");
-          if (await deleteTeacherColumn("teacher_delete_score", room, column, "คะแนน", button)) {
-            await loadTeacherScores();
+      let sumCfg = loadSumConfig(room, regularCols);
+      const rowRefs = [];
+      const syncQueues = new Map();
+
+      function queueSaveDbCell(student, dbCol, newValue, inputEl) {
+        if (!dbCol) return;
+        const cleanNew = newValue == null ? "" : String(newValue).trim();
+        const oldVal = (student.scores || {})[dbCol.column];
+        const cleanOld = oldVal == null ? "" : String(oldVal).trim();
+        if (cleanNew === cleanOld) return;
+        if (
+          cleanNew !== "" &&
+          cleanOld !== "" &&
+          /^-?\d+(\.\d+)?$/.test(cleanNew) &&
+          /^-?\d+(\.\d+)?$/.test(cleanOld) &&
+          Number(cleanNew) === Number(cleanOld)
+        ) {
+          return;
+        }
+
+        const key = student.id + "::" + dbCol.id;
+        if (inputEl) inputEl.classList.add("teacher-saving");
+
+        const prev = syncQueues.get(key) || Promise.resolve();
+        const next = prev.then(async function () {
+          try {
+            await sendTeacherAction("teacher_update_score", {
+              ...room,
+              studentId: student.id,
+              column: dbCol.column,
+              colId: dbCol.id,
+              score: cleanNew
+            });
+            (student.scores || (student.scores = {}))[dbCol.column] = cleanNew;
+          } catch (err) {
+            console.error("บันทึกคะแนนอัตโนมัติไม่สำเร็จ:", err);
+          } finally {
+            if (inputEl) inputEl.classList.remove("teacher-saving");
           }
         });
+        syncQueues.set(key, next);
+      }
+
+      function recalculateAllRows(syncFormulasToDb) {
+        const includedCols = getIncludedRegularCols(regularCols, sumCfg);
+        rowRefs.forEach(function (ref) {
+          const total = calcTotalScore(ref.student, includedCols);
+          const grade = calcGradeFromTotal(total);
+          const need4 = calcNeed4FromTotal(total);
+
+          if (ref.totalEl) ref.totalEl.textContent = String(total);
+          if (ref.gradeEl) ref.gradeEl.textContent = grade;
+          if (ref.need4El) ref.need4El.textContent = need4;
+
+          if (syncFormulasToDb) {
+            if (totalDbCol) queueSaveDbCell(ref.student, totalDbCol, String(total), null);
+            if (gradeDbCol) queueSaveDbCell(ref.student, gradeDbCol, grade, null);
+            if (need4DbCol) queueSaveDbCell(ref.student, need4DbCol, need4, null);
+          }
+        });
+      }
+
+      function renderControlPanel() {
+        if (!controlPanel) return;
+        controlPanel.replaceChildren();
+        controlPanel.className = "mb-4 rounded-2xl border border-purple-200 bg-purple-50/70 p-4 text-sm text-gray-700";
+
+        // แถวที่ 1: ตัวเลือกช่วงช่องรวมคะแนน
+        const topRow = document.createElement("div");
+        topRow.className = "flex flex-wrap items-center justify-between gap-3";
+
+        const rangeBox = document.createElement("div");
+        rangeBox.className = "flex flex-wrap items-center gap-2";
+
+        const rangeTitle = document.createElement("span");
+        rangeTitle.className = "font-bold text-purple-900";
+        rangeTitle.textContent = "🧮 ช่องรวมคะแนน:";
+        rangeBox.appendChild(rangeTitle);
+
+        if (regularCols.length > 0) {
+          const lblStart = document.createElement("span");
+          lblStart.textContent = "รวมตั้งแต่";
+          const selStart = document.createElement("select");
+          selStart.className = "rounded-lg border border-purple-300 bg-white px-2.5 py-1.5 text-sm font-medium text-gray-800";
+
+          const lblEnd = document.createElement("span");
+          lblEnd.textContent = "ถึง";
+          const selEnd = document.createElement("select");
+          selEnd.className = "rounded-lg border border-purple-300 bg-white px-2.5 py-1.5 text-sm font-medium text-gray-800";
+
+          regularCols.forEach(function (col, idx) {
+            const opt1 = new Option((idx + 1) + ". " + col.title, String(idx));
+            const opt2 = new Option((idx + 1) + ". " + col.title, String(idx));
+            selStart.add(opt1);
+            selEnd.add(opt2);
+          });
+
+          selStart.value = String(sumCfg.startIdx);
+          selEnd.value = String(sumCfg.endIdx);
+
+          selStart.addEventListener("change", function () {
+            const s = Number(selStart.value);
+            const e = Math.max(s, Number(selEnd.value));
+            selEnd.value = String(e);
+            sumCfg.startIdx = s;
+            sumCfg.endIdx = e;
+            saveSumConfig(room, sumCfg);
+            renderControlPanel();
+            recalculateAllRows(true);
+          });
+
+          selEnd.addEventListener("change", function () {
+            const e = Number(selEnd.value);
+            const s = Math.min(e, Number(selStart.value));
+            selStart.value = String(s);
+            sumCfg.startIdx = s;
+            sumCfg.endIdx = e;
+            saveSumConfig(room, sumCfg);
+            renderControlPanel();
+            recalculateAllRows(true);
+          });
+
+          rangeBox.append(lblStart, selStart, lblEnd, selEnd);
+        } else {
+          const noColNote = document.createElement("span");
+          noColNote.className = "text-gray-500";
+          noColNote.textContent = "(ยังไม่มีหัวข้อคะแนนสำหรับรวม)";
+          rangeBox.appendChild(noColNote);
+        }
+
+        // แถวปุ่มลัด ซ่อน/แสดงทุกช่องต่อนักเรียน
+        const visBox = document.createElement("div");
+        visBox.className = "flex flex-wrap items-center gap-2";
+
+        const showAllBtn = document.createElement("button");
+        showAllBtn.type = "button";
+        showAllBtn.className = "rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100";
+        showAllBtn.textContent = "👁️ ให้นักเรียนเห็นทุกช่อง";
+
+        const hideAllBtn = document.createElement("button");
+        hideAllBtn.type = "button";
+        hideAllBtn.className = "rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100";
+        hideAllBtn.textContent = "🙈 ซ่อนทุกช่องจากนักเรียน";
+
+        async function setAllColumnsVisibility(hide) {
+          showAllBtn.disabled = true;
+          hideAllBtn.disabled = true;
+          try {
+            const targets = displayCols.map(function (d) { return d.title; });
+            await Promise.all(targets.map(function (title) {
+              return supabaseRpc("dash_teacher_set_score_visibility", {
+                p_token: sessionStorage.getItem("teacherToken") || "",
+                p_subject: room.subject,
+                p_room: String(room.room),
+                p_col_title: title,
+                p_is_hidden: hide
+              });
+            }));
+            targets.forEach(function (title) {
+              if (hide) hiddenSet.add(title.trim());
+              else hiddenSet.delete(title.trim());
+            });
+            updateVisibilityButtons();
+          } catch (err) {
+            showError(err);
+          } finally {
+            showAllBtn.disabled = false;
+            hideAllBtn.disabled = false;
+          }
+        }
+
+        showAllBtn.addEventListener("click", function () { setAllColumnsVisibility(false); });
+        hideAllBtn.addEventListener("click", function () { setAllColumnsVisibility(true); });
+        visBox.append(showAllBtn, hideAllBtn);
+
+        topRow.append(rangeBox, visBox);
+        controlPanel.appendChild(topRow);
+
+        // แถวที่ 2: ติ๊กเลือก/ยกเว้นรายช่องในช่วงที่เลือก (กรณีมีช่องคั่นกลางที่ไม่ต้องการรวม)
+        if (regularCols.length > 1) {
+          const checkRow = document.createElement("div");
+          checkRow.className = "mt-2.5 flex flex-wrap items-center gap-3 border-t border-purple-200/70 pt-2.5 text-xs";
+
+          const checkLabel = document.createElement("span");
+          checkLabel.className = "font-semibold text-gray-600";
+          checkLabel.textContent = "ช่องที่นำมารวม:";
+          checkRow.appendChild(checkLabel);
+
+          const excludedSet = new Set((sumCfg.excludedIds || []).map(String));
+          regularCols.forEach(function (col, idx) {
+            const inRange = idx >= sumCfg.startIdx && idx <= sumCfg.endIdx;
+            const lbl = document.createElement("label");
+            lbl.className = "inline-flex items-center gap-1.5 rounded-md px-2 py-1 " +
+              (inRange ? "bg-white border border-purple-200 text-gray-800 cursor-pointer" : "bg-gray-100 text-gray-400");
+            const cb = document.createElement("input");
+            cb.type = "checkbox";
+            cb.disabled = !inRange;
+            cb.checked = inRange && !excludedSet.has(String(col.id));
+            cb.addEventListener("change", function () {
+              const nextEx = new Set((sumCfg.excludedIds || []).map(String));
+              if (cb.checked) nextEx.delete(String(col.id));
+              else nextEx.add(String(col.id));
+              sumCfg.excludedIds = Array.from(nextEx);
+              saveSumConfig(room, sumCfg);
+              recalculateAllRows(true);
+            });
+            lbl.append(cb, document.createTextNode((idx + 1) + ". " + col.title));
+            checkRow.appendChild(lbl);
+          });
+
+          controlPanel.appendChild(checkRow);
+        }
+
+        // แถวที่ 3: คำแนะนำสูตรและการวางจาก Excel/Sheets + สถานะการวาง
+        const hintRow = document.createElement("div");
+        hintRow.className = "mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600";
+        const hintText = document.createElement("span");
+        hintText.textContent = "💡 คลิกช่องคะแนนช่องแรกแล้วกดวาง (Ctrl+V / Cmd+V) จาก Excel หรือ Google Sheets ได้ทันที • เกรดและเก็บเกรด 4 คำนวณอัตโนมัติ";
+        const pasteStatus = document.createElement("span");
+        pasteStatus.id = "teacher-paste-status";
+        pasteStatus.className = "font-semibold text-purple-700";
+        hintRow.append(hintText, pasteStatus);
+        controlPanel.appendChild(hintRow);
+      }
+
+      // สร้างหัวตาราง
+      const titles = ["ลำดับ", "รหัสนักเรียน", "ชื่อ-นามสกุล", "เลขที่"]
+        .concat(displayCols.map(function (item) { return item.title; }));
+      makeHeaderRow(head, titles);
+
+      const visButtons = [];
+      function updateVisibilityButtons() {
+        visButtons.forEach(function (item) {
+          const isHidden = hiddenSet.has(item.title.trim());
+          item.btn.textContent = isHidden ? "🙈 ซ่อนจากนักเรียน" : "👁️ นักเรียนเห็น";
+          item.btn.className = isHidden
+            ? "rounded-md border border-amber-300 bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-200"
+            : "rounded-md border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100";
+        });
+      }
+
+      displayCols.forEach(function (dCol, index) {
         const headCell = head.querySelector("tr").children[index + 4];
         const actions = document.createElement("div");
-        actions.className = "teacher-head-actions";
+        actions.className = "teacher-head-actions mt-1 flex flex-wrap items-center gap-1";
 
-        const renameButton = document.createElement("button");
-        renameButton.type = "button";
-        renameButton.className = "teacher-rename-button";
-        renameButton.textContent = "แก้ชื่อ";
-        renameButton.setAttribute("aria-label", "เปลี่ยนชื่อ " + column.title);
-        renameButton.addEventListener("click", async function () {
-          if (body.querySelector(".teacher-saving")) return alert("กำลังบันทึกอยู่ กรุณารอสักครู่");
-          const name = prompt("ชื่อหัวข้อคะแนนใหม่", column.title);
-          if (name === null || !name.trim() || name.trim() === column.title) return;
+        // ปุ่มซ่อน/แสดงรายช่องบนหัวตาราง
+        const visBtn = document.createElement("button");
+        visBtn.type = "button";
+        visBtn.addEventListener("click", async function () {
+          const currentHidden = hiddenSet.has(dCol.title.trim());
+          const nextHidden = !currentHidden;
+          visBtn.disabled = true;
           try {
-            await sendTeacherAction("teacher_rename_score", {
-              ...room, column: column.column, colId: column.id, title: column.title, newTitle: name.trim()
+            await supabaseRpc("dash_teacher_set_score_visibility", {
+              p_token: sessionStorage.getItem("teacherToken") || "",
+              p_subject: room.subject,
+              p_room: String(room.room),
+              p_col_title: dCol.title,
+              p_is_hidden: nextHidden
             });
-            await loadTeacherScores();
-          } catch (error) { showError(error); }
+            if (nextHidden) hiddenSet.add(dCol.title.trim());
+            else hiddenSet.delete(dCol.title.trim());
+            updateVisibilityButtons();
+          } catch (error) {
+            showError(error);
+          } finally {
+            visBtn.disabled = false;
+          }
         });
+        visButtons.push({ title: dCol.title, btn: visBtn });
+        actions.appendChild(visBtn);
 
-        actions.appendChild(renameButton);
-        actions.appendChild(button);
+        if (dCol.col) {
+          const column = dCol.col;
+          const renameButton = document.createElement("button");
+          renameButton.type = "button";
+          renameButton.className = "teacher-rename-button";
+          renameButton.textContent = "แก้ชื่อ";
+          renameButton.setAttribute("aria-label", "เปลี่ยนชื่อ " + column.title);
+          renameButton.addEventListener("click", async function () {
+            if (body.querySelector(".teacher-saving")) return alert("กำลังบันทึกอยู่ กรุณารอสักครู่");
+            const name = prompt("ชื่อหัวข้อคะแนนใหม่", column.title);
+            if (name === null || !name.trim() || name.trim() === column.title) return;
+            try {
+              await sendTeacherAction("teacher_rename_score", {
+                ...room, column: column.column, colId: column.id, title: column.title, newTitle: name.trim()
+              });
+              await loadTeacherScores();
+            } catch (error) { showError(error); }
+          });
+
+          const delButton = document.createElement("button");
+          delButton.type = "button";
+          delButton.className = "teacher-delete-button";
+          delButton.textContent = "ลบ";
+          delButton.setAttribute("aria-label", "ลบคะแนน " + column.title);
+          delButton.addEventListener("click", async function () {
+            if (body.querySelector(".teacher-saving")) return alert("กำลังบันทึกอยู่ กรุณารอสักครู่");
+            if (await deleteTeacherColumn("teacher_delete_score", room, column, "คะแนน", delButton)) {
+              await loadTeacherScores();
+            }
+          });
+
+          actions.append(renameButton, delButton);
+        } else {
+          const badge = document.createElement("span");
+          badge.className = "rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-semibold text-purple-800";
+          badge.textContent = "คำนวณอัตโนมัติ";
+          actions.appendChild(badge);
+        }
+
         headCell.appendChild(actions);
       });
 
+      updateVisibilityButtons();
+      renderControlPanel();
+
+      // สร้างแถวข้อมูลนักเรียน
       body.replaceChildren();
+      const editableInputGrid = [];
 
-      students.forEach(function (student, index) {
+      students.forEach(function (student, rIdx) {
         const tr = document.createElement("tr");
-
-        tr.appendChild(makeCell(index + 1));
+        tr.appendChild(makeCell(rIdx + 1));
         tr.appendChild(makeCell(student.id));
         tr.appendChild(makeCell(student.name));
         tr.appendChild(makeCell(studentNumber(student)));
 
-        columns.forEach(function (column) {
-          const td = makeCell("");
-          const input = document.createElement("input");
+        const rowInputs = [];
+        let totalEl = null;
+        let gradeEl = null;
+        let need4El = null;
 
-          input.type = "number";
-          input.step = "any";
-          input.className = "w-24 rounded-lg border border-gray-300 p-2 text-sm";
+        displayCols.forEach(function (dCol) {
+          if (dCol.kind === "regular") {
+            const column = dCol.col;
+            const td = makeCell("");
+            const input = document.createElement("input");
+            input.type = "number";
+            input.step = "any";
+            input.className = "w-24 rounded-lg border border-gray-300 p-2 text-sm";
+            input.dataset.rowIdx = String(rIdx);
+            input.dataset.regIdx = String(rowInputs.length);
 
-          let original = (student.scores || {})[column.column];
-          input.value = original == null ? "" : original;
+            let original = (student.scores || {})[column.column];
+            input.value = original == null ? "" : original;
 
-          let queue = Promise.resolve();
-          input.addEventListener("change", function () {
-            const value = input.value;
-            input.classList.add("teacher-saving");
-
-            queue = queue.then(async function () {
-              try {
-                await sendTeacherAction("teacher_update_score", {
-                  ...room,
-                  studentId: student.id,
-                  column: column.column,
-                  colId: column.id,
-                  score: value
-                });
-                original = value;
-                (student.scores || (student.scores = {}))[column.column] = value;
-              } catch (error) {
-                showError(error);
-                input.value = original == null ? "" : original;
-              } finally {
-                input.classList.remove("teacher-saving");
-              }
+            input.addEventListener("input", function () {
+              (student.scores || (student.scores = {}))[column.column] = input.value;
+              recalculateAllRows(false);
             });
-          });
 
-          td.appendChild(input);
-          tr.appendChild(td);
+            input.addEventListener("change", function () {
+              const value = input.value;
+              (student.scores || (student.scores = {}))[column.column] = value;
+              recalculateAllRows(true);
+
+              if (String(value) === String(original == null ? "" : original)) return;
+              input.classList.add("teacher-saving");
+              const key = student.id + "::" + column.id;
+              const prev = syncQueues.get(key) || Promise.resolve();
+              const next = prev.then(async function () {
+                try {
+                  await sendTeacherAction("teacher_update_score", {
+                    ...room,
+                    studentId: student.id,
+                    column: column.column,
+                    colId: column.id,
+                    score: value
+                  });
+                  original = value;
+                } catch (error) {
+                  showError(error);
+                  input.value = original == null ? "" : original;
+                  (student.scores || (student.scores = {}))[column.column] = original;
+                  recalculateAllRows(true);
+                } finally {
+                  input.classList.remove("teacher-saving");
+                }
+              });
+              syncQueues.set(key, next);
+            });
+
+            rowInputs.push({
+              input: input,
+              student: student,
+              column: column,
+              getOriginal: function () { return original; },
+              setOriginal: function (v) { original = v; }
+            });
+            td.appendChild(input);
+            tr.appendChild(td);
+          } else {
+            const td = makeCell("");
+            const pill = document.createElement("div");
+            pill.className = dCol.kind === "total"
+              ? "inline-block min-w-[4.5rem] rounded-lg bg-purple-100 px-3 py-1.5 text-center text-sm font-bold text-purple-900"
+              : dCol.kind === "grade"
+                ? "inline-block min-w-[4.5rem] rounded-lg bg-emerald-100 px-3 py-1.5 text-center text-sm font-bold text-emerald-900"
+                : "inline-block min-w-[4.5rem] rounded-lg bg-amber-100 px-3 py-1.5 text-center text-sm font-bold text-amber-900";
+            td.appendChild(pill);
+            tr.appendChild(td);
+
+            if (dCol.kind === "total") totalEl = pill;
+            if (dCol.kind === "grade") gradeEl = pill;
+            if (dCol.kind === "need4") need4El = pill;
+          }
         });
 
+        editableInputGrid.push(rowInputs);
+        rowRefs.push({ student: student, totalEl: totalEl, gradeEl: gradeEl, need4El: need4El });
         body.appendChild(tr);
       });
+
+      // รองรับการคัดลอกและกดวาง (Ctrl+V / Cmd+V) จาก Google Sheets หรือ Excel
+      body.onpaste = async function (event) {
+        const target = event.target;
+        if (!target || target.tagName !== "INPUT" || target.dataset.rowIdx === undefined) return;
+
+        const text = (event.clipboardData || window.clipboardData)?.getData("text/plain") || "";
+        if (!text.includes("\t") && !text.includes("\n")) return;
+
+        event.preventDefault();
+        const startRow = Number(target.dataset.rowIdx);
+        const startCol = Number(target.dataset.regIdx);
+
+        const rawLines = text.replace(/\r\n/g, "\n").replace(/\r/g, "\n").split("\n");
+        if (rawLines.length > 1 && rawLines[rawLines.length - 1] === "") rawLines.pop();
+
+        const matrix = rawLines.map(function (line) { return line.split("\t"); });
+        const tasks = [];
+
+        matrix.forEach(function (cells, rOffset) {
+          const targetRow = editableInputGrid[startRow + rOffset];
+          if (!targetRow) return;
+
+          cells.forEach(function (rawCell, cOffset) {
+            const cellObj = targetRow[startCol + cOffset];
+            if (!cellObj) return;
+
+            const trimmed = String(rawCell == null ? "" : rawCell).trim().replace(/,/g, "");
+            if (trimmed !== "" && !/^-?\d+(\.\d+)?$/.test(trimmed)) return;
+
+            cellObj.input.value = trimmed;
+            (cellObj.student.scores || (cellObj.student.scores = {}))[cellObj.column.column] = trimmed;
+
+            if (String(trimmed) !== String(cellObj.getOriginal() == null ? "" : cellObj.getOriginal())) {
+              tasks.push({ cellObj: cellObj, value: trimmed });
+            }
+          });
+        });
+
+        recalculateAllRows(true);
+
+        const statusEl = document.getElementById("teacher-paste-status");
+        if (!tasks.length) {
+          if (statusEl) statusEl.textContent = "วางข้อมูลแล้ว (ไม่มีค่าที่เปลี่ยนแปลง)";
+          return;
+        }
+
+        if (statusEl) statusEl.textContent = "กำลังบันทึกคะแนนที่วาง " + tasks.length + " ช่อง...";
+        let savedCount = 0;
+
+        for (let i = 0; i < tasks.length; i += 8) {
+          const batch = tasks.slice(i, i + 8);
+          await Promise.all(batch.map(async function (t) {
+            t.cellObj.input.classList.add("teacher-saving");
+            try {
+              await sendTeacherAction("teacher_update_score", {
+                ...room,
+                studentId: t.cellObj.student.id,
+                column: t.cellObj.column.column,
+                colId: t.cellObj.column.id,
+                score: t.value
+              });
+              t.cellObj.setOriginal(t.value);
+              savedCount++;
+            } catch (err) {
+              console.error("บันทึกช่องที่วางไม่สำเร็จ:", err);
+            } finally {
+              t.cellObj.input.classList.remove("teacher-saving");
+            }
+          }));
+          if (statusEl) statusEl.textContent = "กำลังบันทึก " + savedCount + "/" + tasks.length + " ช่อง...";
+        }
+
+        if (statusEl) {
+          statusEl.textContent = "บันทึกคะแนนที่วางสำเร็จ " + savedCount + " ช่อง ✓";
+          setTimeout(function () {
+            if (statusEl.textContent.includes("สำเร็จ")) statusEl.textContent = "";
+          }, 4000);
+        }
+      };
+
+      // คำนวณค่าเริ่มต้นทันทีเมื่อเปิดตาราง (และซิงก์ค่าเกรด/เก็บเกรด 4 ให้ตรงกับผลรวมปัจจุบัน)
+      recalculateAllRows(true);
 
       if (students.length === 0) {
         const tr = document.createElement("tr");
@@ -2897,10 +3454,10 @@ if (document.readyState === "loading") {
   }
 
   window.addEventListener("teacherLoginSuccess", function () {
-  analytics.data = null;
-  analytics.subject = null;
-  loadAnalytics(true);
-});
+    analytics.data = null;
+    analytics.subject = null;
+    loadAnalytics(true);
+  });
   document.addEventListener("click", function (event) {
     const t = event.target;
     if (!t.closest) return;
@@ -3209,6 +3766,7 @@ function resetApp() {
   show("teacher-room-selection", "teacher-management-menu", "teacher-login-open");
   clear("teacher-work-cards", "teacher-jobs-head", "teacher-jobs-body",
     "teacher-scores-head", "teacher-scores-body", "teacher-student-list", "teacher-messages-body");
+  document.getElementById("teacher-scores-control-panel")?.remove();
   document.querySelectorAll(".teacher-room-count").forEach((el) => el.remove());
   document.getElementById("teacher-undo-bar")?.remove();
   const roomGrid = byId("teacher-room-grid");
