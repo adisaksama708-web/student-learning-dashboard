@@ -5,7 +5,6 @@
 (function () {
   "use strict";
 
-  var API = window.__API_URL || "";
   var SB_CFG = window.__SUPABASE_CONFIG || {};
   var sb = (window.supabase && SB_CFG.url && SB_CFG.anonKey)
     ? window.supabase.createClient(SB_CFG.url, SB_CFG.anonKey)
@@ -257,14 +256,12 @@
       msg.textContent = "";
       if (codeInput && !codeInput.value.trim()) { msg.textContent = "กรุณากรอกรหัสเข้าสอบ"; codeInput.focus(); return; }
 
-      // ขอเต็มจอตอนที่ยังอยู่ในจังหวะที่ผู้ใช้กดปุ่ม
       try {
         var root = document.documentElement;
         var req = root.requestFullscreen || root.webkitRequestFullscreen;
         if (req) { var p = req.call(root); if (p && p.catch) p.catch(function () {}); }
       } catch (err) {}
 
-      // อัปเดตชื่อ-เลขที่ล่าสุดจากหน้าจอ
       student = readStudentProfileFromDOM(student);
       go.disabled = true; later.disabled = true;
       go.textContent = "กำลังเตรียมข้อสอบ...";
@@ -443,7 +440,6 @@
     foot.appendChild(footSubmit);
     page.appendChild(foot);
 
-    // ผ้าคลุมเมื่อออกจากหน้าสอบ
     var cover = h("div", "ex-cover hidden");
     var coverBox = h("div", "ex-cover-box");
     coverBox.appendChild(h("div", "ex-cover-icon", "⚠️"));
@@ -510,7 +506,6 @@
     }
     var saveTimer = setInterval(function () { saveAnswers(false); }, 20000);
 
-    // ---------- ตรวจจับการออกจากหน้าสอบ ----------
     function reportAway(reason) {
       if (s.ended || s.submitting || s.away) return;
       s.away = true;
@@ -590,7 +585,6 @@
       }, 250);
     });
 
-    // ---------- กันคัดลอก/ทางลัด ----------
     function stop(e) { e.preventDefault(); e.stopPropagation(); }
     on(document, "contextmenu", stop);
     on(document, "copy", stop);
@@ -650,7 +644,6 @@
       if (!s.ended) toast("กำลังสอบอยู่ ไม่สามารถย้อนกลับได้", "warn");
     });
 
-    // ---------- ส่งข้อสอบ ----------
     function submit(reason) {
       if (s.ended || s.submitting) return;
       s.submitting = true;
@@ -786,39 +779,63 @@
     syncPage();
   }
 
-  function roomsFromDashboard() {
-    var data = window.teacherRoomData || [];
+  function buildRoomsStructure(roomsList, subjectLabels) {
     var order = [], map = {};
-    data.forEach(function (r) {
+    (roomsList || []).forEach(function (r) {
       if (!map[r.subject]) {
-        map[r.subject] = { key: r.subject, label: window.teacherSubjectLabel ? window.teacherSubjectLabel(r.subject) : r.subject, rooms: [] };
+        var label = (subjectLabels && subjectLabels[r.subject]) ||
+          (window.teacherSubjectLabel ? window.teacherSubjectLabel(r.subject) : r.subject);
+        map[r.subject] = { key: r.subject, label: label, rooms: [] };
         order.push(r.subject);
       }
+      var list = Array.isArray(r.studentList) ? r.studentList : (Array.isArray(r.students) ? r.students : []);
       map[r.subject].rooms.push({
         room: String(r.room),
+        rawLabel: String(r.roomLabel || r.room),
         label: "ห้อง " + (r.roomLabel || r.room),
-        students: Array.isArray(r.students) ? r.students : []
+        students: list
       });
     });
     return order.map(function (k) { return map[k]; });
+  }
+
+  function roomsFromDashboard() {
+    return buildRoomsStructure(window.teacherRoomData || [], window.teacherSubjectLabels || {});
   }
 
   function loadRooms() {
     var local = roomsFromDashboard();
     if (local.length) { T.rooms = local; return Promise.resolve(T.rooms); }
     if (T.rooms && T.rooms.length) return Promise.resolve(T.rooms);
-    if (!API) return Promise.resolve([]);
-    return fetch(API + "?action=rooms").then(function (r) { return r.json(); }).then(function (d) {
-      T.rooms = d.subjects || [];
-      return T.rooms;
-    }).catch(function () { return []; });
+    var token = sessionStorage.getItem("teacherToken");
+    if (token && window.__SUPABASE_RPC) {
+      return window.__SUPABASE_RPC("dash_teacher_get_overview", { p_token: token }).then(function (data) {
+        if (data && data.success && Array.isArray(data.rooms)) {
+          window.teacherRoomData = data.rooms;
+          window.teacherSubjectLabels = data.subjectLabels || {};
+          T.rooms = buildRoomsStructure(data.rooms, data.subjectLabels);
+          return T.rooms;
+        }
+        return [];
+      }).catch(function () { return []; });
+    }
+    return Promise.resolve([]);
+  }
+
+  function normRoom(v) {
+    return String(v || "").replace(/^ห้อง\s*/i, "").replace(/^ม\.\d+\//, "").trim();
   }
 
   function roomObjOf(subject, room) {
     var found = null;
+    var targetNorm = normRoom(room);
     (T.rooms || []).forEach(function (s) {
       if (s.key !== subject) return;
-      s.rooms.forEach(function (r) { if (String(r.room) === String(room)) found = r; });
+      s.rooms.forEach(function (r) {
+        if (String(r.room) === String(room) || normRoom(r.room) === targetNorm || String(r.rawLabel) === String(room)) {
+          found = r;
+        }
+      });
     });
     return found;
   }
@@ -842,7 +859,6 @@
       var rawExams = res[0] || [];
       var subs = (res[1] && res[1].data) || [];
 
-      // สรุปจำนวนผู้เข้าสอบแยกตาม assignment_id
       var statMap = {};
       subs.forEach(function (s) {
         if (!statMap[s.assignment_id]) statMap[s.assignment_id] = { started: 0, running: 0, done: 0, violators: 0 };
@@ -988,7 +1004,6 @@
     panel.replaceChildren();
     panel.appendChild(headerBar("ข้อสอบออนไลน์", "จัดการคลังข้อสอบและติดตามการสอบแบบเรียลไทม์", "← กลับหน้าหลัก", closePanel));
 
-    // คลังข้อสอบ
     var bank = h("div", "tex-block");
     var bh = h("div", "tex-block-head");
     bh.appendChild(h("h3", "", "คลังข้อสอบ"));
@@ -1017,7 +1032,6 @@
     });
     panel.appendChild(bank);
 
-    // การสอบที่มอบหมาย
     var asg = h("div", "tex-block");
     var ah = h("div", "tex-block-head");
     ah.appendChild(h("h3", "", "การสอบที่มอบหมายให้ห้อง"));
@@ -1277,7 +1291,6 @@
     adds.appendChild(a1); adds.appendChild(a2); adds.appendChild(summary);
     panel.appendChild(adds);
 
-    // นำเข้าแบบวางข้อความ
     var imp = document.createElement("details");
     imp.className = "tex-import";
     imp.appendChild(h("summary", "", "วางข้อสอบจาก Word/ข้อความ (นำเข้าเร็ว)"));
@@ -1412,7 +1425,6 @@
         var targets = checks.filter(function (c) { return c.cb.checked; });
         if (!targets.length) { toast("กรุณาเลือกห้องอย่างน้อย 1 ห้อง", "warn"); return; }
 
-        // จัดกลุ่มห้องตามรายวิชา
         var bySubj = {};
         targets.forEach(function (t) {
           if (!bySubj[t.subject]) bySubj[t.subject] = [];
@@ -1461,7 +1473,6 @@
 
     loadRooms().then(function () { return pollMonitor(true); });
 
-    // เชื่อมต่อ Supabase Realtime เพื่ออัปเดตทันทีเมื่อนักเรียนเริ่มสอบ สลับแท็บ หรือส่งข้อสอบ
     if (sb) {
       T.monitorChannel = sb.channel("exam-monitor-" + assignId)
         .on("postgres_changes", {
@@ -1483,7 +1494,6 @@
         .subscribe();
     }
 
-    // ตัวสำรองดึงข้อมูลซ้ำทุก 15 วินาที
     T.pollTimer = setInterval(function () {
       if (document.hidden || T.monitorId !== assignId) return;
       pollMonitor(false);
@@ -1496,7 +1506,6 @@
     var subs = raw.submissions || [];
     var logs = raw.tab_logs || [];
 
-    // หาเหตุการณ์ล่าสุดของแต่ละ submission
     var latestLogMap = {};
     logs.forEach(function (l) {
       if (!latestLogMap[l.submission_id]) {
@@ -1542,11 +1551,11 @@
       };
     }
 
-    roster.forEach(function (r) {
+    roster.forEach(function (r, idx) {
       var sid = String(r.id || r.studentId || r.code || "");
       if (!sid) return;
       seen[sid] = true;
-      students.push(toRow(sid, r.number || r.no, r.name, subMap[sid]));
+      students.push(toRow(sid, r.number || r.no || (idx + 1), r.name, subMap[sid]));
     });
 
     subs.forEach(function (s) {
