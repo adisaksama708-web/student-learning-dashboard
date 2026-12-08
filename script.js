@@ -2896,7 +2896,11 @@ if (document.readyState === "loading") {
     }
   }
 
-  window.addEventListener("teacherLoginSuccess", function () { analytics.data = null; loadAnalytics(true); });
+  window.addEventListener("teacherLoginSuccess", function () {
+  analytics.data = null;
+  analytics.subject = null;
+  loadAnalytics(true);
+});
   document.addEventListener("click", function (event) {
     const t = event.target;
     if (!t.closest) return;
