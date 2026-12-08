@@ -545,12 +545,19 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
     grid.innerHTML = '';
     let done = 0, total = 0, pending = 0;
     const assignments = data.assignments || [];
-    const pendingStatuses = new Set(['missing', 'ไม่ส่ง', 'ยังไม่ส่ง', 'ยังไม่ได้ส่ง']);
-    assignments.forEach((a, i) => {
-      total++;
+    const pendingStatuses = new Set(['missing', 'absent', 'ไม่ส่ง', 'ยังไม่ส่ง', 'ยังไม่ได้ส่ง', 'ไม่มาโรงเรียน']);
+    const pendingKeywords = ['missing', 'absent', 'ไม่ส่ง', 'ยังไม่ส่ง', 'ยังไม่ได้ส่ง', 'ไม่มาโรงเรียน'];
+    const isPendingWork = (a) => {
       const normalizedStatus = String(a.status || '').trim().toLowerCase();
       const normalizedStatusText = String(a.statusText || '').trim().toLowerCase();
-      const isPending = pendingStatuses.has(normalizedStatus) || pendingStatuses.has(normalizedStatusText) || ['missing', 'ไม่ส่ง', 'ยังไม่ส่ง', 'ยังไม่ได้ส่ง'].some(label => normalizedStatus.includes(label) || normalizedStatusText.includes(label));
+      return pendingStatuses.has(normalizedStatus) ||
+        pendingStatuses.has(normalizedStatusText) ||
+        pendingKeywords.some(label => normalizedStatus.includes(label) || normalizedStatusText.includes(label));
+    };
+
+    assignments.forEach((a, i) => {
+      total++;
+      const isPending = isPendingWork(a);
       if (isPending) pending++;
       const status = a.status || '';
       let bgColor = 'bg-red-100';
@@ -646,14 +653,11 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
 
     pendingWorkList.innerHTML = '';
     if (pending > 0) {
-      const pendingItems = assignments.filter((a) => {
-        const status = String(a.status || '').trim().toLowerCase();
-        const statusText = String(a.statusText || '').trim().toLowerCase();
-        return pendingStatuses.has(status) || pendingStatuses.has(statusText) || ['missing', 'ไม่ส่ง', 'ยังไม่ส่ง', 'ยังไม่ได้ส่ง'].some(label => status.includes(label) || statusText.includes(label));
-      });
+      const pendingItems = assignments.filter(isPendingWork);
       pendingItems.forEach((assignment) => {
         const item = document.createElement('div');
-        const isAbsent = String(assignment.status || '').trim().toLowerCase() === 'absent';
+        const isAbsent = String(assignment.status || '').trim().toLowerCase() === 'absent' ||
+          String(assignment.statusText || '').includes('ไม่มาโรงเรียน');
         item.className = isAbsent ? 'pending-dark-card' : '';
         item.innerHTML = `<span class="pending-work-name">${assignment.name || 'งานที่ยังไม่ส่ง'}</span><span class="pending-work-status">${isAbsent ? 'ไม่มาโรงเรียน' : 'ยังไม่ส่ง'}</span>`;
         pendingWorkList.appendChild(item);
@@ -1329,6 +1333,173 @@ if (document.readyState === "loading") {
 
 (function () {
   let lastWork = null;
+  let lastScores = null;
+
+  function downloadCsvFile(filename, rows) {
+    const csv = "\uFEFF" + rows.map(function (row) {
+      return row.map(function (val) {
+        const str = String(val == null ? "" : val).replace(/"/g, '""');
+        return '"' + str + '"';
+      }).join(",");
+    }).join("\r\n");
+
+    const blob = new Blob([csv], { type: "text/csv;charset=utf-8;" });
+    const url = URL.createObjectURL(blob);
+    const link = document.createElement("a");
+    link.href = url;
+    link.download = filename;
+    document.body.appendChild(link);
+    link.click();
+    link.remove();
+    setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+  }
+
+  function getRoomDisplayLabel(room) {
+    const found = (window.teacherRoomData || []).find(function (item) {
+      return String(item.subject || "").trim() === String(room.subject || "").trim() &&
+        String(item.room || "").trim() === String(room.room || "").trim();
+    });
+    return (found && found.roomLabel) ? String(found.roomLabel) : String(room.room || "");
+  }
+
+  function safeFilePart(text) {
+    return String(text || "").trim().replace(/[\/\\:*?"<>|\s]+/g, "_");
+  }
+
+  function ensureExportButton(id, anchorId, fallbackContainer, onClick) {
+    let btn = document.getElementById(id);
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = id;
+      btn.className = "teacher-tool-button";
+      btn.textContent = "📥 ส่งออก Excel (.csv)";
+      const anchor = document.getElementById(anchorId);
+      if (anchor && anchor.parentElement) {
+        anchor.parentElement.insertBefore(btn, anchor);
+      } else if (fallbackContainer && fallbackContainer.parentElement) {
+        const bar = document.createElement("div");
+        bar.className = "mb-3 flex justify-end";
+        bar.appendChild(btn);
+        fallbackContainer.parentElement.insertBefore(bar, fallbackContainer);
+      }
+    }
+    btn.onclick = onClick;
+    return btn;
+  }
+
+  function exportTeacherWorkExcel() {
+    if (!lastWork || !Array.isArray(lastWork.students) || lastWork.students.length === 0) {
+      alert("ยังไม่มีข้อมูลงานหรือรายชื่อนักเรียนสำหรับส่งออก");
+      return;
+    }
+
+    const statusLabels = {
+      missing: "ยังไม่ส่ง",
+      submitted: "ส่งแล้ว",
+      late: "ส่งช้า",
+      absent: "ไม่มาโรงเรียน",
+      no_permission: "ไม่มีสิทธิ์ส่ง"
+    };
+
+    const assignments = lastWork.assignments || [];
+    const header = [
+      "ลำดับ",
+      "เลขที่",
+      "รหัสนักเรียน",
+      "ชื่อ-นามสกุล"
+    ].concat(
+      assignments.map(function (a) { return a.title; }),
+      ["ส่งตรงเวลา (งาน)", "ส่งช้า (งาน)", "รวมส่งแล้ว (งาน)", "ยังไม่ส่ง/ขาด (งาน)", "ไม่มีสิทธิ์ส่ง (งาน)"]
+    );
+
+    const rows = [header];
+
+    lastWork.students.forEach(function (student, index) {
+      let submittedCount = 0;
+      let lateCount = 0;
+      let missingCount = 0;
+      let noPermCount = 0;
+
+      const workCells = assignments.map(function (a) {
+        const raw = (student.statuses || [])[Number(a.column) - 5] || "missing";
+        if (raw === "submitted") submittedCount++;
+        else if (raw === "late") lateCount++;
+        else if (raw === "no_permission") noPermCount++;
+        else missingCount++;
+        return statusLabels[raw] || raw;
+      });
+
+      rows.push([
+        index + 1,
+        studentNumber(student),
+        student.id || "",
+        student.name || ""
+      ].concat(workCells, [
+        submittedCount,
+        lateCount,
+        submittedCount + lateCount,
+        missingCount,
+        noPermCount
+      ]));
+    });
+
+    const subjLabel = window.teacherSubjectLabel ? window.teacherSubjectLabel(lastWork.room.subject) : lastWork.room.subject;
+    const roomLabel = getRoomDisplayLabel(lastWork.room);
+    const filename = "รายการส่งงาน_" + safeFilePart(subjLabel) + "_ห้อง_" + safeFilePart(roomLabel) + ".csv";
+    downloadCsvFile(filename, rows);
+  }
+
+  function exportTeacherScoresExcel() {
+    if (!lastScores || !Array.isArray(lastScores.students) || lastScores.students.length === 0) {
+      alert("ยังไม่มีข้อมูลคะแนนหรือรายชื่อนักเรียนสำหรับส่งออก");
+      return;
+    }
+
+    const columns = lastScores.columns || [];
+    const header = [
+      "ลำดับ",
+      "เลขที่",
+      "รหัสนักเรียน",
+      "ชื่อ-นามสกุล"
+    ].concat(
+      columns.map(function (c) { return c.title; }),
+      ["คะแนนรวม"]
+    );
+
+    const rows = [header];
+
+    lastScores.students.forEach(function (student, index) {
+      let total = 0;
+      let hasNumber = false;
+
+      const scoreCells = columns.map(function (col) {
+        const raw = (student.scores || {})[col.column];
+        const str = raw == null ? "" : String(raw).trim();
+        if (str !== "" && /^-?\d+(\.\d+)?$/.test(str)) {
+          const num = Number(str);
+          total += num;
+          hasNumber = true;
+          return num;
+        }
+        return str;
+      });
+
+      const roundedTotal = hasNumber ? Math.round(total * 100) / 100 : "";
+
+      rows.push([
+        index + 1,
+        studentNumber(student),
+        student.id || "",
+        student.name || ""
+      ].concat(scoreCells, [roundedTotal]));
+    });
+
+    const subjLabel = window.teacherSubjectLabel ? window.teacherSubjectLabel(lastScores.room.subject) : lastScores.room.subject;
+    const roomLabel = getRoomDisplayLabel(lastScores.room);
+    const filename = "คะแนนเก็บ_" + safeFilePart(subjLabel) + "_ห้อง_" + safeFilePart(roomLabel) + ".csv";
+    downloadCsvFile(filename, rows);
+  }
 
   async function sendTeacherAction(action, values = {}) {
     const token = sessionStorage.getItem("teacherToken") || "";
@@ -1566,6 +1737,7 @@ if (document.readyState === "loading") {
       const assignments = data.assignments || [];
       const students = data.students || [];
       lastWork = { room: room, assignments: assignments, students: students };
+      ensureExportButton("teacher-export-jobs", "teacher-add-job", cards, exportTeacherWorkExcel);
 
       if (selectedColumn !== undefined && selectedColumn !== null) {
         selectedTeacherWorkColumn = Number(selectedColumn);
@@ -1889,6 +2061,12 @@ if (document.readyState === "loading") {
 
       const columns = data.columns || [];
       const students = data.students || [];
+      lastScores = { room: room, columns: columns, students: students };
+
+      const table = head.closest("table");
+      table?.classList.add("teacher-scores-table", "teacher-jobs-table");
+      table?.parentElement?.classList.add("teacher-jobs-scroll");
+      ensureExportButton("teacher-export-scores", "teacher-add-score", table?.parentElement || head, exportTeacherScoresExcel);
 
       const titles = ["ลำดับ", "รหัสนักเรียน", "ชื่อ-นามสกุล", "เลขที่"]
         .concat(columns.map(function (item) {
@@ -1934,9 +2112,6 @@ if (document.readyState === "loading") {
         headCell.appendChild(actions);
       });
 
-      const table = head.closest("table");
-      table?.classList.add("teacher-scores-table", "teacher-jobs-table");
-      table?.parentElement?.classList.add("teacher-jobs-scroll");
       body.replaceChildren();
 
       students.forEach(function (student, index) {
@@ -1973,6 +2148,7 @@ if (document.readyState === "loading") {
                   score: value
                 });
                 original = value;
+                (student.scores || (student.scores = {}))[column.column] = value;
               } catch (error) {
                 showError(error);
                 input.value = original == null ? "" : original;
