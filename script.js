@@ -2300,7 +2300,7 @@ if (document.readyState === "loading") {
 
         const rangeTitle = document.createElement("span");
         rangeTitle.className = "font-bold text-purple-900";
-        rangeTitle.textContent = "ช่องรวมคะแนน:";
+        rangeTitle.textContent = "🧮 ช่องรวมคะแนน:";
         rangeBox.appendChild(rangeTitle);
 
         if (regularCols.length > 0) {
@@ -2360,13 +2360,13 @@ if (document.readyState === "loading") {
 
         const showAllBtn = document.createElement("button");
         showAllBtn.type = "button";
-        showAllBtn.className = "rounded-lg border border-blue-300 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-100";
-        showAllBtn.textContent = "ให้นักเรียนเห็นทุกช่อง";
+        showAllBtn.className = "rounded-lg border border-emerald-300 bg-emerald-50 px-3 py-1.5 text-xs font-semibold text-emerald-800 hover:bg-emerald-100";
+        showAllBtn.textContent = "👁️ ให้นักเรียนเห็นทุกช่อง";
 
         const hideAllBtn = document.createElement("button");
         hideAllBtn.type = "button";
-        hideAllBtn.className = "rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100";
-        hideAllBtn.textContent = "ซ่อนทุกช่องจากนักเรียน";
+        hideAllBtn.className = "rounded-lg border border-amber-300 bg-amber-50 px-3 py-1.5 text-xs font-semibold text-amber-900 hover:bg-amber-100";
+        hideAllBtn.textContent = "🙈 ซ่อนทุกช่องจากนักเรียน";
 
         async function setAllColumnsVisibility(hide) {
           showAllBtn.disabled = true;
@@ -2402,7 +2402,7 @@ if (document.readyState === "loading") {
         topRow.append(rangeBox, visBox);
         controlPanel.appendChild(topRow);
 
-        // แถวที่ 2: ติ๊กเลือก/ยกเว้นรายช่องในช่วงที่เลือก
+        // แถวที่ 2: ติ๊กเลือก/ยกเว้นรายช่องในช่วงที่เลือก (กรณีมีช่องคั่นกลางที่ไม่ต้องการรวม)
         if (regularCols.length > 1) {
           const checkRow = document.createElement("div");
           checkRow.className = "mt-2.5 flex flex-wrap items-center gap-3 border-t border-purple-200/70 pt-2.5 text-xs";
@@ -2420,7 +2420,6 @@ if (document.readyState === "loading") {
               (inRange ? "bg-white border border-purple-200 text-gray-800 cursor-pointer" : "bg-gray-100 text-gray-400");
             const cb = document.createElement("input");
             cb.type = "checkbox";
-            cb.className = "h-3.5 w-3.5 rounded border-gray-300 accent-blue-600";
             cb.disabled = !inRange;
             cb.checked = inRange && !excludedSet.has(String(col.id));
             cb.addEventListener("change", function () {
@@ -2438,11 +2437,11 @@ if (document.readyState === "loading") {
           controlPanel.appendChild(checkRow);
         }
 
-        // แถวที่ 3: คำแนะนำการใช้งานและสถานะการวางจาก Excel/Sheets
+        // แถวที่ 3: คำแนะนำสูตรและการวางจาก Excel/Sheets + สถานะการวาง
         const hintRow = document.createElement("div");
         hintRow.className = "mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600";
         const hintText = document.createElement("span");
-        hintText.textContent = "คลิกช่องคะแนนช่องแรกแล้วกดวาง (Ctrl+V / Cmd+V) จาก Excel หรือ Google Sheets ได้ทันที • เกรดและเก็บเกรด 4 คำนวณอัตโนมัติ";
+        hintText.textContent = "💡 คลิกช่องคะแนนช่องแรกแล้วกดวาง (Ctrl+V / Cmd+V) จาก Excel หรือ Google Sheets ได้ทันที • เกรดและเก็บเกรด 4 คำนวณอัตโนมัติ";
         const pasteStatus = document.createElement("span");
         pasteStatus.id = "teacher-paste-status";
         pasteStatus.className = "font-semibold text-purple-700";
@@ -2455,15 +2454,14 @@ if (document.readyState === "loading") {
         .concat(displayCols.map(function (item) { return item.title; }));
       makeHeaderRow(head, titles);
 
-      const visControls = [];
+      const visButtons = [];
       function updateVisibilityButtons() {
-        visControls.forEach(function (item) {
-          const isVisible = !hiddenSet.has(item.title.trim());
-          item.checkbox.checked = isVisible;
-          item.textEl.textContent = isVisible ? "นักเรียนเห็น" : "นักเรียนไม่เห็น";
-          item.labelEl.className = isVisible
-            ? "inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50/80 px-2 py-0.5 text-[11px] font-semibold text-blue-700 select-none"
-            : "inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-gray-300 bg-white px-2 py-0.5 text-[11px] font-medium text-gray-500 select-none";
+        visButtons.forEach(function (item) {
+          const isHidden = hiddenSet.has(item.title.trim());
+          item.btn.textContent = isHidden ? "🙈 ซ่อนจากนักเรียน" : "👁️ นักเรียนเห็น";
+          item.btn.className = isHidden
+            ? "rounded-md border border-amber-300 bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-900 hover:bg-amber-200"
+            : "rounded-md border border-emerald-300 bg-emerald-50 px-2 py-0.5 text-[11px] font-semibold text-emerald-800 hover:bg-emerald-100";
         });
       }
 
@@ -2472,18 +2470,13 @@ if (document.readyState === "loading") {
         const actions = document.createElement("div");
         actions.className = "teacher-head-actions mt-1 flex flex-wrap items-center gap-1";
 
-        // กล่องสี่เหลี่ยมติ๊ก นักเรียนเห็น / นักเรียนไม่เห็น บนหัวตาราง
-        const visLabel = document.createElement("label");
-        const visCheckbox = document.createElement("input");
-        visCheckbox.type = "checkbox";
-        visCheckbox.className = "h-3.5 w-3.5 cursor-pointer rounded border-gray-300 accent-blue-600";
-        const visText = document.createElement("span");
-        visLabel.append(visCheckbox, visText);
-
-        visCheckbox.addEventListener("change", async function () {
-          const nextVisible = visCheckbox.checked;
-          const nextHidden = !nextVisible;
-          visCheckbox.disabled = true;
+        // ปุ่มซ่อน/แสดงรายช่องบนหัวตาราง
+        const visBtn = document.createElement("button");
+        visBtn.type = "button";
+        visBtn.addEventListener("click", async function () {
+          const currentHidden = hiddenSet.has(dCol.title.trim());
+          const nextHidden = !currentHidden;
+          visBtn.disabled = true;
           try {
             await supabaseRpc("dash_teacher_set_score_visibility", {
               p_token: sessionStorage.getItem("teacherToken") || "",
@@ -2494,59 +2487,7 @@ if (document.readyState === "loading") {
             });
             if (nextHidden) hiddenSet.add(dCol.title.trim());
             else hiddenSet.delete(dCol.title.trim());
-          } catch (error) {
-            showError(error);
-          } finally {
-            visCheckbox.disabled = false;
             updateVisibilityButtons();
-          }
-        });
-        visControls.push({ title: dCol.title, checkbox: visCheckbox, textEl: visText, labelEl: visLabel });
-        actions.appendChild(visLabel);
-
-        if (dCol.col) {
-          const column = dCol.col;
-          const renameButton = document.createElement("button");
-          renameButton.type = "button";
-          renameButton.className = "teacher-rename-button";
-          renameButton.textContent = "แก้ชื่อ";
-          renameButton.setAttribute("aria-label", "เปลี่ยนชื่อ " + column.title);
-          renameButton.addEventListener("click", async function () {
-            if (body.querySelector(".teacher-saving")) return alert("กำลังบันทึกอยู่ กรุณารอสักครู่");
-            const name = prompt("ชื่อหัวข้อคะแนนใหม่", column.title);
-            if (name === null || !name.trim() || name.trim() === column.title) return;
-            try {
-              await sendTeacherAction("teacher_rename_score", {
-                ...room, column: column.column, colId: column.id, title: column.title, newTitle: name.trim()
-              });
-              await loadTeacherScores();
-            } catch (error) { showError(error); }
-          });
-
-          const delButton = document.createElement("button");
-          delButton.type = "button";
-          delButton.className = "teacher-delete-button";
-          delButton.textContent = "ลบ";
-          delButton.setAttribute("aria-label", "ลบคะแนน " + column.title);
-          delButton.addEventListener("click", async function () {
-            if (body.querySelector(".teacher-saving")) return alert("กำลังบันทึกอยู่ กรุณารอสักครู่");
-            if (await deleteTeacherColumn("teacher_delete_score", room, column, "คะแนน", delButton)) {
-              await loadTeacherScores();
-            }
-          });
-
-          actions.append(renameButton, delButton);
-        } else {
-          const badge = document.createElement("span");
-          badge.className = "rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-semibold text-purple-800";
-          badge.textContent = "คำนวณอัตโนมัติ";
-          actions.appendChild(badge);
-        }
-
-        headCell.appendChild(actions);
-      });
-
-      updateVisibilityButtons();
           } catch (error) {
             showError(error);
           } finally {
