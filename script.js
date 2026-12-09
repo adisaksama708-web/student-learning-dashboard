@@ -3824,8 +3824,43 @@ document.addEventListener("keydown", function (event) {
     const next = row?.children[cell.cellIndex]?.querySelector("select, input, textarea");
     if (!next) return;
     next.focus({ preventScroll: true });
-    next.scrollIntoView({ block: "center", inline: "nearest" });
     if (next.tagName === "INPUT") next.select();
+
+    // เลื่อนหน้าจอเฉพาะเมื่อแถวถัดไปหลุดขอบล่าง/บนของพื้นที่มองเห็นเท่านั้น
+    const rect = next.getBoundingClientRect();
+    const table = next.closest("table");
+    const thead = table?.querySelector("thead");
+    const theadBottom = thead ? Math.max(0, thead.getBoundingClientRect().bottom) : 0;
+
+    let scrollParent = null;
+    let p = next.parentElement;
+    while (p && p !== document.body && p !== document.documentElement) {
+      const style = getComputedStyle(p);
+      if (/(auto|scroll)/.test(style.overflowY) && p.scrollHeight > p.clientHeight + 2) {
+        scrollParent = p;
+        break;
+      }
+      p = p.parentElement;
+    }
+
+    if (scrollParent) {
+      const cRect = scrollParent.getBoundingClientRect();
+      const topLimit = Math.max(cRect.top, theadBottom) + 4;
+      const bottomLimit = Math.min(cRect.bottom, window.innerHeight) - 8;
+      if (rect.bottom > bottomLimit) {
+        scrollParent.scrollTop += rect.top - topLimit - 4;
+      } else if (rect.top < topLimit) {
+        scrollParent.scrollTop += step < 0 ? (rect.bottom - bottomLimit + 4) : (rect.top - topLimit - 4);
+      }
+    } else {
+      const topLimit = theadBottom + 4;
+      const bottomLimit = window.innerHeight - 8;
+      if (rect.bottom > bottomLimit) {
+        window.scrollBy(0, rect.top - topLimit - 4);
+      } else if (rect.top < topLimit) {
+        window.scrollBy(0, step < 0 ? (rect.bottom - bottomLimit + 4) : (rect.top - topLimit - 4));
+      }
+    }
   };
 
   if (field.tagName === "TEXTAREA") {
