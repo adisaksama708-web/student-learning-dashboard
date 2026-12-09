@@ -1898,12 +1898,21 @@ if (document.readyState === "loading") {
           item.checkbox.checked = isVisible;
           item.textEl.textContent = isVisible ? "นักเรียนเห็น" : "นักเรียนไม่เห็น";
           item.labelEl.className = isVisible
-            ? "inline-flex cursor-pointer items-center gap-1 rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-xs font-medium text-blue-700 select-none"
-            : "inline-flex cursor-pointer items-center gap-1 rounded border border-gray-300 bg-white px-1.5 py-0.5 text-xs font-normal text-gray-500 select-none";
-          item.labelEl.style.fontSize = "11px";
-          item.labelEl.style.lineHeight = "1.2";
-          item.labelEl.style.padding = "2px 6px";
-          item.labelEl.style.gap = "4px";
+            ? "inline-flex cursor-pointer items-center rounded border border-blue-200 bg-blue-50 select-none"
+            : "inline-flex cursor-pointer items-center rounded border border-gray-300 bg-white select-none";
+
+          const textColor = isVisible ? "#1d4ed8" : "#6b7280";
+          item.labelEl.style.setProperty("font-size", "11px", "important");
+          item.labelEl.style.setProperty("font-weight", "400", "important");
+          item.labelEl.style.setProperty("line-height", "1.2", "important");
+          item.labelEl.style.setProperty("padding", "2px 6px", "important");
+          item.labelEl.style.setProperty("gap", "4px", "important");
+          item.labelEl.style.setProperty("color", textColor, "important");
+
+          item.textEl.style.setProperty("font-size", "11px", "important");
+          item.textEl.style.setProperty("font-weight", "400", "important");
+          item.textEl.style.setProperty("line-height", "1.2", "important");
+          item.textEl.style.setProperty("color", textColor, "important");
         });
       }
 
@@ -1928,9 +1937,12 @@ if (document.readyState === "loading") {
         const visLabel = document.createElement("label");
         const visCheckbox = document.createElement("input");
         visCheckbox.type = "checkbox";
-        visCheckbox.className = "h-3 w-3 cursor-pointer rounded border-gray-300 accent-blue-600";
-        visCheckbox.style.width = "12px";
-        visCheckbox.style.height = "12px";
+        visCheckbox.className = "cursor-pointer rounded border-gray-300 accent-blue-600";
+        visCheckbox.style.setProperty("width", "11px", "important");
+        visCheckbox.style.setProperty("height", "11px", "important");
+        visCheckbox.style.setProperty("min-width", "11px", "important");
+        visCheckbox.style.setProperty("min-height", "11px", "important");
+        visCheckbox.style.setProperty("margin", "0", "important");
         const visText = document.createElement("span");
         visLabel.append(visCheckbox, visText);
 
@@ -2017,10 +2029,10 @@ if (document.readyState === "loading") {
         card.setAttribute("role", "button");
         card.tabIndex = 0;
         card.className =
-          "teacher-work-card flex flex-col min-w-[180px] max-w-[260px] flex-1 cursor-pointer rounded-xl border p-3 pb-2 text-left shadow-sm transition";
-        card.style.display = "flex";
-        card.style.flexDirection = "column";
-        card.style.padding = "12px 14px 8px 14px";
+          "teacher-work-card flex flex-col min-w-[180px] max-w-[260px] flex-1 cursor-pointer rounded-xl border text-left shadow-sm transition";
+        card.style.setProperty("display", "flex", "important");
+        card.style.setProperty("flex-direction", "column", "important");
+        card.style.setProperty("padding", "10px 12px 5px 12px", "important");
         card.dataset.column = assignment.column;
         card.addEventListener("keydown", function (e) {
           if (e.target === card && (e.key === "Enter" || e.key === " ")) {
@@ -2059,9 +2071,10 @@ if (document.readyState === "loading") {
         card.appendChild(due);
 
         const visWrap = document.createElement("div");
-        visWrap.className = "mt-auto pt-2";
-        visWrap.style.marginTop = "auto";
-        visWrap.style.paddingTop = "8px";
+        visWrap.className = "mt-auto";
+        visWrap.style.setProperty("margin-top", "auto", "important");
+        visWrap.style.setProperty("padding-top", "6px", "important");
+        visWrap.style.setProperty("margin-bottom", "0", "important");
         visWrap.appendChild(createWorkVisCheckbox(assignment.title));
         card.appendChild(visWrap);
 
