@@ -2511,6 +2511,7 @@ if (document.readyState === "loading") {
               });
               current = newValue;
               (student.statuses || (student.statuses = []))[selectedAssignment.column - 5] = newValue;
+              if (newValue !== "submitted" && student.deltas) student.deltas[selectedAssignment.column - 5] = 0;
               refreshWorkCards();
             } catch (error) {
               showError(error);
@@ -3212,6 +3213,59 @@ if (document.readyState === "loading") {
         } catch (error) { showError(error); }
       };
     }
+
+    function openDeltaDialog(delta) {
+      const dlg = document.getElementById("teacher-delta-dialog");
+      if (!dlg) return;
+      const list = document.getElementById("teacher-delta-list");
+      const msg = document.getElementById("teacher-delta-message");
+      const all = document.getElementById("teacher-delta-all");
+      const idx = Number(assignment.column) - 5;
+      document.getElementById("teacher-delta-title").textContent = (delta > 0 ? "+1" : "-1") + " คะแนน";
+      document.getElementById("teacher-delta-work").textContent = "งาน: " + assignment.title;
+      msg.textContent = "";
+      all.checked = false;
+      list.replaceChildren();
+      (lastWork?.students || []).forEach(function (st) {
+        const cur = Number((st.deltas || [])[idx] || 0);
+        const label = document.createElement("label");
+        const cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.value = st.id;
+        const t = document.createElement("span");
+        t.textContent = (st.number ? st.number + " " : "") + (st.name || st.id) + (cur ? "  (ตอนนี้ " + (cur > 0 ? "+" : "") + cur + ")" : "");
+        label.append(cb, t);
+        list.appendChild(label);
+      });
+      all.onchange = function () {
+        list.querySelectorAll("input").forEach(function (c) { c.checked = all.checked; });
+      };
+      async function apply(value) {
+        const ids = Array.from(list.querySelectorAll("input:checked")).map(function (c) { return c.value; });
+        if (!ids.length) { msg.textContent = "กรุณาเลือกนักเรียนอย่างน้อย 1 คน"; return; }
+        msg.textContent = "กำลังบันทึก...";
+        try {
+          await supabaseRpc("dash_teacher_set_score_delta", {
+            p_token: sessionStorage.getItem("teacherToken") || "",
+            p_subject: room.subject,
+            p_room: String(room.room),
+            p_assign_id: assignment.id,
+            p_student_ids: ids,
+            p_delta: value
+          });
+          dlg.close();
+          await loadTeacherWork(assignment.column);
+        } catch (error) { msg.textContent = ""; showError(error); }
+      }
+      document.getElementById("teacher-delta-form").onsubmit = function (e) { e.preventDefault(); apply(delta); };
+      document.getElementById("teacher-delta-clear").onclick = function () { apply(0); };
+      document.getElementById("teacher-delta-cancel").onclick = function () { dlg.close(); };
+      dlg.showModal();
+    }
+    const dPlus = document.getElementById("teacher-delta-plus");
+    const dMinus = document.getElementById("teacher-delta-minus");
+    if (dPlus) dPlus.onclick = function () { openDeltaDialog(1); };
+    if (dMinus) dMinus.onclick = function () { openDeltaDialog(-1); };
 
     if (rename) {
       rename.onclick = async function () {
