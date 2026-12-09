@@ -32,6 +32,97 @@ async function supabaseRpc(fnName, params = {}) {
 
 window.__SUPABASE_RPC = supabaseRpc;
 
+
+// =====================================================
+// PDF EXPORT (พิมพ์เป็น PDF ผ่านหน้าต่างพิมพ์ของเบราว์เซอร์ เก็บสีพื้นของช่อง)
+// =====================================================
+(function () {
+  function esc(v) {
+    return String(v == null ? "" : v).replace(/[&<>"]/g, function (c) {
+      return { "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c];
+    });
+  }
+
+  // opts: { title, subtitle, legend:[{bg,fg,text}], headers:[{t, vertical}], rows:[[{t,bg,fg,left}]], landscape, note }
+  function buildHtml(opts) {
+    const cols = opts.headers.length;
+    const fontPt = cols <= 8 ? 10 : cols <= 14 ? 8.5 : cols <= 24 ? 7.5 : 6.5;
+    let vHeight = 0;
+    opts.headers.forEach(function (h) {
+      if (h.vertical) vHeight = Math.max(vHeight, String(h.t).length);
+    });
+    vHeight = Math.min(70, Math.max(14, vHeight * 1.9 + 4));
+
+    const head = opts.headers.map(function (h) {
+      return '<th class="' + (h.vertical ? "v" : "") + '"><span>' + esc(h.t) + "</span></th>";
+    }).join("");
+
+    const body = opts.rows.map(function (row) {
+      return "<tr>" + row.map(function (c) {
+        const style = (c.bg ? "background:" + c.bg + ";" : "") + (c.fg ? "color:" + c.fg + ";" : "");
+        return '<td class="' + (c.left ? "l" : "") + '" style="' + style + '">' + esc(c.t) + "</td>";
+      }).join("") + "</tr>";
+    }).join("");
+
+    const legend = (opts.legend || []).map(function (l) {
+      return '<span class="lg"><i style="background:' + l.bg + '"></i>' + esc(l.text) + "</span>";
+    }).join("");
+
+    const today = new Date().toLocaleDateString("th-TH", { year: "numeric", month: "long", day: "numeric" });
+
+    return '<!doctype html><html lang="th"><head><meta charset="utf-8"><title>' + esc(opts.title) + '</title>' +
+      '<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500&display=swap" rel="stylesheet">' +
+      "<style>" +
+      "@page{size:A4 " + (opts.landscape === false ? "portrait" : "landscape") + ";margin:8mm}" +
+      "*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
+      "body{margin:0;font-family:'Mitr','Sarabun','Noto Sans Thai',Tahoma,sans-serif;font-size:" + fontPt + "pt;color:#111}" +
+      "h1{font-size:14pt;margin:0 0 2mm;font-weight:500}.sub{font-size:9pt;color:#444;margin:0 0 2mm}" +
+      ".lgs{margin:0 0 3mm}.lg{display:inline-block;margin-right:4mm;font-size:8pt}" +
+      ".lg i{display:inline-block;width:3.2mm;height:3.2mm;border:.3pt solid #666;margin-right:1.2mm;vertical-align:-.5mm}" +
+      "table{border-collapse:collapse;width:auto;margin:0 auto 0 0}thead{display:table-header-group}tr{break-inside:avoid}" +
+      "th:nth-child(1),td:nth-child(1){width:11mm}th:nth-child(2),td:nth-child(2){width:15mm}td.l{min-width:50mm}" +
+      "th,td{border:.4pt solid #777;padding:.6mm 1mm;text-align:center;line-height:1.25}" +
+      "th{background:#ede9fe;font-weight:500}td.l{text-align:left;white-space:nowrap}" +
+      "th.v{padding:1mm .3mm;width:7mm}th.v span{display:inline-block;writing-mode:vertical-rl;transform:rotate(180deg);white-space:nowrap;height:" + vHeight + "mm;text-align:left}" +
+      ".note{margin-top:3mm;font-size:7.5pt;color:#555}.foot{margin-top:2mm;font-size:7.5pt;color:#777}" +
+      "</style></head><body>" +
+      "<h1>" + esc(opts.title) + "</h1>" +
+      '<p class="sub">' + esc(opts.subtitle || "") + " · พิมพ์เมื่อ " + esc(today) + "</p>" +
+      '<div class="lgs">' + legend + "</div>" +
+      "<table><thead><tr>" + head + "</tr></thead><tbody>" + body + "</tbody></table>" +
+      (opts.note ? '<p class="note">' + esc(opts.note) + "</p>" : "") +
+      "</body></html>";
+  }
+
+  window.__printPdf = function (opts) {
+    const iframe = document.createElement("iframe");
+    iframe.setAttribute("aria-hidden", "true");
+    iframe.style.cssText = "position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden";
+    document.body.appendChild(iframe);
+    const win = iframe.contentWindow;
+    const doc = win.document;
+    doc.open();
+    doc.write(buildHtml(opts));
+    doc.close();
+
+    let printed = false;
+    function go() {
+      if (printed) return;
+      printed = true;
+      try {
+        win.focus();
+        win.print();
+      } catch (e) {
+        alert("เปิดหน้าต่างพิมพ์ไม่ได้ กรุณาลองใหม่");
+      }
+      setTimeout(function () { iframe.remove(); }, 120000);
+    }
+    const fontsReady = doc.fonts && doc.fonts.ready ? doc.fonts.ready : Promise.resolve();
+    fontsReady.then(function () { setTimeout(go, 500); });
+    setTimeout(go, 3500);
+  };
+})();
+
 // กรองงานในหน้านักเรียน: ยังไม่ส่ง / ส่งแล้ว / ทั้งหมด + ค้นหาชื่องาน
 let assignmentFilterMode = 'all';
 function applyAssignmentFilter() {
@@ -1417,6 +1508,136 @@ if (document.readyState === "loading") {
     return btn;
   }
 
+
+  // ===================================================
+  // PDF: สีตามสถานะ/คะแนน
+  // ===================================================
+  const PDF_STATUS = {
+    missing:       { bg: "#ffffff", fg: "#374151", mark: "",        label: "ยังไม่ส่ง" },
+    submitted:     { bg: "#93c47d", fg: "#1f2937", mark: "✓",       label: "ส่งแล้ว" },
+    late:          { bg: "#ffe599", fg: "#78350f", mark: "ช้า",     label: "ส่งช้า" },
+    absent:        { bg: "#e06666", fg: "#ffffff", mark: "ขาด",     label: "ไม่มาโรงเรียน" },
+    no_permission: { bg: "#000000", fg: "#ffffff", mark: "—",       label: "ไม่มีสิทธิ์ส่ง" }
+  };
+
+  function pdfHeaderInfo(room) {
+    const subj = window.teacherSubjectLabel ? window.teacherSubjectLabel(room.subject) : room.subject;
+    return { subj: subj, roomLabel: getRoomDisplayLabel(room) };
+  }
+
+  function exportTeacherWorkPdf() {
+    if (!lastWork || !Array.isArray(lastWork.students) || lastWork.students.length === 0) {
+      alert("ยังไม่มีข้อมูลงานหรือรายชื่อนักเรียนสำหรับส่งออก");
+      return;
+    }
+    const assignments = lastWork.assignments || [];
+    const info = pdfHeaderInfo(lastWork.room);
+
+    const headers = [{ t: "เลขที่" }, { t: "รหัส" }, { t: "ชื่อ-นามสกุล" }]
+      .concat(assignments.map(function (a) { return { t: a.title, vertical: true }; }))
+      .concat([{ t: "ส่งแล้ว", vertical: true }, { t: "ส่งช้า", vertical: true }, { t: "ยังไม่ส่ง", vertical: true }]);
+
+    const rows = lastWork.students.map(function (student) {
+      let done = 0, late = 0, miss = 0;
+      const cells = [
+        { t: studentNumber(student) },
+        { t: student.id || "" },
+        { t: student.name || "", left: true }
+      ];
+      assignments.forEach(function (a) {
+        const raw = (student.statuses || [])[Number(a.column) - 5] || "missing";
+        const st = PDF_STATUS[raw] || PDF_STATUS.missing;
+        if (raw === "submitted") done++;
+        else if (raw === "late") late++;
+        else if (raw === "missing" || raw === "absent") miss++;
+        cells.push({ t: st.mark, bg: st.bg, fg: st.fg });
+      });
+      cells.push({ t: done }, { t: late }, { t: miss, fg: miss ? "#b91c1c" : "#111" });
+      return cells;
+    });
+
+    window.__printPdf({
+      title: "ตารางส่งงาน " + info.subj + " ห้อง " + info.roomLabel,
+      subtitle: "นักเรียน " + lastWork.students.length + " คน · งานทั้งหมด " + assignments.length + " รายการ",
+      legend: Object.keys(PDF_STATUS).map(function (k) {
+        return { bg: PDF_STATUS[k].bg, text: PDF_STATUS[k].label + (PDF_STATUS[k].mark ? " (" + PDF_STATUS[k].mark + ")" : "") };
+      }),
+      headers: headers,
+      rows: rows,
+      note: "ช่องสีแสดงสถานะการส่งงานเหมือนในระบบ — ในหน้าต่างพิมพ์ให้เลือกปลายทาง “บันทึกเป็น PDF” และเปิดตัวเลือก “กราฟิกพื้นหลัง” ถ้ามี"
+    });
+  }
+
+  function exportTeacherScoresPdf() {
+    if (!lastScores || !Array.isArray(lastScores.students) || lastScores.students.length === 0) {
+      alert("ยังไม่มีข้อมูลคะแนนหรือรายชื่อนักเรียนสำหรับส่งออก");
+      return;
+    }
+    const columns = lastScores.columns || [];
+    const regularCols = columns.filter(function (c) { return !isFormulaColTitle(c.title); });
+    const cfg = loadSumConfig(lastScores.room, regularCols);
+    const includedCols = getIncludedRegularCols(regularCols, cfg);
+    const info = pdfHeaderInfo(lastScores.room);
+
+    const hasTotalDb = columns.some(function (c) { return isTotalColTitle(c.title); });
+    const hasGradeDb = columns.some(function (c) { return isGradeColTitle(c.title); });
+    const hasNeed4Db = columns.some(function (c) { return isNeed4ColTitle(c.title); });
+
+    const headers = [{ t: "เลขที่" }, { t: "รหัส" }, { t: "ชื่อ-นามสกุล" }]
+      .concat(columns.map(function (c) { return { t: c.title, vertical: true }; }));
+    if (!hasTotalDb) headers.push({ t: "รวมคะแนน", vertical: true });
+    if (!hasGradeDb) headers.push({ t: "เกรด", vertical: true });
+    if (!hasNeed4Db) headers.push({ t: "เก็บเกรด 4 เพิ่มอีก", vertical: true });
+
+    const rows = lastScores.students.map(function (student) {
+      const total = calcTotalScore(student, includedCols);
+      const grade = calcGradeFromTotal(total);
+      const need4 = calcNeed4FromTotal(total);
+
+      const cells = [
+        { t: studentNumber(student) },
+        { t: student.id || "" },
+        { t: student.name || "", left: true }
+      ];
+      columns.forEach(function (col) {
+        if (isTotalColTitle(col.title)) { cells.push({ t: total }); return; }
+        if (isGradeColTitle(col.title)) { cells.push({ t: grade }); return; }
+        if (isNeed4ColTitle(col.title)) { cells.push({ t: need4 }); return; }
+        const raw = (student.scores || {})[col.column];
+        const str = raw == null ? "" : String(raw).trim();
+        cells.push({ t: str });
+      });
+      if (!hasTotalDb) cells.push({ t: total });
+      if (!hasGradeDb) cells.push({ t: grade });
+      if (!hasNeed4Db) cells.push({ t: need4 });
+      return cells;
+    });
+
+    window.__printPdf({
+      title: "ตารางคะแนน " + info.subj + " ห้อง " + info.roomLabel,
+      subtitle: "นักเรียน " + lastScores.students.length + " คน · คะแนน " + regularCols.length + " ช่อง (รวมเฉพาะช่องที่เลือกในหน้าจัดการคะแนน)",
+      legend: [],
+      headers: headers,
+      rows: rows,
+      note: ""
+    });
+  }
+
+  function ensurePdfButton(id, afterId, onClick) {
+    let btn = document.getElementById(id);
+    if (!btn) {
+      btn = document.createElement("button");
+      btn.type = "button";
+      btn.id = id;
+      btn.className = "teacher-tool-button";
+      btn.textContent = "🖨️ ดาวน์โหลด PDF";
+      const after = document.getElementById(afterId);
+      if (after && after.parentElement) after.insertAdjacentElement("afterend", btn);
+    }
+    btn.onclick = onClick;
+    return btn;
+  }
+
   function exportTeacherWorkExcel() {
     if (!lastWork || !Array.isArray(lastWork.students) || lastWork.students.length === 0) {
       alert("ยังไม่มีข้อมูลงานหรือรายชื่อนักเรียนสำหรับส่งออก");
@@ -1890,6 +2111,7 @@ if (document.readyState === "loading") {
       const students = data.students || [];
       lastWork = { room: room, assignments: assignments, students: students, hiddenWorkSet: hiddenWorkSet };
       ensureExportButton("teacher-export-jobs", "teacher-add-job", cards, exportTeacherWorkExcel);
+      ensurePdfButton("teacher-pdf-jobs", "teacher-export-jobs", exportTeacherWorkPdf);
 
       const workVisControls = [];
       function updateWorkVisibilityControls() {
@@ -2386,6 +2608,7 @@ if (document.readyState === "loading") {
       const scrollWrapper = table?.parentElement;
       scrollWrapper?.classList.add("teacher-jobs-scroll");
       ensureExportButton("teacher-export-scores", "teacher-add-score", scrollWrapper || head, exportTeacherScoresExcel);
+      ensurePdfButton("teacher-pdf-scores", "teacher-export-scores", exportTeacherScoresPdf);
 
       // แผงควบคุมด้านบนตารางคะแนน (เลือกช่วงรวมคะแนน + ปุ่มซ่อน/แสดงทุกช่อง + สถานะวางจาก Excel/Sheets)
       let controlPanel = document.getElementById("teacher-scores-control-panel");
