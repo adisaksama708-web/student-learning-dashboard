@@ -541,10 +541,33 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
       announcementsSection.classList.remove('hidden');
     }
 
+    // โหลดรายการคะแนนและงานที่ครูสั่งซ่อนจากนักเรียน
+    const WORK_VIS_PREFIX = '__work__:';
+    let hiddenScoreTitles = new Set();
+    let hiddenWorkTitles = new Set();
+    try {
+      const visRes = await supabaseRpc('dash_get_score_visibility', {
+        p_subject: subject,
+        p_room: String(room)
+      });
+      if (visRes && Array.isArray(visRes.hidden)) {
+        visRes.hidden.forEach(t => {
+          const raw = String(t).trim();
+          if (raw.startsWith(WORK_VIS_PREFIX)) {
+            hiddenWorkTitles.add(raw.slice(WORK_VIS_PREFIX.length).trim());
+          } else {
+            hiddenScoreTitles.add(raw);
+          }
+        });
+      }
+    } catch (e) {}
+
     const grid = document.getElementById('assignment-grid');
     grid.innerHTML = '';
     let done = 0, total = 0, pending = 0;
-    const assignments = data.assignments || [];
+    const assignments = (data.assignments || []).filter(a =>
+      a && !hiddenWorkTitles.has(String(a.name || '').trim())
+    );
     const pendingStatuses = new Set(['missing', 'absent', 'ไม่ส่ง', 'ยังไม่ส่ง', 'ยังไม่ได้ส่ง', 'ไม่มาโรงเรียน']);
     const pendingKeywords = ['missing', 'absent', 'ไม่ส่ง', 'ยังไม่ส่ง', 'ยังไม่ได้ส่ง', 'ไม่มาโรงเรียน'];
     const isPendingWork = (a) => {
@@ -701,18 +724,6 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
 
     const examSection = document.getElementById('exam-section');
     const examGrid = document.getElementById('exam-grid');
-
-    // กรองช่องคะแนนที่ครูสั่งซ่อนจากนักเรียนออก
-    let hiddenScoreTitles = new Set();
-    try {
-      const visRes = await supabaseRpc('dash_get_score_visibility', {
-        p_subject: subject,
-        p_room: String(room)
-      });
-      if (visRes && Array.isArray(visRes.hidden)) {
-        hiddenScoreTitles = new Set(visRes.hidden.map(t => String(t).trim()));
-      }
-    } catch (e) {}
 
     const allExams = (data.exams || data.scores || []).filter(e =>
       e &&
@@ -1846,11 +1857,18 @@ if (document.readyState === "loading") {
   // ===================================================
 
   let selectedTeacherWorkColumn = null;
+  const WORK_VIS_PREFIX = "__work__:";
 
   async function loadTeacherWork(selectedColumn) {
     try {
       const room = selectedRoom();
-      const data = await sendTeacherAction("teacher_get_room_work", room);
+      const [data, visRes] = await Promise.all([
+        sendTeacherAction("teacher_get_room_work", room),
+        supabaseRpc("dash_get_score_visibility", {
+          p_subject: room.subject,
+          p_room: String(room.room)
+        }).catch(function () { return { hidden: [] }; })
+      ]);
 
       const head = document.getElementById("teacher-jobs-head");
       const body = document.getElementById("teacher-jobs-body");
@@ -1861,10 +1879,117 @@ if (document.readyState === "loading") {
         throw new Error("ไม่พบส่วนแสดงรายการงานใน HTML");
       }
 
+      const hiddenWorkSet = new Set(
+        ((visRes && visRes.hidden) || [])
+          .map(function (t) { return String(t).trim(); })
+          .filter(function (t) { return t.startsWith(WORK_VIS_PREFIX); })
+          .map(function (t) { return t.slice(WORK_VIS_PREFIX.length).trim(); })
+      );
+
       const assignments = data.assignments || [];
       const students = data.students || [];
-      lastWork = { room: room, assignments: assignments, students: students };
+      lastWork = { room: room, assignments: assignments, students: students, hiddenWorkSet: hiddenWorkSet };
       ensureExportButton("teacher-export-jobs", "teacher-add-job", cards, exportTeacherWorkExcel);
+
+      const workVisControls = [];
+      function updateWorkVisibilityControls() {
+        workVisControls.forEach(function (item) {
+          const isVisible = !hiddenWorkSet.has(item.title.trim());
+          item.checkbox.checked = isVisible;
+          item.textEl.textContent = isVisible ? "นักเรียนเห็น" : "นักเรียนไม่เห็น";
+          item.labelEl.className = isVisible
+            ? "inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50/80 px-2 py-0.5 text-[11px] font-semibold text-blue-700 select-none"
+            : "inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-gray-300 bg-white px-2 py-0.5 text-[11px] font-medium text-gray-500 select-none";
+        });
+      }
+
+      async function setWorksVisibility(titles, hide) {
+        await Promise.all(titles.map(function (title) {
+          return supabaseRpc("dash_teacher_set_score_visibility", {
+            p_token: sessionStorage.getItem("teacherToken") || "",
+            p_subject: room.subject,
+            p_room: String(room.room),
+            p_col_title: WORK_VIS_PREFIX + title,
+            p_is_hidden: hide
+          });
+        }));
+        titles.forEach(function (title) {
+          if (hide) hiddenWorkSet.add(title.trim());
+          else hiddenWorkSet.delete(title.trim());
+        });
+        updateWorkVisibilityControls();
+      }
+
+      function createWorkVisCheckbox(title) {
+        const visLabel = document.createElement("label");
+        const visCheckbox = document.createElement("input");
+        visCheckbox.type = "checkbox";
+        visCheckbox.className = "h-3.5 w-3.5 cursor-pointer rounded border-gray-300 accent-blue-600";
+        const visText = document.createElement("span");
+        visLabel.append(visCheckbox, visText);
+
+        visLabel.addEventListener("click", function (e) { e.stopPropagation(); });
+        visCheckbox.addEventListener("click", function (e) { e.stopPropagation(); });
+        visCheckbox.addEventListener("change", async function (e) {
+          e.stopPropagation();
+          const nextHidden = !visCheckbox.checked;
+          visCheckbox.disabled = true;
+          try {
+            await setWorksVisibility([title], nextHidden);
+          } catch (error) {
+            showError(error);
+          } finally {
+            visCheckbox.disabled = false;
+            updateWorkVisibilityControls();
+          }
+        });
+
+        workVisControls.push({ title: title, checkbox: visCheckbox, textEl: visText, labelEl: visLabel });
+        return visLabel;
+      }
+
+      const addJobBtn = document.getElementById("teacher-add-job");
+      if (addJobBtn && addJobBtn.parentElement) {
+        let showAllWorksBtn = document.getElementById("teacher-show-all-works");
+        if (!showAllWorksBtn) {
+          showAllWorksBtn = document.createElement("button");
+          showAllWorksBtn.type = "button";
+          showAllWorksBtn.id = "teacher-show-all-works";
+          showAllWorksBtn.className = "rounded-lg border border-blue-300 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-100 disabled:opacity-50";
+          showAllWorksBtn.textContent = "ให้นักเรียนเห็นทุกงาน";
+          addJobBtn.parentElement.appendChild(showAllWorksBtn);
+        }
+
+        let hideAllWorksBtn = document.getElementById("teacher-hide-all-works");
+        if (!hideAllWorksBtn) {
+          hideAllWorksBtn = document.createElement("button");
+          hideAllWorksBtn.type = "button";
+          hideAllWorksBtn.id = "teacher-hide-all-works";
+          hideAllWorksBtn.className = "rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-50";
+          hideAllWorksBtn.textContent = "ซ่อนทุกงานจากนักเรียน";
+          addJobBtn.parentElement.appendChild(hideAllWorksBtn);
+        }
+
+        showAllWorksBtn.disabled = assignments.length === 0;
+        hideAllWorksBtn.disabled = assignments.length === 0;
+
+        const handleBulkWorksVisibility = async function (hide) {
+          if (!assignments.length) return;
+          showAllWorksBtn.disabled = true;
+          hideAllWorksBtn.disabled = true;
+          try {
+            await setWorksVisibility(assignments.map(function (a) { return a.title; }), hide);
+          } catch (err) {
+            showError(err);
+          } finally {
+            showAllWorksBtn.disabled = assignments.length === 0;
+            hideAllWorksBtn.disabled = assignments.length === 0;
+          }
+        };
+
+        showAllWorksBtn.onclick = function () { handleBulkWorksVisibility(false); };
+        hideAllWorksBtn.onclick = function () { handleBulkWorksVisibility(true); };
+      }
 
       if (selectedColumn !== undefined && selectedColumn !== null) {
         selectedTeacherWorkColumn = Number(selectedColumn);
@@ -1882,11 +2007,18 @@ if (document.readyState === "loading") {
       cards.replaceChildren();
 
       assignments.forEach(function (assignment) {
-        const card = document.createElement("button");
-        card.type = "button";
+        const card = document.createElement("div");
+        card.setAttribute("role", "button");
+        card.tabIndex = 0;
         card.className =
-          "teacher-work-card min-w-[180px] max-w-[260px] flex-1 rounded-xl border p-4 text-left shadow-sm transition";
+          "teacher-work-card min-w-[180px] max-w-[260px] flex-1 cursor-pointer rounded-xl border p-4 text-left shadow-sm transition";
         card.dataset.column = assignment.column;
+        card.addEventListener("keydown", function (e) {
+          if (e.target === card && (e.key === "Enter" || e.key === " ")) {
+            e.preventDefault();
+            loadTeacherWork(Number(assignment.column));
+          }
+        });
 
         const isSelected = Number(assignment.column) === Number(selectedTeacherWorkColumn);
 
@@ -1917,6 +2049,11 @@ if (document.readyState === "loading") {
         due.dataset.column = assignment.column;
         card.appendChild(due);
 
+        const visWrap = document.createElement("div");
+        visWrap.className = "mt-2";
+        visWrap.appendChild(createWorkVisCheckbox(assignment.title));
+        card.appendChild(visWrap);
+
         cards.appendChild(card);
       });
 
@@ -1941,6 +2078,7 @@ if (document.readyState === "loading") {
         if (selectedTitle) selectedTitle.textContent = "ยังไม่มีงาน";
         head.replaceChildren();
         body.replaceChildren();
+        updateWorkVisibilityControls();
 
         const tr = document.createElement("tr");
         const td = makeCell("ยังไม่มีงาน กรุณากดปุ่ม + เพิ่มงาน");
@@ -2005,6 +2143,15 @@ if (document.readyState === "loading") {
       }
 
       const workHeader = headerRow && headerRow.children[4];
+      if (workHeader) {
+        const headerVisWrap = document.createElement("div");
+        headerVisWrap.className = "mt-1 mb-1";
+        headerVisWrap.appendChild(createWorkVisCheckbox(selectedAssignment.title));
+        workHeader.appendChild(headerVisWrap);
+      }
+
+      updateWorkVisibilityControls();
+
       if (workHeader && students.length > 0) {
         const bulk = document.createElement("select");
         bulk.className = "teacher-bulk-status";
@@ -2860,10 +3007,30 @@ if (document.readyState === "loading") {
         if (busy()) return;
         const name = prompt("ชื่อหัวข้องานใหม่", assignment.title);
         if (name === null || !name.trim() || name.trim() === assignment.title) return;
+        const newTitle = name.trim();
+        const wasHidden = !!lastWork?.hiddenWorkSet?.has(assignment.title.trim());
         try {
           await sendTeacherAction("teacher_rename_work", {
-            ...room, column: assignment.column, assignId: assignment.id, title: assignment.title, newTitle: name.trim()
+            ...room, column: assignment.column, assignId: assignment.id, title: assignment.title, newTitle: newTitle
           });
+          if (wasHidden) {
+            await Promise.all([
+              supabaseRpc("dash_teacher_set_score_visibility", {
+                p_token: sessionStorage.getItem("teacherToken") || "",
+                p_subject: room.subject,
+                p_room: String(room.room),
+                p_col_title: WORK_VIS_PREFIX + assignment.title,
+                p_is_hidden: false
+              }).catch(function () {}),
+              supabaseRpc("dash_teacher_set_score_visibility", {
+                p_token: sessionStorage.getItem("teacherToken") || "",
+                p_subject: room.subject,
+                p_room: String(room.room),
+                p_col_title: WORK_VIS_PREFIX + newTitle,
+                p_is_hidden: true
+              }).catch(function () {})
+            ]);
+          }
           await loadTeacherWork(assignment.column);
         } catch (error) { showError(error); }
       };
@@ -3774,6 +3941,8 @@ function resetApp() {
   clear("teacher-work-cards", "teacher-jobs-head", "teacher-jobs-body",
     "teacher-scores-head", "teacher-scores-body", "teacher-student-list", "teacher-messages-body");
   document.getElementById("teacher-scores-control-panel")?.remove();
+  document.getElementById("teacher-show-all-works")?.remove();
+  document.getElementById("teacher-hide-all-works")?.remove();
   document.querySelectorAll(".teacher-room-count").forEach((el) => el.remove());
   document.getElementById("teacher-undo-bar")?.remove();
   const roomGrid = byId("teacher-room-grid");
@@ -3891,7 +4060,12 @@ document.addEventListener("keydown", function (event) {
       field.value = value;
       field.dispatchEvent(new Event("change"));
     }
-    move(1);
+  }
+});
+
+document.addEventListener("keyup", function (event) {
+  if (event.key === " " && event.target.matches?.("#teacher-jobs-body select")) {
+    event.preventDefault();
   }
 });
 
