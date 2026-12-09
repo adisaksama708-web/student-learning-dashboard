@@ -1669,3 +1669,7 @@ body.exam-active{overflow:hidden}
 .tex-table td.tex-name{white-space:nowrap}.tex-act-cell{white-space:nowrap}.tex-act-cell .tex-actions{flex-wrap:nowrap}
 .tex-table tbody tr{height:3.2rem}.tex-table th:nth-child(1),.tex-table td:nth-child(1){width:3.5rem}
 .tex-table th:nth-child(n+4):nth-child(-n+4),.tex-table td:nth-child(4){text-align:center}
+
+/* หัวตารางคะแนน: ชื่ออยู่กลาง, นักเรียนเห็น/ไม่เห็นอยู่ใต้ชื่อ, ลบซ้าย แก้ชื่อขวา */
+#teacher-dashboard .teacher-scores-table .teacher-head-actions { flex-direction: column; align-items: center; gap: .4rem; }
+#teacher-dashboard .teacher-scores-table .teacher-head-row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .5rem; }
