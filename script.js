@@ -1898,8 +1898,12 @@ if (document.readyState === "loading") {
           item.checkbox.checked = isVisible;
           item.textEl.textContent = isVisible ? "นักเรียนเห็น" : "นักเรียนไม่เห็น";
           item.labelEl.className = isVisible
-            ? "inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50/80 px-2 py-0.5 text-[11px] font-semibold text-blue-700 select-none"
-            : "inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-gray-300 bg-white px-2 py-0.5 text-[11px] font-medium text-gray-500 select-none";
+            ? "inline-flex cursor-pointer items-center gap-1 rounded border border-blue-200 bg-blue-50 px-1.5 py-0.5 text-xs font-medium text-blue-700 select-none"
+            : "inline-flex cursor-pointer items-center gap-1 rounded border border-gray-300 bg-white px-1.5 py-0.5 text-xs font-normal text-gray-500 select-none";
+          item.labelEl.style.fontSize = "11px";
+          item.labelEl.style.lineHeight = "1.2";
+          item.labelEl.style.padding = "2px 6px";
+          item.labelEl.style.gap = "4px";
         });
       }
 
@@ -1924,7 +1928,9 @@ if (document.readyState === "loading") {
         const visLabel = document.createElement("label");
         const visCheckbox = document.createElement("input");
         visCheckbox.type = "checkbox";
-        visCheckbox.className = "h-3.5 w-3.5 cursor-pointer rounded border-gray-300 accent-blue-600";
+        visCheckbox.className = "h-3 w-3 cursor-pointer rounded border-gray-300 accent-blue-600";
+        visCheckbox.style.width = "12px";
+        visCheckbox.style.height = "12px";
         const visText = document.createElement("span");
         visLabel.append(visCheckbox, visText);
 
@@ -2011,7 +2017,10 @@ if (document.readyState === "loading") {
         card.setAttribute("role", "button");
         card.tabIndex = 0;
         card.className =
-          "teacher-work-card min-w-[180px] max-w-[260px] flex-1 cursor-pointer rounded-xl border p-4 text-left shadow-sm transition";
+          "teacher-work-card flex flex-col min-w-[180px] max-w-[260px] flex-1 cursor-pointer rounded-xl border p-3 pb-2 text-left shadow-sm transition";
+        card.style.display = "flex";
+        card.style.flexDirection = "column";
+        card.style.padding = "12px 14px 8px 14px";
         card.dataset.column = assignment.column;
         card.addEventListener("keydown", function (e) {
           if (e.target === card && (e.key === "Enter" || e.key === " ")) {
@@ -2050,7 +2059,9 @@ if (document.readyState === "loading") {
         card.appendChild(due);
 
         const visWrap = document.createElement("div");
-        visWrap.className = "mt-2";
+        visWrap.className = "mt-auto pt-2";
+        visWrap.style.marginTop = "auto";
+        visWrap.style.paddingTop = "8px";
         visWrap.appendChild(createWorkVisCheckbox(assignment.title));
         card.appendChild(visWrap);
 
