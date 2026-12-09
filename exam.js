@@ -1644,6 +1644,39 @@
     toast("ดาวน์โหลดไฟล์ผลสอบเรียบร้อย (เปิดด้วย Excel ได้ทันที)");
   }
 
+  function exportMonitorPdf(d) {
+    if (!window.__printPdf) { toast("ฟังก์ชัน PDF ยังไม่พร้อม รีเฟรชหน้าแล้วลองใหม่", "warn"); return; }
+    var a = d.assignment;
+    var C = {
+      done: { bg: "#93c47d", fg: "#1f2937" }, running: { bg: "#cfe2f3", fg: "#1f2937" },
+      bad: { bg: "#f4cccc", fg: "#7f1d1d" }, none: { bg: "#ffffff", fg: "#374151" }
+    };
+    var rows = d.students.slice().sort(function (x, y) { return parseInt(x.number, 10) - parseInt(y.number, 10); }).map(function (s) {
+      var at = s.attempt;
+      var st = !at ? C.none : at.rawStatus === "in_progress" ? C.running : at.status === "ส่งแล้ว" ? C.done : C.bad;
+      var finished = at && at.rawStatus !== "in_progress";
+      return [
+        { t: s.number }, { t: s.studentId }, { t: s.name, left: true },
+        { t: at ? at.status : "ยังไม่เริ่ม", bg: st.bg, fg: st.fg },
+        { t: at ? at.violations : "-", bg: at && at.violations ? "#f4cccc" : "", fg: at && at.violations ? "#7f1d1d" : "" },
+        { t: at ? at.mcq : "-" },
+        { t: finished ? (at.graded ? at.text : "รอตรวจ") : "-" },
+        { t: at ? at.total + "/" + at.max : "-", bg: at && finished ? st.bg : "", fg: at && finished ? st.fg : "" }
+      ];
+    });
+    window.__printPdf({
+      title: "ผลสอบ " + a.title,
+      subtitle: subjectLabelOf(a.subject) + " · " + roomLabelOf(a.subject, a.room),
+      legend: [
+        { bg: C.done.bg, text: "ส่งแล้ว" }, { bg: C.running.bg, text: "กำลังสอบ" },
+        { bg: C.bad.bg, text: "ถูกบังคับส่ง/หมดเวลา หรือออกจากหน้าสอบ" }, { bg: "#ffffff", text: "ยังไม่เริ่ม" }
+      ],
+      headers: [{ t: "เลขที่" }, { t: "รหัส" }, { t: "ชื่อ-นามสกุล" }, { t: "สถานะ" }, { t: "ออกจากหน้าสอบ (ครั้ง)" }, { t: "ข้อกา" }, { t: "ข้อเขียน" }, { t: "รวม" }],
+      rows: rows,
+      landscape: false
+    });
+  }
+
   function renderMonitor(d) {
     var panel = $("teacher-exam-panel");
     var a = d.assignment;
@@ -1675,6 +1708,10 @@
     exportBtn.type = "button";
     exportBtn.addEventListener("click", function () { exportMonitorExcel(d); });
     barRow.appendChild(exportBtn);
+    var pdfBtn = h("button", "teacher-tool-button", "🖨️ ดาวน์โหลด PDF");
+    pdfBtn.type = "button";
+    pdfBtn.addEventListener("click", function () { exportMonitorPdf(d); });
+    barRow.appendChild(pdfBtn);
     panel.appendChild(barRow);
 
     var wrap = h("div", "tex-table-wrap");
