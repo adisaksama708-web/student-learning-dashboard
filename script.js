@@ -1774,12 +1774,17 @@ if (document.readyState === "loading") {
     try {
       const saved = JSON.parse(localStorage.getItem(getSumConfigKey(room)) || "null");
       if (!saved) return fallback;
-      const startIdx = Math.min(Math.max(0, Number(saved.startIdx) || 0), regularCols.length - 1);
-      const endIdx = Math.min(Math.max(startIdx, Number(saved.endIdx) ?? (regularCols.length - 1)), regularCols.length - 1);
-      const excludedIds = Array.isArray(saved.excludedIds)
-        ? saved.excludedIds.map(String).filter(function (id) { return colIds.indexOf(id) !== -1; })
-        : defaultExcluded;
-      return { startIdx: startIdx, endIdx: endIdx, excludedIds: excludedIds };
+      const excluded = new Set(
+        (Array.isArray(saved.excludedIds) ? saved.excludedIds.map(String) : defaultExcluded)
+          .filter(function (id) { return colIds.indexOf(id) !== -1; })
+      );
+      // ค่าเดิมที่เคยเลือกเป็นช่วง: ช่องนอกช่วงถือว่าไม่ถูกติ๊ก
+      const startIdx = Math.max(0, Number(saved.startIdx) || 0);
+      const endIdx = saved.endIdx == null ? regularCols.length - 1 : Number(saved.endIdx);
+      regularCols.forEach(function (c, idx) {
+        if (idx < startIdx || idx > endIdx) excluded.add(String(c.id));
+      });
+      return { startIdx: 0, endIdx: regularCols.length - 1, excludedIds: Array.from(excluded) };
     } catch (e) {
       return fallback;
     }
@@ -2685,7 +2690,7 @@ if (document.readyState === "loading") {
         controlPanel.replaceChildren();
         controlPanel.className = "mb-4 rounded-2xl border border-purple-200 bg-purple-50/70 p-4 text-sm text-gray-700";
 
-        // แถวที่ 1: ตัวเลือกช่วงช่องรวมคะแนน
+        // แถวที่ 1: หัวข้อช่องรวมคะแนน
         const topRow = document.createElement("div");
         topRow.className = "flex flex-wrap items-center justify-between gap-3";
 
@@ -2697,56 +2702,12 @@ if (document.readyState === "loading") {
         rangeTitle.textContent = "ช่องรวมคะแนน:";
         rangeBox.appendChild(rangeTitle);
 
-        if (regularCols.length > 0) {
-          const lblStart = document.createElement("span");
-          lblStart.textContent = "รวมตั้งแต่";
-          const selStart = document.createElement("select");
-          selStart.className = "rounded-lg border border-purple-300 bg-white px-2.5 py-1.5 text-sm font-medium text-gray-800";
-
-          const lblEnd = document.createElement("span");
-          lblEnd.textContent = "ถึง";
-          const selEnd = document.createElement("select");
-          selEnd.className = "rounded-lg border border-purple-300 bg-white px-2.5 py-1.5 text-sm font-medium text-gray-800";
-
-          regularCols.forEach(function (col, idx) {
-            const opt1 = new Option((idx + 1) + ". " + col.title, String(idx));
-            const opt2 = new Option((idx + 1) + ". " + col.title, String(idx));
-            selStart.add(opt1);
-            selEnd.add(opt2);
-          });
-
-          selStart.value = String(sumCfg.startIdx);
-          selEnd.value = String(sumCfg.endIdx);
-
-          selStart.addEventListener("change", function () {
-            const s = Number(selStart.value);
-            const e = Math.max(s, Number(selEnd.value));
-            selEnd.value = String(e);
-            sumCfg.startIdx = s;
-            sumCfg.endIdx = e;
-            saveSumConfig(room, sumCfg);
-            renderControlPanel();
-            recalculateAllRows(true);
-          });
-
-          selEnd.addEventListener("change", function () {
-            const e = Number(selEnd.value);
-            const s = Math.min(e, Number(selStart.value));
-            selStart.value = String(s);
-            sumCfg.startIdx = s;
-            sumCfg.endIdx = e;
-            saveSumConfig(room, sumCfg);
-            renderControlPanel();
-            recalculateAllRows(true);
-          });
-
-          rangeBox.append(lblStart, selStart, lblEnd, selEnd);
-        } else {
-          const noColNote = document.createElement("span");
-          noColNote.className = "text-gray-500";
-          noColNote.textContent = "(ยังไม่มีหัวข้อคะแนนสำหรับรวม)";
-          rangeBox.appendChild(noColNote);
-        }
+        const rangeHint = document.createElement("span");
+        rangeHint.className = "text-gray-500";
+        rangeHint.textContent = regularCols.length > 0
+          ? "ติ๊กเลือกช่องที่จะนำมารวมด้านล่าง"
+          : "(ยังไม่มีหัวข้อคะแนนสำหรับรวม)";
+        rangeBox.appendChild(rangeHint);
 
         // แถวปุ่มลัด ซ่อน/แสดงทุกช่องต่อนักเรียน
         const visBox = document.createElement("div");
@@ -2797,7 +2758,7 @@ if (document.readyState === "loading") {
         controlPanel.appendChild(topRow);
 
         // แถวที่ 2: ติ๊กเลือก/ยกเว้นรายช่องในช่วงที่เลือก
-        if (regularCols.length > 1) {
+        if (regularCols.length > 0) {
           const checkRow = document.createElement("div");
           checkRow.className = "mt-2.5 flex flex-wrap items-center gap-3 border-t border-purple-200/70 pt-2.5 text-xs";
 
@@ -2808,7 +2769,7 @@ if (document.readyState === "loading") {
 
           const excludedSet = new Set((sumCfg.excludedIds || []).map(String));
           regularCols.forEach(function (col, idx) {
-            const inRange = idx >= sumCfg.startIdx && idx <= sumCfg.endIdx;
+            const inRange = true;
             const lbl = document.createElement("label");
             lbl.className = "inline-flex items-center gap-1.5 rounded-md px-2 py-1 " +
               (inRange ? "bg-white border border-purple-200 text-gray-800 cursor-pointer" : "bg-gray-100 text-gray-400");
@@ -2864,7 +2825,7 @@ if (document.readyState === "loading") {
       displayCols.forEach(function (dCol, index) {
         const headCell = head.querySelector("tr").children[index + 4];
         const actions = document.createElement("div");
-        actions.className = "teacher-head-actions mt-1 flex flex-wrap items-center gap-1";
+        actions.className = "teacher-head-actions mt-1 flex flex-col items-center gap-1.5";
 
         // กล่องสี่เหลี่ยมติ๊ก นักเรียนเห็น / นักเรียนไม่เห็น บนหัวตาราง
         const visLabel = document.createElement("label");
@@ -2929,7 +2890,10 @@ if (document.readyState === "loading") {
             }
           });
 
-          actions.append(renameButton, delButton);
+          const btnRow = document.createElement("div");
+          btnRow.className = "teacher-head-row";
+          btnRow.append(delButton, renameButton);
+          actions.appendChild(btnRow);
         } else {
           const badge = document.createElement("span");
           badge.className = "rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-semibold text-purple-800";
