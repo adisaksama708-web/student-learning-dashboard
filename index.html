@@ -348,6 +348,22 @@
     </div>
   </form>
 </dialog>
+<dialog id="teacher-delta-dialog" class="teacher-dialog">
+  <form id="teacher-delta-form" method="dialog">
+    <h3 id="teacher-delta-title">+1 คะแนน</h3>
+    <p class="teacher-dialog-hint" id="teacher-delta-work"></p>
+    <label class="teacher-dialog-hint"><input type="checkbox" id="teacher-delta-all"> เลือกทั้งหมด</label>
+    <div id="teacher-delta-list" class="teacher-check-list" style="max-height:18rem"></div>
+    <p class="teacher-dialog-hint">คนที่ยังไม่ส่งจะถูกเปลี่ยนเป็น "ส่งแล้ว" พร้อมคะแนน ส่วน "ล้างคะแนน" จะเอา +1/-1 ของคนที่เลือกออก</p>
+    <p id="teacher-delta-message" class="teacher-dialog-message" aria-live="polite"></p>
+    <div class="teacher-dialog-actions">
+      <button type="button" id="teacher-delta-cancel" class="teacher-tool-button">ปิด</button>
+      <button type="button" id="teacher-delta-clear" class="teacher-tool-button">ล้างคะแนน</button>
+      <button type="submit" id="teacher-delta-submit" class="teacher-tool-button is-primary">บันทึก</button>
+    </div>
+  </form>
+</dialog>
+
 <dialog id="teacher-copy-dialog" class="teacher-dialog">
   <form id="teacher-copy-form" method="dialog">
     <h3>คัดลอกงานไปห้องอื่น</h3>
@@ -375,7 +391,7 @@
     anonKey: "sb_publishable_gVuB5HUiKDoMMkwEWMjkFw_d5POs_e6"
   };
 </script>
-<script src="script.js?v=18" defer></script>
+<script src="script.js?v=19" defer></script>
 <script src="exam.js?v=5" defer></script>
  
 
@@ -665,6 +681,8 @@
   <button type="button" id="teacher-clear-due" class="teacher-tool-button" title="ล้างกำหนดส่งของงานนี้">ล้างกำหนดส่ง</button>
   <button type="button" id="teacher-rename-job" class="teacher-tool-button">เปลี่ยนชื่องาน</button>
   <button type="button" id="teacher-copy-open" class="teacher-tool-button" title="คัดลอกหัวข้อและกำหนดส่งไปห้องอื่น">คัดลอกงานไปห้องอื่น</button>
+  <button type="button" id="teacher-delta-plus" class="teacher-tool-button">+1 คะแนน</button>
+  <button type="button" id="teacher-delta-minus" class="teacher-tool-button">-1 คะแนน</button>
   <button type="button" id="teacher-copy-line" class="teacher-tool-button">คัดลอกสรุปงานค้าง</button>
   <button type="button" id="teacher-share-line" class="teacher-tool-button">ส่งเข้า LINE</button>
 </div>
