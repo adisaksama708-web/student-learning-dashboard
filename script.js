@@ -2887,7 +2887,16 @@ if (document.readyState === "loading") {
       makeHeaderRow(head, titles);
 
       const visControls = [];
+      const cardVis = [];
       function updateVisibilityButtons() {
+        cardVis.forEach(function (item) {
+          const isVisible = !hiddenSet.has(item.title.trim());
+          item.checkbox.checked = isVisible;
+          item.textEl.textContent = isVisible ? "นักเรียนเห็น" : "นักเรียนไม่เห็น";
+          item.labelEl.className = isVisible
+            ? "inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50/80 px-2 py-0.5 text-[11px] font-semibold text-blue-700 select-none"
+            : "inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-gray-300 bg-white px-2 py-0.5 text-[11px] font-medium text-gray-500 select-none";
+        });
         visControls.forEach(function (item) {
           const isVisible = !hiddenSet.has(item.title.trim());
           item.checkbox.checked = isVisible;
@@ -3163,7 +3172,7 @@ if (document.readyState === "loading") {
       // คำนวณค่าเริ่มต้นทันทีเมื่อเปิดตาราง
       recalculateAllRows(true);
 
-      // การ์ดสรุปแต่ละหัวข้อคะแนน (คล้ายหน้าจัดการงาน) คลิกเพื่อกระโดดไปที่คอลัมน์นั้น
+      // การ์ดหัวข้อคะแนน: หน้าตาและขนาดตัวอักษรเหมือนการ์ดในหน้าจัดการงาน
       (function renderScoreCards() {
         const host = controlPanel && controlPanel.parentElement;
         if (!host) return;
@@ -3175,6 +3184,7 @@ if (document.readyState === "loading") {
           host.insertBefore(wrap, controlPanel);
         }
         wrap.replaceChildren();
+        if (!regularCols.length) return;
         const h4 = document.createElement("h4");
         h4.className = "mb-3 text-sm font-semibold text-gray-600";
         h4.textContent = "เลือกหัวข้อคะแนนที่ต้องการกรอก";
@@ -3183,6 +3193,18 @@ if (document.readyState === "loading") {
         row.className = "flex gap-3 overflow-x-auto pb-3";
         wrap.append(h4, row);
 
+        const cardEls = [];
+        function applySel(sel) {
+          cardEls.forEach(function (c, i) {
+            const on = i === sel;
+            c.card.classList.remove("border-purple-500", "bg-purple-50", "ring-2", "ring-purple-200",
+              "border-gray-200", "bg-white", "hover:border-purple-300", "hover:bg-purple-50");
+            if (on) c.card.classList.add("border-purple-500", "bg-purple-50", "ring-2", "ring-purple-200");
+            else c.card.classList.add("border-gray-200", "bg-white", "hover:border-purple-300", "hover:bg-purple-50");
+            c.label.textContent = on ? "กำลังเลือกหัวข้อนี้" : "เลือกดูหัวข้อ";
+          });
+        }
+
         regularCols.forEach(function (col, i) {
           let n = 0, sum = 0;
           students.forEach(function (s) {
@@ -3190,25 +3212,52 @@ if (document.readyState === "loading") {
             const str = raw == null ? "" : String(raw).trim();
             if (str !== "") { n++; if (/^-?\d+(\.\d+)?$/.test(str)) sum += Number(str); }
           });
-          const hidden = hiddenSet.has(String(col.title).trim());
           const card = document.createElement("div");
           card.setAttribute("role", "button");
           card.tabIndex = 0;
-          card.className = "teacher-work-card teacher-score-card flex flex-col min-w-[180px] max-w-[260px] flex-1 cursor-pointer rounded-xl border border-gray-200 bg-white text-left shadow-sm transition hover:border-purple-300 hover:bg-purple-50";
-          card.style.setProperty("padding", "10px 12px", "important");
+          card.className = "teacher-work-card teacher-score-card flex flex-col min-w-[180px] max-w-[260px] flex-1 cursor-pointer rounded-xl border text-left shadow-sm transition";
+          card.style.setProperty("display", "flex", "important");
+          card.style.setProperty("flex-direction", "column", "important");
+          card.style.setProperty("padding", "10px 12px 5px 12px", "important");
+
           const label = document.createElement("span");
           label.className = "block text-xs font-medium text-purple-600";
-          label.textContent = "หัวข้อที่ " + (i + 1);
           const title = document.createElement("span");
+          title.className = "mt-2 block break-words text-base font-bold text-gray-800";
           title.textContent = col.title;
-          const meta = document.createElement("span");
-          meta.className = "mt-1 block text-xs text-gray-500";
-          meta.textContent = "กรอกแล้ว " + n + "/" + students.length + (n ? " • เฉลี่ย " + (sum / n).toFixed(2).replace(/\.?0+$/, "") : "");
-          const vis = document.createElement("span");
-          vis.className = "teacher-score-card-vis " + (hidden ? "is-hidden" : "is-shown");
-          vis.textContent = hidden ? "นักเรียนไม่เห็น" : "นักเรียนเห็น";
-          card.append(label, title, meta, vis);
+          const pending = document.createElement("span");
+          pending.className = "teacher-card-pending" + (n >= students.length ? " is-done" : "");
+          pending.textContent = n >= students.length ? "กรอกครบแล้ว" : "ยังไม่กรอก " + (students.length - n) + " คน";
+          const due = document.createElement("span");
+          due.className = "teacher-card-due";
+          due.textContent = n ? "คะแนนเฉลี่ย " + (sum / n).toFixed(2).replace(/\.?0+$/, "") : "";
+          card.append(label, title, pending, due);
+
+          const visWrap = document.createElement("div");
+          visWrap.style.setProperty("margin-top", "auto", "important");
+          visWrap.style.setProperty("padding-top", "6px", "important");
+          visWrap.style.setProperty("margin-bottom", "0", "important");
+          const visLabel = document.createElement("label");
+          const visCb = document.createElement("input");
+          visCb.type = "checkbox";
+          visCb.className = "cursor-pointer rounded border-gray-300 accent-blue-600";
+          ["width", "height", "min-width", "min-height"].forEach(function (p) { visCb.style.setProperty(p, "11px", "important"); });
+          visCb.style.setProperty("margin", "0", "important");
+          const visText = document.createElement("span");
+          visLabel.append(visCb, visText);
+          visLabel.addEventListener("click", function (e) { e.stopPropagation(); });
+          visCb.addEventListener("click", function (e) { e.stopPropagation(); });
+          visCb.addEventListener("change", function (e) {
+            e.stopPropagation();
+            const ctl = visControls.find(function (c) { return c.title === col.title; });
+            if (ctl) { ctl.checkbox.checked = visCb.checked; ctl.checkbox.dispatchEvent(new Event("change")); }
+          });
+          cardVis.push({ title: col.title, checkbox: visCb, textEl: visText, labelEl: visLabel });
+          visWrap.appendChild(visLabel);
+          card.appendChild(visWrap);
+
           function go() {
+            applySel(i);
             const colIdx = 5 + i;
             const th = head.querySelector("th:nth-child(" + colIdx + ")");
             const input = body.querySelector("tr td:nth-child(" + colIdx + ") input");
@@ -3220,10 +3269,14 @@ if (document.readyState === "loading") {
             if (input) setTimeout(function () { input.focus({ preventScroll: true }); }, 350);
           }
           card.addEventListener("click", go);
-          card.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); go(); } });
+          card.addEventListener("keydown", function (e) {
+            if (e.target === card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); go(); }
+          });
+          cardEls.push({ card: card, label: label });
           row.appendChild(card);
         });
-        if (!regularCols.length) wrap.remove();
+        applySel(0);
+        updateVisibilityButtons();
       })();
 
 
@@ -4675,7 +4728,7 @@ function renderSummaryCards(assignments) {
   function ensureCard() {
     let card = document.getElementById("teacher-viewlog-card");
     if (card) return card;
-    const after = document.getElementById("teacher-overview-card");
+    const after = document.getElementById("teacher-room-selection");
     if (!after) return null;
     card = node("section", "teacher-card teacher-card-block");
     card.id = "teacher-viewlog-card";
@@ -4796,7 +4849,10 @@ function renderSummaryCards(assignments) {
   function tick() {
     const dash = document.getElementById("teacher-dashboard");
     if (!dash || dash.classList.contains("hidden") || !sessionStorage.getItem("teacherToken")) return;
-    if (!document.getElementById("teacher-overview-card")) return;
+    const rs = document.getElementById("teacher-room-selection");
+    if (!rs) return;
+    const vc = document.getElementById("teacher-viewlog-card");
+    if (vc) vc.classList.toggle("hidden", rs.classList.contains("hidden"));
     const sel = window.teacherSelectedRoom;
     const selKey = sel ? String(sel.subject).trim() + "|" + String(sel.room).trim() : "all";
     if (selKey !== S.lastSel) { S.lastSel = selKey; S.room = selKey; if (S.data) render(); }
