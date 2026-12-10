@@ -1677,3 +1677,16 @@ body.exam-active{overflow:hidden}
 .teacher-delta-badge { margin-left:.35rem; font-size:.75rem; font-weight:700; }
 .teacher-delta-badge.is-plus { color:#15803d; }
 .teacher-delta-badge.is-minus { color:#b91c1c; }
+
+/* ===== การ์ดหัวข้อคะแนน + ประวัติการเข้าดู ===== */
+#teacher-dashboard .teacher-score-card span:nth-child(2) { font-weight: 700; font-size: 15px; color: #172033; }
+.teacher-score-card-vis { margin-top: 6px; align-self: flex-start; font-size: 11px; padding: 1px 8px; border-radius: 999px; }
+.teacher-score-card-vis.is-shown { background: #dcfce7; color: #166534; }
+.teacher-score-card-vis.is-hidden { background: #f3f4f6; color: #6b7280; }
+@keyframes teacherColFlash { 0%,100% { box-shadow: inset 0 0 0 0 #7c3aed; } 30% { box-shadow: inset 0 0 0 3px #7c3aed; background: #e9e0ff; } }
+.teacher-col-flash { animation: teacherColFlash 1.5s ease; }
+#teacher-dashboard .teacher-scores-table { border-radius: 14px; overflow: hidden; }
+#teacher-viewlog-card .teacher-viewlog-table th { background: #f1edff; padding: 8px 10px; font-weight: 600; white-space: nowrap; }
+#teacher-viewlog-card .teacher-viewlog-table td { padding: 7px 10px; border-top: 1px solid #eee9fb; }
+#teacher-viewlog-card .teacher-viewlog-table tr.is-never td { color: #9ca3af; }
+#teacher-viewlog-card .teacher-viewlog-detail td { background: #faf8ff; font-size: 12px; color: #4b5563; }
