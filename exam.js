@@ -23,7 +23,13 @@
 
   function rpc(fnName, params) {
     if (!sb) return Promise.reject(new Error("ยังไม่ได้เชื่อมต่อฐานข้อมูล Supabase"));
-    return sb.rpc(fnName, params || {}).then(function (res) {
+    params = params || {};
+    if (fnName.indexOf("teacher_") === 0) {
+      var tk = "";
+      try { tk = sessionStorage.getItem("teacherToken") || ""; } catch (e) {}
+      params = Object.assign({ p_token: tk }, params);
+    }
+    return sb.rpc(fnName, params).then(function (res) {
       if (res.error) throw new Error(res.error.message || "เกิดข้อผิดพลาดในการเชื่อมต่อเซิร์ฟเวอร์");
       return res.data;
     });
@@ -1712,6 +1718,10 @@
     pdfBtn.type = "button";
     pdfBtn.addEventListener("click", function () { exportMonitorPdf(d); });
     barRow.appendChild(pdfBtn);
+    var anBtn = h("button", "teacher-tool-button", "📊 วิเคราะห์ข้อสอบ");
+    anBtn.type = "button";
+    anBtn.addEventListener("click", function () { openAnalysis(d); });
+    barRow.appendChild(anBtn);
     panel.appendChild(barRow);
 
     var wrap = h("div", "tex-table-wrap");
@@ -1762,6 +1772,73 @@
   }
 
   // ---------- ตรวจข้อสอบ ----------
+  function openAnalysis(d) {
+    var qs = d.questions || [];
+    var done = d.students.filter(function (s) { return s.attempt && s.attempt.rawStatus !== "in_progress"; });
+    var layer = h("div", "oe-overlay oe-overlay-top");
+    var box = h("div", "oe-dialog tex-grade");
+    box.appendChild(h("h3", "oe-dialog-title", "วิเคราะห์ข้อสอบ"));
+    box.appendChild(h("p", "tex-meta", "คิดจากผู้ที่ส่งแล้ว " + done.length + " คน · เรียงจากข้อที่ตอบถูกน้อยที่สุด"));
+    if (!done.length) {
+      box.appendChild(h("p", "tex-meta", "ยังไม่มีนักเรียนส่งข้อสอบ"));
+    }
+    var rows = qs.map(function (q, i) {
+      var isMcq = q.question_type !== "written";
+      var info = { q: q, no: i + 1, mcq: isMcq };
+      if (isMcq) {
+        var key = q.correct_answer != null && q.correct_answer !== "" ? Number(q.correct_answer) : -1;
+        var right = 0, blank = 0, wrongBy = {};
+        done.forEach(function (s) {
+          var a = s.attempt.answers ? s.attempt.answers[q.id] : undefined;
+          if (a === undefined || a === "") { blank++; return; }
+          if (Number(a) === key) right++;
+          else wrongBy[a] = (wrongBy[a] || 0) + 1;
+        });
+        var topWrong = null;
+        Object.keys(wrongBy).forEach(function (k) { if (topWrong === null || wrongBy[k] > wrongBy[topWrong]) topWrong = k; });
+        info.pct = done.length ? right / done.length : 0;
+        info.right = right; info.blank = blank; info.key = key;
+        info.topWrong = topWrong; info.topWrongN = topWrong === null ? 0 : wrongBy[topWrong];
+      } else {
+        var sum = 0, n = 0;
+        done.forEach(function (s) {
+          var v = s.attempt.questionScores ? s.attempt.questionScores[q.id] : undefined;
+          if (v !== undefined && s.attempt.graded) { sum += Number(v) || 0; n++; }
+        });
+        info.avg = n ? sum / n : null; info.n = n;
+        info.pct = n && Number(q.points) ? (sum / n) / Number(q.points) : 1.01;
+      }
+      return info;
+    }).sort(function (x, y) { return x.pct - y.pct; });
+
+    var list = h("div", "tex-grade-list");
+    rows.forEach(function (r) {
+      var c = h("div", "tex-q");
+      var head = h("div", "tex-q-head");
+      head.appendChild(h("strong", "", "ข้อ " + r.no));
+      head.appendChild(badge(r.mcq ? "ข้อกา" : "ข้อเขียน", r.mcq ? "is-open" : "is-closed"));
+      if (r.mcq) head.appendChild(h("span", "tex-meta", "ตอบถูก " + r.right + "/" + done.length + " (" + Math.round(r.pct * 100) + "%)"));
+      else head.appendChild(h("span", "tex-meta", r.avg === null ? "ยังไม่มีคะแนนที่ตรวจแล้ว" : "เฉลี่ย " + r.avg.toFixed(2) + "/" + r.q.points));
+      c.appendChild(head);
+      c.appendChild(h("p", "tex-q-text", r.q.question_text));
+      if (r.mcq) {
+        var ch = Array.isArray(r.q.choices) ? r.q.choices : [];
+        if (r.key >= 0) c.appendChild(h("p", "tex-ans is-key", "เฉลย: " + LETTERS[r.key] + ". " + (ch[r.key] || "")));
+        if (r.topWrong !== null) c.appendChild(h("p", "tex-ans is-wrong", "ตอบผิดมากสุด: " + LETTERS[Number(r.topWrong)] + ". " + (ch[Number(r.topWrong)] || "") + " (" + r.topWrongN + " คน)"));
+        if (r.blank) c.appendChild(h("p", "tex-meta", "ไม่ได้ตอบ " + r.blank + " คน"));
+      }
+      list.appendChild(c);
+    });
+    box.appendChild(list);
+    var actions = h("div", "oe-dialog-actions");
+    var close = h("button", "oe-btn-secondary", "ปิด"); close.type = "button";
+    close.addEventListener("click", function () { layer.remove(); });
+    actions.appendChild(close);
+    box.appendChild(actions);
+    layer.appendChild(box);
+    document.body.appendChild(layer);
+  }
+
   function openGrade(studentRow) {
     var d = T.monitorData;
     if (!d || !studentRow || !studentRow.attempt) return;
@@ -1815,24 +1892,42 @@
     close.addEventListener("click", function () { layer.remove(); });
     actions.appendChild(close);
     if (Object.keys(inputs).length) {
-      var save = h("button", "oe-btn-primary", "บันทึกคะแนนข้อเขียน"); save.type = "button";
-      save.addEventListener("click", function () {
+      var sorted = d.students.slice().sort(function (x, y) { return Number(x.number) - Number(y.number); });
+      var myIdx = sorted.indexOf(studentRow);
+      var nextRow = null;
+      for (var ni = myIdx + 1; ni < sorted.length; ni++) {
+        var na = sorted[ni].attempt;
+        if (na && na.rawStatus !== "in_progress" && !na.graded) { nextRow = sorted[ni]; break; }
+      }
+      function doSave(goNext) {
         var scores = {};
         Object.keys(inputs).forEach(function (k) { scores[k] = Number(inputs[k].value) || 0; });
-        save.disabled = true;
+        save.disabled = true; if (saveNext) saveNext.disabled = true;
         rpc("teacher_grade_written", {
           p_submission_id: at.attemptId,
           p_written_scores: scores
         }).then(function (updated) {
           toast("บันทึกคะแนนข้อเขียนเรียบร้อย (รวม " + updated.total_score + ")");
           layer.remove();
-          return pollMonitor(false);
+          return pollMonitor(false).then(function () {
+            if (!goNext || !nextRow) return;
+            var fresh = (T.monitorData && T.monitorData.students || []).filter(function (s) { return s.studentId === nextRow.studentId; })[0];
+            if (fresh) openGrade(fresh);
+          });
         }).catch(function (e) {
-          save.disabled = false;
+          save.disabled = false; if (saveNext) saveNext.disabled = false;
           toast(e.message, "warn");
         });
-      });
+      }
+      var save = h("button", "oe-btn-primary", "บันทึกคะแนนข้อเขียน"); save.type = "button";
+      save.addEventListener("click", function () { doSave(false); });
+      var saveNext = null;
+      if (nextRow) {
+        saveNext = h("button", "oe-btn-primary", "บันทึกและตรวจคนถัดไป →"); saveNext.type = "button";
+        saveNext.addEventListener("click", function () { doSave(true); });
+      }
       actions.appendChild(save);
+      if (saveNext) actions.appendChild(saveNext);
     }
     box.appendChild(actions);
     layer.appendChild(box);
