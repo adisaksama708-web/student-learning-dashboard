@@ -1673,3 +1673,7 @@ body.exam-active{overflow:hidden}
 /* หัวตารางคะแนน: ชื่ออยู่กลาง, นักเรียนเห็น/ไม่เห็นอยู่ใต้ชื่อ, ลบซ้าย แก้ชื่อขวา */
 #teacher-dashboard .teacher-scores-table .teacher-head-actions { flex-direction: column; align-items: center; gap: .4rem; }
 #teacher-dashboard .teacher-scores-table .teacher-head-row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .5rem; }
+
+.teacher-delta-badge { margin-left:.35rem; font-size:.75rem; font-weight:700; }
+.teacher-delta-badge.is-plus { color:#15803d; }
+.teacher-delta-badge.is-minus { color:#b91c1c; }
