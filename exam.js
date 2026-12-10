@@ -232,8 +232,8 @@
     box.appendChild(rules);
 
     var codeInput = null;
-    if (e.needsCode && e.state !== "inprogress") {
-      var label = h("label", "oe-code-label", "รหัสเข้าสอบ (ขอจากครู)");
+    if (e.state !== "inprogress") {
+      var label = h("label", "oe-code-label", e.needsCode ? "รหัสเข้าสอบ (ขอจากครู)" : "รหัสเข้าสอบ (ถ้าครูกำหนดไว้ ให้กรอกที่นี่)");
       codeInput = h("input", "oe-code-input");
       codeInput.type = "text";
       codeInput.autocomplete = "off";
@@ -254,7 +254,7 @@
     go.type = "button";
     go.addEventListener("click", function () {
       msg.textContent = "";
-      if (codeInput && !codeInput.value.trim()) { msg.textContent = "กรุณากรอกรหัสเข้าสอบ"; codeInput.focus(); return; }
+      if (codeInput && e.needsCode && !codeInput.value.trim()) { msg.textContent = "กรุณากรอกรหัสเข้าสอบ"; codeInput.focus(); return; }
 
       try {
         var root = document.documentElement;
