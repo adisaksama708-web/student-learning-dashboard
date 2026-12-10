@@ -1679,10 +1679,6 @@ body.exam-active{overflow:hidden}
 .teacher-delta-badge.is-minus { color:#b91c1c; }
 
 /* ===== การ์ดหัวข้อคะแนน + ประวัติการเข้าดู ===== */
-#teacher-dashboard .teacher-score-card span:nth-child(2) { font-weight: 700; font-size: 15px; color: #172033; }
-.teacher-score-card-vis { margin-top: 6px; align-self: flex-start; font-size: 11px; padding: 1px 8px; border-radius: 999px; }
-.teacher-score-card-vis.is-shown { background: #dcfce7; color: #166534; }
-.teacher-score-card-vis.is-hidden { background: #f3f4f6; color: #6b7280; }
 @keyframes teacherColFlash { 0%,100% { box-shadow: inset 0 0 0 0 #7c3aed; } 30% { box-shadow: inset 0 0 0 3px #7c3aed; background: #e9e0ff; } }
 .teacher-col-flash { animation: teacherColFlash 1.5s ease; }
 #teacher-dashboard .teacher-scores-table { border-radius: 14px; overflow: hidden; }
