@@ -4764,11 +4764,18 @@ function renderSummaryCards(assignments) {
     const rs = document.getElementById("teacher-room-selection");
     if (!rs) return;
     const vc = document.getElementById("teacher-viewlog-card");
-    if (vc) vc.classList.toggle("hidden", rs.classList.contains("hidden"));
+    if (vc) {
+      const ex = document.getElementById("teacher-exam-panel");
+      const rd = document.getElementById("teacher-room-detail");
+      const onMenu = rs.offsetParent !== null &&
+        !(ex && !ex.classList.contains("hidden") && ex.offsetParent !== null) &&
+        !(rd && !rd.classList.contains("hidden") && rd.offsetParent !== null);
+      vc.classList.toggle("hidden", !onMenu);
+    }
     const sel = window.teacherSelectedRoom;
     const selKey = sel ? String(sel.subject).trim() + "|" + String(sel.room).trim() : "all";
     if (selKey !== S.lastSel) { S.lastSel = selKey; S.room = selKey; if (S.data) render(); }
     if (!document.getElementById("teacher-viewlog-card") || (!S.data && !S.loading)) load(false);
   }
-  setInterval(tick, 1200);
+  setInterval(tick, 400);
 })();
