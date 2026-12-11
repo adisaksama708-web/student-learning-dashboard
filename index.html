@@ -339,6 +339,7 @@
       <input id="new-room-room-label" maxlength="40" placeholder="เช่น ม.2/5" autocomplete="off">
     </label>
     <label>รายชื่อนักเรียน (แถวละ 1 คน: เลขที่ รหัส ชื่อ ชื่อเล่น — วางจาก Excel ได้ สูงสุด 40 คน)
+      <input type="file" id="new-room-students-file" accept=".xlsx,.xls,.csv" style="margin-bottom:6px">
       <textarea id="new-room-students" rows="8" required></textarea>
     </label>
     <p id="new-room-message" aria-live="polite"></p>
@@ -391,8 +392,9 @@
     anonKey: "sb_publishable_gVuB5HUiKDoMMkwEWMjkFw_d5POs_e6"
   };
 </script>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
 <script src="script.js?v=25" defer></script>
-<script src="exam.js?v=8" defer></script>
+<script src="exam.js?v=9" defer></script>
  
 
 
@@ -513,7 +515,8 @@
 
 <section id="teacher-room-selection" class="teacher-card">
       <div class="mb-4">
-        <button type="button" id="teacher-create-room-open" class="teacher-tool-button hidden" style="float:right">+ สร้างห้องใหม่</button>
+        <button type="button" id="teacher-create-room-open" class="teacher-tool-button hidden" style="float:right;margin-left:6px">+ สร้างห้องใหม่</button>
+        <button type="button" id="teacher-backup-all" class="teacher-tool-button" style="float:right">💾 สำรองทุกห้อง</button>
         <h2 class="text-lg font-bold text-gray-800">
           เลือกห้องเรียน
         </h2>
