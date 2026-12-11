@@ -1686,3 +1686,24 @@ body.exam-active{overflow:hidden}
 #teacher-viewlog-card .teacher-viewlog-table td { padding: 7px 10px; border-top: 1px solid #eee9fb; }
 #teacher-viewlog-card .teacher-viewlog-table tr.is-never td { color: #9ca3af; }
 #teacher-viewlog-card .teacher-viewlog-detail td { background: #faf8ff; font-size: 12px; color: #4b5563; }
+
+/* ---- กราฟแนวโน้ม (หน้านักเรียน) ---- */
+.trend-box { margin-top:1rem; padding:.75rem; border-radius:.75rem; background:rgba(255,255,255,.7); border:1px solid #e9d5ff; }
+.trend-title { margin:0 0 .5rem; font-size:.85rem; font-weight:600; color:#5b21b6; }
+.trend-svg { width:100%; height:auto; display:block; }
+.trend-note, .trend-empty { margin:.4rem 0 0; font-size:.8rem; color:#4b5563; }
+.bar-line { display:flex; align-items:center; gap:.5rem; margin:.3rem 0; font-size:.8rem; }
+.bar-label { flex:0 0 38%; color:#374151; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bar-track { flex:1; height:.6rem; border-radius:999px; background:#ede9fe; overflow:hidden; }
+.bar-fill { display:block; height:100%; background:#7c3aed; }
+.bar-value { flex:0 0 2.5rem; text-align:right; font-weight:600; color:#5b21b6; }
+/* ---- ตัดเกรดถ่วงน้ำหนัก (หน้าครู) ---- */
+.wg-dialog { width:min(62rem, calc(100vw - 1rem)); }
+.wg-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(11rem, 1fr)); gap:.5rem; }
+.wg-grid input, .wg-grid select { width:100%; padding:.3rem .4rem; border:1px solid #d1d5db; border-radius:.4rem; }
+.wg-table-wrap { max-height:40vh; overflow:auto; margin-top:.6rem; }
+.wg-table { border-collapse:collapse; width:100%; font-size:.8rem; }
+.wg-table th, .wg-table td { border:1px solid #e5e7eb; padding:.25rem .4rem; text-align:center; }
+.wg-table td.l { text-align:left; }
+.wg-dist { margin:.5rem 0; font-size:.82rem; color:#374151; }
+.wg-bulk textarea { width:100%; }
