@@ -2764,96 +2764,35 @@ if (document.readyState === "loading") {
       function renderControlPanel() {
         if (!controlPanel) return;
         controlPanel.replaceChildren();
-        controlPanel.className = "mb-4 rounded-2xl border border-purple-200 bg-purple-50/70 p-4 text-sm text-gray-700";
+        controlPanel.className = "mb-4 rounded-xl border border-purple-300 bg-purple-50 p-3 text-sm text-gray-700";
 
-        // แถวที่ 1: หัวข้อช่องรวมคะแนน
-        const topRow = document.createElement("div");
-        topRow.className = "flex flex-wrap items-center justify-between gap-3";
+        const row = document.createElement("div");
+        row.className = "flex flex-wrap items-center gap-2";
 
-        const rangeBox = document.createElement("div");
-        rangeBox.className = "flex flex-wrap items-center gap-2";
+        const title = document.createElement("span");
+        title.className = "font-bold text-purple-900";
+        title.textContent = "ช่องรวมคะแนน:";
+        row.appendChild(title);
 
-        const rangeTitle = document.createElement("span");
-        rangeTitle.className = "font-bold text-purple-900";
-        rangeTitle.textContent = "ช่องรวมคะแนน:";
-        rangeBox.appendChild(rangeTitle);
-
-        const rangeHint = document.createElement("span");
-        rangeHint.className = "text-gray-500";
-        rangeHint.textContent = regularCols.length > 0
-          ? "ติ๊กเลือกช่องที่จะนำมารวมด้านล่าง"
-          : "(ยังไม่มีหัวข้อคะแนนสำหรับรวม)";
-        rangeBox.appendChild(rangeHint);
-
-        // แถวปุ่มลัด ซ่อน/แสดงทุกช่องต่อนักเรียน
-        const visBox = document.createElement("div");
-        visBox.className = "flex flex-wrap items-center gap-2";
-
-        const showAllBtn = document.createElement("button");
-        showAllBtn.type = "button";
-        showAllBtn.className = "rounded-lg border border-blue-300 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-100";
-        showAllBtn.textContent = "ให้นักเรียนเห็นทุกช่อง";
-
-        const hideAllBtn = document.createElement("button");
-        hideAllBtn.type = "button";
-        hideAllBtn.className = "rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100";
-        hideAllBtn.textContent = "ซ่อนทุกช่องจากนักเรียน";
-
-        async function setAllColumnsVisibility(hide) {
-          showAllBtn.disabled = true;
-          hideAllBtn.disabled = true;
-          try {
-            const targets = displayCols.map(function (d) { return d.title; });
-            await Promise.all(targets.map(function (title) {
-              return supabaseRpc("dash_teacher_set_score_visibility", {
-                p_token: sessionStorage.getItem("teacherToken") || "",
-                p_subject: room.subject,
-                p_room: String(room.room),
-                p_col_title: title,
-                p_is_hidden: hide
-              });
-            }));
-            targets.forEach(function (title) {
-              if (hide) hiddenSet.add(title.trim());
-              else hiddenSet.delete(title.trim());
-            });
-            updateVisibilityButtons();
-          } catch (err) {
-            showError(err);
-          } finally {
-            showAllBtn.disabled = false;
-            hideAllBtn.disabled = false;
-          }
-        }
-
-        showAllBtn.addEventListener("click", function () { setAllColumnsVisibility(false); });
-        hideAllBtn.addEventListener("click", function () { setAllColumnsVisibility(true); });
-        visBox.append(showAllBtn, hideAllBtn);
-
-        topRow.append(rangeBox, visBox);
-        controlPanel.appendChild(topRow);
-
-        // แถวที่ 2: ติ๊กเลือก/ยกเว้นรายช่องในช่วงที่เลือก
-        if (regularCols.length > 0) {
-          const checkRow = document.createElement("div");
-          checkRow.className = "mt-2.5 flex flex-wrap items-center gap-3 border-t border-purple-200/70 pt-2.5 text-xs";
-
-          const checkLabel = document.createElement("span");
-          checkLabel.className = "font-semibold text-gray-600";
-          checkLabel.textContent = "ช่องที่นำมารวม:";
-          checkRow.appendChild(checkLabel);
+        if (regularCols.length === 0) {
+          const none = document.createElement("span");
+          none.className = "text-gray-500";
+          none.textContent = "(ยังไม่มีหัวข้อคะแนนสำหรับรวม)";
+          row.appendChild(none);
+        } else {
+          const hint = document.createElement("span");
+          hint.className = "text-gray-500";
+          hint.textContent = "ติ๊กช่องที่จะนำมารวม";
+          row.appendChild(hint);
 
           const excludedSet = new Set((sumCfg.excludedIds || []).map(String));
           regularCols.forEach(function (col, idx) {
-            const inRange = true;
             const lbl = document.createElement("label");
-            lbl.className = "inline-flex items-center gap-1.5 rounded-md px-2 py-1 " +
-              (inRange ? "bg-white border border-purple-200 text-gray-800 cursor-pointer" : "bg-gray-100 text-gray-400");
+            lbl.className = "inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-purple-200 bg-white px-2 py-1 text-xs text-gray-800";
             const cb = document.createElement("input");
             cb.type = "checkbox";
             cb.className = "h-3.5 w-3.5 rounded border-gray-300 accent-blue-600";
-            cb.disabled = !inRange;
-            cb.checked = inRange && !excludedSet.has(String(col.id));
+            cb.checked = !excludedSet.has(String(col.id));
             cb.addEventListener("change", function () {
               const nextEx = new Set((sumCfg.excludedIds || []).map(String));
               if (cb.checked) nextEx.delete(String(col.id));
@@ -2863,22 +2802,17 @@ if (document.readyState === "loading") {
               recalculateAllRows(true);
             });
             lbl.append(cb, document.createTextNode((idx + 1) + ". " + col.title));
-            checkRow.appendChild(lbl);
+            row.appendChild(lbl);
           });
-
-          controlPanel.appendChild(checkRow);
         }
 
-        // แถวที่ 3: คำแนะนำการใช้งานและสถานะการวางจาก Excel/Sheets
-        const hintRow = document.createElement("div");
-        hintRow.className = "mt-2 flex flex-wrap items-center justify-between gap-2 text-xs text-gray-600";
-        const hintText = document.createElement("span");
-        hintText.textContent = "คลิกช่องคะแนนช่องแรกแล้วกดวาง (Ctrl+V / Cmd+V) จาก Excel หรือ Google Sheets ได้ทันที • เกรดและเก็บเกรด 4 คำนวณอัตโนมัติ";
+        // สถานะตอนวางข้อมูลจาก Excel/Sheets (แสดงเมื่อมีการวางเท่านั้น)
         const pasteStatus = document.createElement("span");
         pasteStatus.id = "teacher-paste-status";
-        pasteStatus.className = "font-semibold text-purple-700";
-        hintRow.append(hintText, pasteStatus);
-        controlPanel.appendChild(hintRow);
+        pasteStatus.className = "text-xs font-semibold text-purple-700";
+        row.appendChild(pasteStatus);
+
+        controlPanel.appendChild(row);
       }
 
       // สร้างหัวตาราง
@@ -3233,28 +3167,6 @@ if (document.readyState === "loading") {
           due.textContent = n ? "คะแนนเฉลี่ย " + (sum / n).toFixed(2).replace(/\.?0+$/, "") : "";
           card.append(label, title, pending, due);
 
-          const visWrap = document.createElement("div");
-          visWrap.style.setProperty("margin-top", "auto", "important");
-          visWrap.style.setProperty("padding-top", "6px", "important");
-          visWrap.style.setProperty("margin-bottom", "0", "important");
-          const visLabel = document.createElement("label");
-          const visCb = document.createElement("input");
-          visCb.type = "checkbox";
-          visCb.className = "cursor-pointer rounded border-gray-300 accent-blue-600";
-          ["width", "height", "min-width", "min-height"].forEach(function (p) { visCb.style.setProperty(p, "11px", "important"); });
-          visCb.style.setProperty("margin", "0", "important");
-          const visText = document.createElement("span");
-          visLabel.append(visCb, visText);
-          visLabel.addEventListener("click", function (e) { e.stopPropagation(); });
-          visCb.addEventListener("click", function (e) { e.stopPropagation(); });
-          visCb.addEventListener("change", function (e) {
-            e.stopPropagation();
-            const ctl = visControls.find(function (c) { return c.title === col.title; });
-            if (ctl) { ctl.checkbox.checked = visCb.checked; ctl.checkbox.dispatchEvent(new Event("change")); }
-          });
-          cardVis.push({ title: col.title, checkbox: visCb, textEl: visText, labelEl: visLabel });
-          visWrap.appendChild(visLabel);
-          card.appendChild(visWrap);
 
           function go() {
             applySel(i);
