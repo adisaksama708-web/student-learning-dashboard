@@ -2075,5 +2075,26 @@
   if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", init); else init();
   setTimeout(init, 1500);
 
+  // ดึงผลสอบทุกห้อง/ทุกการมอบหมาย สำหรับปุ่มสำรองทั้งหมด (ใช้โดย script-2.js)
+  window.__examBackupData = function () {
+    return Promise.all([loadRooms(), refreshLists()]).then(function () {
+      return Promise.all((T.assigns || []).map(function (a) {
+        return rpc("teacher_get_monitor_data", { p_assignment_id: a.assignId }).then(function (raw) {
+          var d = buildMonitorRows(raw);
+          var rows = [["เลขที่", "รหัสนักเรียน", "ชื่อ-นามสกุล", "สถานะ", "ออกจากหน้าสอบ (ครั้ง)", "คะแนนข้อกา", "คะแนนข้อเขียน", "คะแนนรวม", "คะแนนเต็ม", "เวลาส่ง"]];
+          d.students.slice().sort(function (x, y) { return Number(x.number) - Number(y.number); }).forEach(function (st) {
+            var at = st.attempt;
+            rows.push([st.number, st.studentId, st.name,
+              at ? at.status : "ยังไม่เริ่ม", at ? at.violations : 0,
+              at ? at.mcq : "", at ? (at.graded ? at.text : "รอตรวจ") : "",
+              at ? at.total : "", d.assignment.totalPoints,
+              at && at.submittedAt ? fmtThaiTime(at.submittedAt) : ""]);
+          });
+          return { subject: a.subject, room: a.room, title: a.title, rows: rows };
+        }).catch(function () { return null; });
+      }));
+    }).then(function (list) { return list.filter(Boolean); });
+  };
+
   window.__examTest = { parseImport: parseImport };
 })();
