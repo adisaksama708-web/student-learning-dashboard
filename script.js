@@ -809,6 +809,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
       progressText.appendChild(document.createTextNode(latestWorkUpdate ? `ครูอัปเดตสถานะงานล่าสุด ${latestWorkUpdate}` : 'ยังไม่มีข้อมูลการอัปเดต'));
       renderProgressExtra(assignments);
       renderSummaryCards(assignments);
+      renderProgressTrend(assignments);
     } else {
       summarySection.classList.add('hidden');
     }
@@ -825,6 +826,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
     );
     const grades = allExams.filter(e => /เกรด|grade/i.test(String(e.name)));
     const exams = allExams.filter(e => !/เกรด|grade/i.test(String(e.name)));
+    renderScoreBars(exams);
     const gradeSection = document.getElementById('grade-section');
     const gradeContent = document.getElementById('grade-content');
     if (grades.length > 0) {
@@ -1763,6 +1765,327 @@ if (document.readyState === "loading") {
 
   document.addEventListener("click", function (event) {
     if (event.target.closest && event.target.closest("#teacher-backup-all")) backupAllRooms();
+  });
+
+
+  // ===================================================
+  // ตัดเกรดถ่วงน้ำหนัก: คะแนนเก็บ / กลางภาค / ปลายภาค (เก็บค่าตั้งไว้ในเบราว์เซอร์ต่อห้อง)
+  // ===================================================
+  const WG_CATS = [
+    { key: "collect", label: "คะแนนเก็บ", w: 60 },
+    { key: "mid", label: "กลางภาค", w: 20 },
+    { key: "final", label: "ปลายภาค", w: 20 }
+  ];
+  const WG_DEFAULT_THRESHOLDS = [[80, "4"], [75, "3.5"], [70, "3"], [65, "2.5"], [60, "2"], [55, "1.5"], [50, "1"], [0, "0"]];
+
+  function wgKey(room) { return "teacherWeightedGrade:" + room.subject + ":" + room.room; }
+
+  function wgDefaultCat(title) {
+    const t = String(title || "");
+    if (/ไม่รวม/.test(t)) return "none";
+    if (/กลางภาค|midterm/i.test(t)) return "mid";
+    if (/ปลายภาค|final/i.test(t)) return "final";
+    return "collect";
+  }
+
+  function wgLoad(room, regularCols) {
+    let saved = null;
+    try { saved = JSON.parse(localStorage.getItem(wgKey(room)) || "null"); } catch (err) {}
+    const cfg = { cats: {}, assign: {}, thresholds: WG_DEFAULT_THRESHOLDS.map(function (t) { return t.slice(); }) };
+    WG_CATS.forEach(function (cat) {
+      const s = saved && saved.cats && saved.cats[cat.key];
+      cfg.cats[cat.key] = { w: s && isFinite(s.w) ? Number(s.w) : cat.w, full: s && isFinite(s.full) && Number(s.full) > 0 ? Number(s.full) : null };
+    });
+    regularCols.forEach(function (col) {
+      const id = String(col.id);
+      cfg.assign[id] = saved && saved.assign && saved.assign[id] ? saved.assign[id] : wgDefaultCat(col.title);
+    });
+    if (saved && Array.isArray(saved.thresholds) && saved.thresholds.length) cfg.thresholds = saved.thresholds;
+    return cfg;
+  }
+
+  function wgGrade(total, thresholds) {
+    const sorted = thresholds.slice().sort(function (a, b) { return Number(b[0]) - Number(a[0]); });
+    for (let i = 0; i < sorted.length; i++) {
+      if (total >= Number(sorted[i][0])) return String(sorted[i][1]);
+    }
+    return sorted.length ? String(sorted[sorted.length - 1][1]) : "";
+  }
+
+  function wgCompute(scores, regularCols, cfg) {
+    const rows = scores.students.map(function (student) {
+      const raw = { collect: 0, mid: 0, final: 0 };
+      regularCols.forEach(function (col) {
+        const cat = cfg.assign[String(col.id)];
+        if (!raw.hasOwnProperty(cat)) return;
+        const v = (student.scores || {})[col.column];
+        const str = v == null ? "" : String(v).trim();
+        if (/^-?\d+(\.\d+)?$/.test(str)) raw[cat] += Number(str);
+      });
+      const pts = {};
+      let total = 0;
+      WG_CATS.forEach(function (cat) {
+        const cc = cfg.cats[cat.key];
+        const full = cc.full || cc.w;
+        pts[cat.key] = full > 0 ? Math.round(raw[cat.key] / full * cc.w * 100) / 100 : 0;
+        total += pts[cat.key];
+      });
+      total = Math.round(total * 100) / 100;
+      return { student: student, raw: raw, pts: pts, total: total, grade: wgGrade(total, cfg.thresholds) };
+    });
+    return rows;
+  }
+
+  function openWeightedGrade() {
+    if (!lastScores || !Array.isArray(lastScores.students) || !lastScores.students.length) {
+      alert("ยังไม่มีข้อมูลคะแนนหรือรายชื่อนักเรียน");
+      return;
+    }
+    const room = lastScores.room;
+    const regularCols = (lastScores.columns || []).filter(function (c) {
+      return !isFormulaColTitle(c.title);
+    });
+    const cfg = wgLoad(room, regularCols);
+    const info = pdfHeaderInfo(room);
+
+    const old = document.getElementById("teacher-wg-dialog");
+    if (old) old.remove();
+    const dlg = document.createElement("dialog");
+    dlg.id = "teacher-wg-dialog";
+    dlg.className = "teacher-dialog wg-dialog";
+    const form = document.createElement("div");
+    dlg.appendChild(form);
+
+    function mk(tag, cls, text) {
+      const n = document.createElement(tag);
+      if (cls) n.className = cls;
+      if (text != null) n.textContent = text;
+      return n;
+    }
+    form.appendChild(mk("h3", "", "ตัดเกรดถ่วงน้ำหนัก — " + info.subj + " ห้อง " + info.roomLabel));
+    form.appendChild(mk("p", "teacher-dialog-hint", "1) จัดช่องคะแนนเข้าหมวด 2) ตั้งน้ำหนักรวมให้ได้ 100 3) ปรับเกณฑ์เกรด (ผลนี้ใช้ดูและส่งออกเท่านั้น ไม่ไปแก้คอลัมน์ รวมคะแนน/เกรด เดิมในระบบ)"));
+
+    // หมวดและน้ำหนัก
+    const catBox = mk("div", "wg-grid");
+    const catInputs = {};
+    WG_CATS.forEach(function (cat) {
+      const wrap = mk("div");
+      wrap.appendChild(mk("strong", "", cat.label));
+      const w = document.createElement("input"); w.type = "number"; w.min = 0; w.step = "any"; w.value = cfg.cats[cat.key].w;
+      const f = document.createElement("input"); f.type = "number"; f.min = 0; f.step = "any"; f.placeholder = "เท่ากับน้ำหนัก";
+      if (cfg.cats[cat.key].full) f.value = cfg.cats[cat.key].full;
+      const lw = mk("label", "", "น้ำหนัก (คะแนน)"); lw.appendChild(w);
+      const lf = mk("label", "", "คะแนนดิบเต็มของหมวด"); lf.appendChild(f);
+      wrap.append(lw, lf);
+      catInputs[cat.key] = { w: w, f: f };
+      catBox.appendChild(wrap);
+    });
+    form.appendChild(catBox);
+    const sumHint = mk("p", "teacher-dialog-hint");
+    form.appendChild(sumHint);
+
+    // จัดช่องคะแนนเข้าหมวด
+    form.appendChild(mk("h4", "", "จัดช่องคะแนนเข้าหมวด"));
+    const colBox = mk("div", "wg-grid");
+    const colSel = {};
+    regularCols.forEach(function (col) {
+      const l = mk("label", "", col.title);
+      const sel = document.createElement("select");
+      [["none", "ไม่นับ"]].concat(WG_CATS.map(function (c) { return [c.key, c.label]; })).forEach(function (o) {
+        const op = document.createElement("option"); op.value = o[0]; op.textContent = o[1]; sel.appendChild(op);
+      });
+      sel.value = cfg.assign[String(col.id)];
+      l.appendChild(sel);
+      colSel[String(col.id)] = sel;
+      colBox.appendChild(l);
+    });
+    form.appendChild(colBox);
+
+    // เกณฑ์เกรด
+    form.appendChild(mk("h4", "", "เกณฑ์เกรด (คะแนนขั้นต่ำ → เกรด)"));
+    const thBox = mk("div", "wg-grid");
+    const thInputs = [];
+    cfg.thresholds.forEach(function (t) {
+      const wrap = mk("div");
+      const min = document.createElement("input"); min.type = "number"; min.step = "any"; min.value = t[0];
+      const g = document.createElement("input"); g.type = "text"; g.maxLength = 4; g.value = t[1];
+      wrap.append(min, g);
+      thInputs.push({ min: min, g: g });
+      thBox.appendChild(wrap);
+    });
+    form.appendChild(thBox);
+
+    const dist = mk("p", "wg-dist");
+    const tableWrap = mk("div", "wg-table-wrap");
+    form.append(dist, tableWrap);
+
+    const actions = mk("div", "teacher-dialog-actions");
+    const btnCalc = mk("button", "teacher-tool-button is-primary", "คำนวณและบันทึกค่าตั้ง");
+    const btnXls = mk("button", "teacher-tool-button", "ส่งออก Excel");
+    const btnPdf = mk("button", "teacher-tool-button", "ส่งออก PDF");
+    const btnClose = mk("button", "teacher-tool-button", "ปิด");
+    [btnCalc, btnXls, btnPdf, btnClose].forEach(function (b) { b.type = "button"; actions.appendChild(b); });
+    form.appendChild(actions);
+
+    let result = [];
+
+    function readCfg() {
+      const out = { cats: {}, assign: {}, thresholds: [] };
+      WG_CATS.forEach(function (cat) {
+        out.cats[cat.key] = {
+          w: Number(catInputs[cat.key].w.value) || 0,
+          full: Number(catInputs[cat.key].f.value) > 0 ? Number(catInputs[cat.key].f.value) : null
+        };
+      });
+      Object.keys(colSel).forEach(function (id) { out.assign[id] = colSel[id].value; });
+      thInputs.forEach(function (t) {
+        if (t.min.value !== "" && t.g.value.trim() !== "") out.thresholds.push([Number(t.min.value), t.g.value.trim()]);
+      });
+      return out;
+    }
+
+    function recalc(save) {
+      const c = readCfg();
+      const wsum = WG_CATS.reduce(function (s, cat) { return s + c.cats[cat.key].w; }, 0);
+      sumHint.textContent = "น้ำหนักรวม " + wsum + " คะแนน" + (wsum === 100 ? " ✓" : " (ควรเท่ากับ 100)");
+      if (!c.thresholds.length) { dist.textContent = "กรุณากรอกเกณฑ์เกรดอย่างน้อย 1 ช่วง"; return; }
+      if (save) { try { localStorage.setItem(wgKey(room), JSON.stringify(c)); } catch (err) {} }
+      result = wgCompute(lastScores, regularCols, c);
+      const count = {};
+      result.forEach(function (r) { count[r.grade] = (count[r.grade] || 0) + 1; });
+      dist.textContent = "สรุปเกรด: " + (Object.keys(count).sort(function (a, b) { return Number(b) - Number(a); })
+        .map(function (g) { return "เกรด " + g + " = " + count[g] + " คน"; }).join(" · ") || "-");
+
+      const table = mk("table", "wg-table");
+      const trh = mk("tr");
+      ["เลขที่", "ชื่อ-นามสกุล"].concat(WG_CATS.map(function (x) { return x.label + " (" + c.cats[x.key].w + ")"; }), ["รวม", "เกรด"])
+        .forEach(function (t) { trh.appendChild(mk("th", "", t)); });
+      const thead = mk("thead"); thead.appendChild(trh); table.appendChild(thead);
+      const tb = mk("tbody");
+      result.forEach(function (r) {
+        const tr = mk("tr");
+        tr.appendChild(mk("td", "", String(studentNumber(r.student))));
+        tr.appendChild(mk("td", "l", r.student.name || ""));
+        WG_CATS.forEach(function (x) { tr.appendChild(mk("td", "", String(r.pts[x.key]))); });
+        tr.appendChild(mk("td", "", String(r.total)));
+        tr.appendChild(mk("td", "", r.grade));
+        tb.appendChild(tr);
+      });
+      table.appendChild(tb);
+      tableWrap.replaceChildren(table);
+    }
+
+    function exportRows() {
+      const c = readCfg();
+      const head = ["เลขที่", "รหัสนักเรียน", "ชื่อ-นามสกุล"].concat(
+        WG_CATS.map(function (x) { return x.label + " (เต็ม " + c.cats[x.key].w + ")"; }), ["รวม", "เกรด"]);
+      const rows = [head];
+      result.forEach(function (r) {
+        rows.push([studentNumber(r.student), r.student.id || "", r.student.name || ""]
+          .concat(WG_CATS.map(function (x) { return r.pts[x.key]; }), [r.total, r.grade]));
+      });
+      return rows;
+    }
+
+    btnCalc.addEventListener("click", function () { recalc(true); });
+    [catBox, colBox, thBox].forEach(function (b) { b.addEventListener("change", function () { recalc(false); }); });
+    btnXls.addEventListener("click", function () {
+      recalc(false);
+      const rows = exportRows();
+      const base = "ตัดเกรด_" + safeFilePart(info.subj) + "_ห้อง_" + safeFilePart(info.roomLabel);
+      if (window.XLSX) {
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), "ตัดเกรด");
+        XLSX.writeFile(wb, base + ".xlsx");
+      } else {
+        downloadCsvFile(base + ".csv", rows);
+      }
+    });
+    btnPdf.addEventListener("click", function () {
+      recalc(false);
+      const rows = exportRows();
+      window.__printPdf({
+        title: "ผลการตัดเกรด " + info.subj + " ห้อง " + info.roomLabel,
+        subtitle: "นักเรียน " + result.length + " คน · " + sumHint.textContent,
+        legend: [],
+        headers: rows[0].filter(function (_, i) { return i !== 1; }).map(function (t, i) { return { t: t }; }),
+        rows: rows.slice(1).map(function (r) {
+          return r.filter(function (_, i) { return i !== 1; }).map(function (v, i) { return i === 1 ? { t: v, left: true } : { t: v }; });
+        }),
+        note: ""
+      });
+    });
+    btnClose.addEventListener("click", function () { dlg.close ? dlg.close() : dlg.removeAttribute("open"); dlg.remove(); });
+
+    document.body.appendChild(dlg);
+    recalc(false);
+    if (dlg.showModal) dlg.showModal(); else dlg.setAttribute("open", "");
+  }
+
+  // ===================================================
+  // ส่งข้อความถึงนักเรียนที่ค้างงานทีเดียว
+  // ===================================================
+  async function getPendingStudents(room, minCount) {
+    const work = await sendTeacherAction("teacher_get_room_work", room);
+    const assigns = work.assignments || [];
+    return (work.students || []).map(function (s) {
+      const miss = assigns.filter(function (a) {
+        const r = (s.statuses || [])[Number(a.column) - 5] || "missing";
+        return r === "missing" || r === "absent";
+      }).map(function (a) { return a.title; });
+      return { student: s, miss: miss };
+    }).filter(function (x) { return x.miss.length >= minCount; });
+  }
+
+  function fillPendingTemplate(tpl, item) {
+    const names = item.miss.slice(0, 5).join(", ") + (item.miss.length > 5 ? " และอื่น ๆ" : "");
+    return tpl.replace(/\{ชื่อ\}/g, item.student.name || "")
+      .replace(/\{จำนวน\}/g, String(item.miss.length))
+      .replace(/\{งาน\}/g, names);
+  }
+
+  document.addEventListener("click", async function (event) {
+    const btn = event.target.closest && event.target.closest("#pend-preview, #pend-send");
+    if (!btn) return;
+    const out = document.getElementById("pend-result");
+    try {
+      const room = selectedRoom();
+      const min = Math.max(1, Number(document.getElementById("pend-min").value) || 1);
+      const kind = document.getElementById("pend-kind").value;
+      const tpl = document.getElementById("pend-text").value;
+      btn.disabled = true;
+      out.textContent = "กำลังตรวจรายชื่อ...";
+      const list = await getPendingStudents(room, min);
+      if (!list.length) { out.textContent = "ไม่มีนักเรียนที่ค้างตั้งแต่ " + min + " ชิ้น"; return; }
+      if (btn.id === "pend-preview") {
+        out.textContent = "จะส่งถึง " + list.length + " คน: " + list.map(function (x) { return (studentNumber(x.student)) + " " + (x.student.name || "") + " (" + x.miss.length + ")"; }).join(", ");
+        return;
+      }
+      if (!tpl.trim()) { out.textContent = "กรุณาพิมพ์ข้อความก่อน"; return; }
+      const popupTitle = document.getElementById("teacher-popup-title").value.trim();
+      if (kind === "popup" && !popupTitle) { out.textContent = "กรุณากรอกหัวข้อป๊อปอัปในกล่องด้านบนก่อน"; return; }
+      if (!confirm("ส่ง" + (kind === "popup" ? "ป๊อปอัป" : "ประกาศ") + "ถึง " + list.length + " คน (ทับข้อความเดิมของคนเหล่านี้) ใช่ไหม")) { out.textContent = ""; return; }
+      if (kind === "popup") {
+        await sendTeacherAction("teacher_save_popup_title", { ...room, title: popupTitle });
+      }
+      let ok = 0;
+      const failed = [];
+      for (let i = 0; i < list.length; i++) {
+        out.textContent = "กำลังส่ง " + (i + 1) + "/" + list.length + "...";
+        try {
+          await sendTeacherAction("teacher_save_message", {
+            ...room, title: kind, studentId: list[i].student.id, score: fillPendingTemplate(tpl, list[i])
+          });
+          ok++;
+        } catch (err) { failed.push(list[i].student.name || list[i].student.id); }
+      }
+      out.textContent = "ส่งสำเร็จ " + ok + " คน" + (failed.length ? " · ไม่สำเร็จ: " + failed.join(", ") : "");
+      await loadTeacherMessages();
+    } catch (error) {
+      out.textContent = error.message || "เกิดข้อผิดพลาด";
+    } finally {
+      btn.disabled = false;
+    }
   });
 
   function ensurePdfButton(id, afterId, onClick) {
@@ -2774,6 +3097,7 @@ if (document.readyState === "loading") {
       scrollWrapper?.classList.add("teacher-jobs-scroll");
       ensureExportButton("teacher-export-scores", "teacher-add-score", scrollWrapper || head, exportTeacherScoresExcel);
       ensurePdfButton("teacher-pdf-scores", "teacher-export-scores", exportTeacherScoresPdf);
+      ensurePdfButton("teacher-weighted-grade", "teacher-pdf-scores", openWeightedGrade).textContent = "🎓 ตัดเกรดถ่วงน้ำหนัก";
 
       // แผงควบคุมด้านบนตารางคะแนน (เลือกช่วงรวมคะแนน + ปุ่มซ่อน/แสดงทุกช่อง + สถานะวางจาก Excel/Sheets)
       let controlPanel = document.getElementById("teacher-scores-control-panel");
@@ -4667,7 +4991,7 @@ function renderDueCalendar(assignments) {
 
   const upcoming = assignments
     .map(a => ({ a, days: daysUntil(a.dueDate) }))
-    .filter(x => x.days !== null && x.days >= 0 && x.days <= 7)
+    .filter(x => x.days !== null && ((x.days >= 0 && x.days <= 14) || (x.days < 0 && !['done', 'late'].includes(x.a.status))))
     .sort((x, y) => x.days - y.days);
 
   const hasAnyDue = assignments.some(a => a.dueDate);
@@ -4677,7 +5001,7 @@ function renderDueCalendar(assignments) {
   if (!upcoming.length) {
     const empty = document.createElement('p');
     empty.className = 'due-calendar-empty';
-    empty.textContent = 'ไม่มีงานที่ถึงกำหนดใน 7 วันข้างหน้า';
+    empty.textContent = 'ไม่มีงานค้างหรืองานที่ถึงกำหนดใน 14 วันข้างหน้า';
     list.appendChild(empty);
     return;
   }
@@ -4696,6 +5020,116 @@ function renderDueCalendar(assignments) {
     row.className = 'due-calendar-item' + (done ? ' is-done' : '');
     row.textContent = (done ? '✓ ' : '• ') + a.name + (done ? ' (ส่งแล้ว)' : '');
     list.appendChild(row);
+  });
+}
+
+
+// ---- กราฟแนวโน้มการส่งงาน (สะสมตามลำดับกำหนดส่ง)
+function renderProgressTrend(assignments) {
+  const sec = document.getElementById('summary-section');
+  if (!sec) return;
+  let box = document.getElementById('progress-trend');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'progress-trend';
+    box.className = 'trend-box';
+    sec.appendChild(box);
+  }
+  box.replaceChildren();
+  const items = assignments
+    .map(a => ({ a, days: daysUntil(a.dueDate) }))
+    .filter(x => x.days !== null && x.days <= 0)
+    .sort((x, y) => x.days - y.days);
+  const title = document.createElement('h4');
+  title.className = 'trend-title';
+  title.textContent = 'แนวโน้มการส่งงาน (ร้อยละสะสมของงานที่ถึงกำหนดแล้ว)';
+  box.appendChild(title);
+  if (items.length < 2) {
+    const p = document.createElement('p');
+    p.className = 'trend-empty';
+    p.textContent = 'ยังมีงานที่ถึงกำหนดไม่พอสำหรับแสดงกราฟ';
+    box.appendChild(p);
+    return;
+  }
+  const W = 320, H = 130, L = 30, R = 10, T = 10, B = 20;
+  const NS = 'http://www.w3.org/2000/svg';
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
+  svg.setAttribute('class', 'trend-svg');
+  svg.setAttribute('role', 'img');
+  function el(name, attrs, text) {
+    const n = document.createElementNS(NS, name);
+    Object.keys(attrs).forEach(k => n.setAttribute(k, attrs[k]));
+    if (text != null) n.textContent = text;
+    return n;
+  }
+  [0, 50, 100].forEach(v => {
+    const y = T + (H - T - B) * (1 - v / 100);
+    svg.appendChild(el('line', { x1: L, x2: W - R, y1: y, y2: y, stroke: '#e5e7eb', 'stroke-width': 1 }));
+    svg.appendChild(el('text', { x: L - 4, y: y + 3, 'text-anchor': 'end', 'font-size': 9, fill: '#6b7280' }, v + '%'));
+  });
+  let done = 0;
+  const pts = items.map((x, i) => {
+    if (['done', 'late'].includes(x.a.status) || x.a.status === true) done++;
+    const pct = Math.round(done / (i + 1) * 100);
+    const px = L + (W - L - R) * (i / (items.length - 1));
+    const py = T + (H - T - B) * (1 - pct / 100);
+    return { px, py, pct, name: x.a.name };
+  });
+  svg.appendChild(el('polyline', { points: pts.map(p => p.px + ',' + p.py).join(' '), fill: 'none', stroke: '#7c3aed', 'stroke-width': 2 }));
+  pts.forEach(p => {
+    const dot = el('circle', { cx: p.px, cy: p.py, r: 3, fill: '#7c3aed' });
+    dot.appendChild(el('title', {}, (p.name || 'งาน') + ' — ' + p.pct + '%'));
+    svg.appendChild(dot);
+  });
+  svg.appendChild(el('text', { x: L, y: H - 5, 'font-size': 9, fill: '#6b7280' }, 'งานเก่า'));
+  svg.appendChild(el('text', { x: W - R, y: H - 5, 'text-anchor': 'end', 'font-size': 9, fill: '#6b7280' }, 'งานล่าสุด'));
+  box.appendChild(svg);
+  const first = pts[0].pct, last = pts[pts.length - 1].pct;
+  const note = document.createElement('p');
+  note.className = 'trend-note';
+  note.textContent = last > first ? 'ช่วงหลังส่งงานได้ดีขึ้น 👍' : (last < first ? 'ช่วงหลังส่งงานน้อยลง ลองตามงานที่ค้างให้ทัน' : 'การส่งงานคงที่');
+  box.appendChild(note);
+}
+
+// ---- แถบเปรียบเทียบคะแนนเก็บแต่ละช่อง
+function renderScoreBars(exams) {
+  const sec = document.getElementById('exam-section');
+  if (!sec) return;
+  let box = document.getElementById('score-trend');
+  if (!box) {
+    box = document.createElement('div');
+    box.id = 'score-trend';
+    box.className = 'trend-box';
+    sec.appendChild(box);
+  }
+  box.replaceChildren();
+  const rows = exams
+    .map(e => ({ name: String(e.name), v: Number(String(e.score).replace(/[^0-9.\-]/g, '')) }))
+    .filter(r => isFinite(r.v) && String(r.v) !== '');
+  if (rows.length < 2) return;
+  const max = Math.max.apply(null, rows.map(r => r.v)) || 1;
+  const title = document.createElement('h4');
+  title.className = 'trend-title';
+  title.textContent = 'คะแนนแต่ละช่อง (แถบเทียบกันเอง ช่องที่สูงสุดเต็มแถบ)';
+  box.appendChild(title);
+  rows.forEach(r => {
+    const line = document.createElement('div');
+    line.className = 'bar-line';
+    const label = document.createElement('span');
+    label.className = 'bar-label';
+    label.textContent = r.name;
+    const track = document.createElement('span');
+    track.className = 'bar-track';
+    const fill = document.createElement('span');
+    fill.className = 'bar-fill';
+    fill.style.width = Math.max(2, Math.round(r.v / max * 100)) + '%';
+    track.appendChild(fill);
+    const val = document.createElement('span');
+    val.className = 'bar-value';
+    val.textContent = String(r.v);
+    line.append(label, track, val);
+    box.appendChild(line);
   });
 }
 
