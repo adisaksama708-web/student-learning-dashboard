@@ -89,7 +89,13 @@
     };
   }
 
+  var serverOffsetMs = 0;
+  function notOpenYet(e) {
+    return !!(e.startMs && e.state === "not_started" && Date.now() + serverOffsetMs < e.startMs);
+  }
+
   function stateLabel(e) {
+    if (notOpenYet(e)) return { text: "เปิดสอบ " + new Date(e.startMs).toLocaleString("th-TH", { day: "numeric", month: "short", hour: "2-digit", minute: "2-digit" }), cls: "is-closed" };
     if (e.state === "inprogress") return { text: "กำลังสอบอยู่ (ทำต่อ)", cls: "is-running" };
     if (e.state === "done") return { text: e.resultStatus || "ส่งแล้ว", cls: "is-done" };
     if (e.closed) return { text: "ปิดรับแล้ว", cls: "is-closed" };
@@ -123,7 +129,7 @@
       row.appendChild(info);
       var right = h("div", "oe-right");
       right.appendChild(h("span", "oe-badge " + st.cls, st.text));
-      if ((e.state !== "done" && !e.closed) || e.state === "inprogress") {
+      if (((e.state !== "done" && !e.closed) || e.state === "inprogress") && !notOpenYet(e)) {
         var btn = h("button", "oe-start", e.state === "inprogress" ? "ทำต่อ" : "เริ่มสอบ");
         btn.type = "button";
         btn.addEventListener("click", function () { openStartDialog(e); });
@@ -142,6 +148,12 @@
       p_class_room: student.room
     }).then(function (res) {
       var serverNow = res && res.server_now ? new Date(res.server_now).getTime() : Date.now();
+      serverOffsetMs = serverNow - Date.now();
+      if (!window.__exStartTick) {
+        window.__exStartTick = setInterval(function () {
+          if (!session && exams.some(function (x) { return x.startMs; })) renderStudentExams();
+        }, 15000);
+      }
       var list = (res && res.exams) || [];
       exams = list.map(function (item) {
         var sub = item.submission || { status: "not_started" };
@@ -160,6 +172,7 @@
           totalPoints: item.total_points,
           needsCode: !!item.needs_code,
           closed: isClosed,
+          startMs: item.start_at ? new Date(item.start_at).getTime() : null,
           state: mappedState,
           resultStatus: mappedState === "done" ? submitReasonLabel(sub.submit_reason) : "",
           totalScore: sub.total_score
@@ -1465,8 +1478,11 @@
       var code = h("input"); code.type = "text"; code.maxLength = 20; code.placeholder = "เว้นว่าง = ไม่ใช้รหัส";
       var viol = h("input"); viol.type = "number"; viol.min = 0; viol.max = 20; viol.value = 3;
       var dur = h("input"); dur.type = "number"; dur.min = 1; dur.max = 300; dur.value = ex.duration;
+      var startIn = h("input"); startIn.type = "datetime-local";
+      var endIn = h("input"); endIn.type = "datetime-local";
       var form = h("div", "tex-form");
-      [["รหัสเข้าสอบ (แนะนำ)", code], ["ออกจากหน้าสอบได้ (ครั้ง)", viol], ["เวลาสอบ (นาที)", dur]].forEach(function (p) {
+      [["รหัสเข้าสอบ (แนะนำ)", code], ["ออกจากหน้าสอบได้ (ครั้ง)", viol], ["เวลาสอบ (นาที)", dur],
+       ["เริ่มเปิดสอบ (เว้นว่าง = เปิดทันที)", startIn], ["ปิดรับ (เว้นว่าง = ไม่กำหนด)", endIn]].forEach(function (p) {
         var l = h("label", "tex-field"); l.appendChild(h("span", "", p[0])); l.appendChild(p[1]); form.appendChild(l);
       });
       box.appendChild(form);
@@ -1478,6 +1494,10 @@
       yes.addEventListener("click", function () {
         var targets = checks.filter(function (c) { return c.cb.checked; });
         if (!targets.length) { toast("กรุณาเลือกห้องอย่างน้อย 1 ห้อง", "warn"); return; }
+
+        var startIso = startIn.value ? new Date(startIn.value).toISOString() : new Date().toISOString();
+        var endIso = endIn.value ? new Date(endIn.value).toISOString() : null;
+        if (endIso && endIso <= startIso) { toast("เวลาปิดรับต้องหลังเวลาเริ่ม", "warn"); return; }
 
         var bySubj = {};
         targets.forEach(function (t) {
@@ -1491,8 +1511,8 @@
             p_exam_id: ex.examId,
             p_subject: subj,
             p_class_rooms: bySubj[subj],
-            p_start_at: new Date().toISOString(),
-            p_end_at: null,
+            p_start_at: startIso,
+            p_end_at: endIso,
             p_access_code: code.value.trim(),
             p_duration_minutes: Number(dur.value) || ex.duration,
             p_max_tab_switches: Number(viol.value)
