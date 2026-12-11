@@ -1686,12 +1686,3 @@ body.exam-active{overflow:hidden}
 #teacher-viewlog-card .teacher-viewlog-table td { padding: 7px 10px; border-top: 1px solid #eee9fb; }
 #teacher-viewlog-card .teacher-viewlog-table tr.is-never td { color: #9ca3af; }
 #teacher-viewlog-card .teacher-viewlog-detail td { background: #faf8ff; font-size: 12px; color: #4b5563; }
-
-.tex-field.tex-check { flex-direction: row; align-items: center; gap: .5rem; }
-.tex-field.tex-check input { width: auto; }
-
-.tex-sum-table { width:100%; border-collapse:collapse; font-size:.85rem; margin:.6rem 0; }
-.tex-sum-table th { background:#f1edff; padding:.45rem .6rem; text-align:left; white-space:nowrap; }
-.tex-sum-table td { padding:.4rem .6rem; border-top:1px solid #eee9fb; }
-.tex-sum-table td.num { text-align:right; font-variant-numeric:tabular-nums; }
-.tex-sum-table tr.is-total td { font-weight:700; background:#faf8ff; }
