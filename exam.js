@@ -346,6 +346,39 @@
       };
     });
 
+    // สุ่มลำดับข้อ/ตัวเลือกต่อคน: ใช้ seed จากรหัสการสอบ ทำให้รีเฟรชแล้วลำดับเดิม
+    function seedFrom(str) {
+      var hsh = 2166136261;
+      for (var si = 0; si < str.length; si++) { hsh ^= str.charCodeAt(si); hsh = Math.imul(hsh, 16777619); }
+      return hsh >>> 0;
+    }
+    function rng(seed) {
+      var a = seed;
+      return function () {
+        a |= 0; a = (a + 0x6D2B79F5) | 0;
+        var t = Math.imul(a ^ (a >>> 15), 1 | a);
+        t = (t + Math.imul(t ^ (t >>> 7), 61 | t)) ^ t;
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+    function shuffled(arr, rand) {
+      var out = arr.slice();
+      for (var k = out.length - 1; k > 0; k--) {
+        var r = Math.floor(rand() * (k + 1));
+        var tmp = out[k]; out[k] = out[r]; out[r] = tmp;
+      }
+      return out;
+    }
+    mappedQuestions.forEach(function (q) {
+      q.perm = q.choices.map(function (_, ci) { return ci; });
+      if (exMeta.shuffle_choices && q.type === "mcq") {
+        q.perm = shuffled(q.perm, rng(seedFrom(String(sub.id) + "|" + q.id)));
+      }
+    });
+    if (exMeta.shuffle_questions) {
+      mappedQuestions = shuffled(mappedQuestions, rng(seedFrom(String(sub.id) + "|order")));
+    }
+
     var s = {
       exam: exam,
       attemptId: sub.id,
@@ -401,7 +434,8 @@
 
       if (q.type === "mcq") {
         var choices = h("div", "ex-choices");
-        q.choices.forEach(function (c, ci) {
+        q.perm.forEach(function (ci, di) {
+          var c = q.choices[ci];
           var label = h("label", "ex-choice");
           var radio = document.createElement("input");
           radio.type = "radio";
@@ -418,7 +452,7 @@
             markDirty();
           });
           label.appendChild(radio);
-          label.appendChild(h("span", "ex-choice-letter", LETTERS[ci] || String(ci + 1)));
+          label.appendChild(h("span", "ex-choice-letter", LETTERS[di] || String(di + 1)));
           label.appendChild(h("span", "ex-choice-text", c));
           choices.appendChild(label);
         });
@@ -1028,6 +1062,7 @@
       row.appendChild(info);
       var act = h("div", "tex-actions");
       [["มอบหมาย", "is-primary", function () { openAssign(ex); }],
+       ["สรุปผลรายห้อง", "", function () { openRoomSummary(ex); }],
        ["แก้ไข", "", function () { openEditor(ex.examId); }],
        ["ทำสำเนา", "", function () { openEditor(ex.examId, true); }],
        ["ลบ", "is-danger", function () { deleteExam(ex); }]].forEach(function (b) {
@@ -1154,6 +1189,8 @@
             title: ex.title || "",
             subject: ex.subject || "",
             duration: ex.duration_minutes || 30,
+            shuffleQ: !!ex.shuffle_questions,
+            shuffleC: !!ex.shuffle_choices,
             locked: !!d.has_submissions,
             questions: (d.questions || []).map(function (q) {
               if (q.question_type === "written") {
@@ -1178,6 +1215,8 @@
         title: asCopy ? exam.title + " (สำเนา)" : exam.title,
         subject: exam.subject || "",
         duration: exam.duration || 30,
+        shuffleQ: !!exam.shuffleQ,
+        shuffleC: !!exam.shuffleC,
         questions: (exam.questions || []).map(function (q) { return JSON.parse(JSON.stringify(q)); })
       };
       if (!asCopy && exam.locked) {
@@ -1213,6 +1252,15 @@
     meta.appendChild(field("วิชา", subject));
     meta.appendChild(dl);
     meta.appendChild(field("เวลาสอบ (นาที)", duration));
+    function checkField(label, key) {
+      var l = h("label", "tex-field tex-check");
+      var cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = !!state[key];
+      cb.addEventListener("change", function () { state[key] = cb.checked; });
+      l.appendChild(cb); l.appendChild(h("span", "", label));
+      return l;
+    }
+    meta.appendChild(checkField("สุ่มลำดับข้อให้นักเรียนแต่ละคน", "shuffleQ"));
+    meta.appendChild(checkField("สุ่มลำดับตัวเลือก (ก ข ค ง) ให้นักเรียนแต่ละคน", "shuffleC"));
     panel.appendChild(meta);
 
     var list = h("div", "tex-questions");
@@ -1370,8 +1418,8 @@
         p_description: "",
         p_duration_minutes: Number(state.duration) || 30,
         p_max_tab_switches: 3,
-        p_shuffle_questions: false,
-        p_shuffle_choices: false,
+        p_shuffle_questions: !!state.shuffleQ,
+        p_shuffle_choices: !!state.shuffleC,
         p_show_score_immediately: true,
         p_created_by: "teacher",
         p_questions: payload
@@ -1837,6 +1885,85 @@
     box.appendChild(actions);
     layer.appendChild(box);
     document.body.appendChild(layer);
+  }
+
+  // ---------- สรุปผลสอบเปรียบเทียบรายห้อง ----------
+  function openRoomSummary(ex) {
+    var assigns = T.assigns.filter(function (a) { return a.examId === ex.examId; });
+    if (!assigns.length) { toast("ข้อสอบนี้ยังไม่ได้มอบหมายให้ห้องใด", "warn"); return; }
+    var layer = h("div", "oe-overlay oe-overlay-top");
+    var box = h("div", "oe-dialog tex-grade");
+    box.appendChild(h("h3", "oe-dialog-title", "สรุปผลสอบรายห้อง"));
+    box.appendChild(h("p", "tex-meta", ex.title + " · เต็ม " + ex.maxScore + " คะแนน"));
+    var content = h("div", "");
+    content.appendChild(h("p", "tex-meta", "กำลังโหลด..."));
+    box.appendChild(content);
+    var actions = h("div", "oe-dialog-actions");
+    var csvBtn = h("button", "oe-btn-secondary", "ดาวน์โหลด CSV"); csvBtn.type = "button"; csvBtn.disabled = true;
+    var close = h("button", "oe-btn-primary", "ปิด"); close.type = "button";
+    close.addEventListener("click", function () { layer.remove(); });
+    actions.appendChild(csvBtn); actions.appendChild(close);
+    box.appendChild(actions);
+    layer.appendChild(box);
+    document.body.appendChild(layer);
+
+    Promise.all(assigns.map(function (a) {
+      return rpc("teacher_get_monitor_data", { p_assignment_id: a.assignId }).then(function (d) { return { a: a, d: d }; });
+    })).then(function (list) {
+      var rows = [], all = [];
+      list.forEach(function (it) {
+        var subs = (it.d.submissions || []).filter(function (s) { return s.status === "submitted"; });
+        var scores = subs.map(function (s) { return Number(s.total_score) || 0; });
+        scores.forEach(function (v) { all.push(v); });
+        rows.push({
+          label: it.a.subject + " ห้อง " + it.a.room,
+          started: (it.d.submissions || []).length,
+          done: subs.length,
+          pending: subs.filter(function (s) { return !s.is_graded; }).length,
+          scores: scores
+        });
+      });
+      function stat(sc) {
+        if (!sc.length) return { avg: null, max: null, min: null };
+        var sum = sc.reduce(function (x, y) { return x + y; }, 0);
+        return { avg: sum / sc.length, max: Math.max.apply(null, sc), min: Math.min.apply(null, sc) };
+      }
+      function fmt(v) { return v === null ? "-" : String(Math.round(v * 100) / 100); }
+      function pct(v) { return v === null || !ex.maxScore ? "-" : Math.round(v / ex.maxScore * 1000) / 10 + "%"; }
+      rows.sort(function (x, y) { return (stat(y.scores).avg || 0) - (stat(x.scores).avg || 0); });
+      var total = { label: "รวมทุกห้อง", started: 0, done: 0, pending: 0, scores: all };
+      rows.forEach(function (r) { total.started += r.started; total.done += r.done; total.pending += r.pending; });
+
+      var head = ["ห้อง", "เริ่มสอบ", "ส่งแล้ว", "รอตรวจข้อเขียน", "เฉลี่ย", "% ของคะแนนเต็ม", "สูงสุด", "ต่ำสุด"];
+      var table = h("table", "tex-sum-table");
+      var tr = h("tr");
+      head.forEach(function (t) { tr.appendChild(h("th", "", t)); });
+      table.appendChild(h("thead")).appendChild(tr);
+      var tb = h("tbody");
+      var csv = [head];
+      rows.concat([total]).forEach(function (r, idx, arr) {
+        var st = stat(r.scores);
+        var cells = [r.label, r.started, r.done, r.pending, fmt(st.avg), pct(st.avg), fmt(st.max), fmt(st.min)];
+        csv.push(cells);
+        var row = h("tr", idx === arr.length - 1 ? "is-total" : "");
+        cells.forEach(function (c, ci) { row.appendChild(h("td", ci ? "num" : "", String(c))); });
+        tb.appendChild(row);
+      });
+      table.appendChild(tb);
+      content.replaceChildren(table);
+      content.appendChild(h("p", "tex-meta", "คิดเฉพาะผู้ที่ส่งแล้ว (คะแนนข้อเขียนที่ยังไม่ตรวจนับเป็น 0 ไปก่อน)"));
+      csvBtn.disabled = false;
+      csvBtn.addEventListener("click", function () {
+        var text = "\ufeff" + csv.map(function (r) {
+          return r.map(function (c) { return '"' + String(c).replace(/"/g, '""') + '"'; }).join(",");
+        }).join("\r\n");
+        var url = URL.createObjectURL(new Blob([text], { type: "text/csv;charset=utf-8" }));
+        var a = document.createElement("a");
+        a.href = url; a.download = "สรุปผลสอบรายห้อง_" + ex.title.replace(/[^\wก-๙ ._-]/g, "") + ".csv";
+        document.body.appendChild(a); a.click(); a.remove();
+        setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+      });
+    }).catch(function (e) { content.replaceChildren(h("p", "tex-meta", "โหลดไม่ได้: " + e.message)); });
   }
 
   function openGrade(studentRow) {
