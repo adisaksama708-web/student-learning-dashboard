@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com">
   <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=20">
+<link rel="stylesheet" href="style.css?v=21">
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js" type="text/javascript" defer></script>
   <link rel="stylesheet" href="theme.css?v=1">
   <link rel="stylesheet" href="tailwind.css?v=1">
@@ -153,7 +153,7 @@
      <div id="assignment-grid" class="grid grid-cols-1 sm:grid-cols-2 gap-3 mb-6"></div>
      <p id="pending-count" class="hidden" aria-live="polite"></p>
      <div id="due-calendar" class="due-calendar hidden">
-      <h3 class="due-calendar-title">กำหนดส่งใน 7 วันข้างหน้า</h3>
+      <h3 class="due-calendar-title">งานค้างเลยกำหนดและกำหนดส่งใน 14 วันข้างหน้า</h3>
       <div id="due-calendar-list"></div>
      </div>
     </div>
@@ -626,6 +626,19 @@
         <label for="teacher-popup-all">ข้อความป๊อปอัป</label>
         <textarea id="teacher-popup-all" rows="3" placeholder="พิมพ์ข้อความ"></textarea>
         <button type="button" data-send-all="popup">บันทึกข้อความทั้งห้อง</button>
+      </div>
+
+      <div class="teacher-message-box wg-bulk">
+        <h4>ส่งถึงเฉพาะคนที่ค้างงาน</h4>
+        <label for="pend-min">ค้างตั้งแต่ (ชิ้น)</label>
+        <input id="pend-min" type="number" min="1" value="1">
+        <label for="pend-kind">ส่งเป็น</label>
+        <select id="pend-kind"><option value="announcement">ประกาศ</option><option value="popup">ป๊อปอัป (ใช้หัวข้อจากกล่องด้านบน)</option></select>
+        <label for="pend-text">ข้อความ — ใช้ {ชื่อ} {จำนวน} {งาน} แทนค่ารายคนได้</label>
+        <textarea id="pend-text" rows="3" placeholder="{ชื่อ} ยังค้างส่งงาน {จำนวน} ชิ้น: {งาน} กรุณาส่งภายในสัปดาห์นี้"></textarea>
+        <button type="button" id="pend-preview">ดูรายชื่อที่จะได้รับ</button>
+        <button type="button" id="pend-send">ส่งข้อความ</button>
+        <p id="pend-result" aria-live="polite"></p>
       </div>
 
       <h4 class="mb-2 text-sm text-gray-600">ข้อความรายคน (พิมพ์แล้วคลิกที่อื่นเพื่อบันทึก ลบข้อความทั้งหมดเพื่อยกเลิก)</h4>
