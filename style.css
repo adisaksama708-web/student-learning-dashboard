@@ -53,7 +53,7 @@ html, body { touch-action: pan-y; }
 
 /* =====================================
    TOP NAVIGATION - FULL WIDTH
-   เนเธ–เธเน€เธกเธเธนเน€เธ•เนเธกเธเธงเธฒเธกเธเธงเนเธฒเธเธ”เนเธฒเธเธเธ
+   แถบเมนูเต็มความกว้างด้านบน
 ===================================== */
 
 nav[data-template-id="top-navigation"],
@@ -82,7 +82,7 @@ nav[data-template-id="top-navigation"],
   z-index: 100 !important;
 }
 
-เธชเธณเธซเธฃเธฑเธเธเธฃเธน
+สำหรับครู
 /* =====================================
    TEACHER LOGIN
 ===================================== */
@@ -439,7 +439,7 @@ nav[data-template-id="top-navigation"],
   margin-bottom: 9px;
 }
 
-/* เธซเธฑเธงเธเนเธญเน€เธกเธเธน */
+/* หัวข้อเมนู */
 .teacher-menu-card strong {
   font-size: 14px;
   font-weight: 600;
@@ -447,7 +447,7 @@ nav[data-template-id="top-navigation"],
   line-height: 1.4;
 }
 
-/* เธเธณเธญเธเธดเธเธฒเธขเนเธ•เนเธซเธฑเธงเธเนเธญ */
+/* คำอธิบายใต้หัวข้อ */
 .teacher-menu-card small {
   color: #817991;
   font-size: 11px;
@@ -868,7 +868,7 @@ nav[data-template-id="top-navigation"],
 /* END TEACHER STUDENT MANAGEMENT CSS */
 
 
-/* เธเธฒเธฃเนเธ”เน€เธเนเธฒเธชเธนเนเธฃเธฐเธเธเธเธฃเธนเธเธเธซเธเนเธฒเนเธฃเธเธเธฑเธเน€เธฃเธตเธขเธ */
+/* การ์ดเข้าสู่ระบบครูบนหน้าแรกนักเรียน */
 .teacher-login-card {
   width: min(90%, 380px);
   margin: 35px auto;
@@ -928,7 +928,7 @@ nav[data-template-id="top-navigation"],
   transition: .2s ease;
 }
 
-/* เธเธธเนเธกเธ•เธดเธ”เธ•เนเธญเธเธฃเธนเนเธเธเธฅเธญเธขเธ•เธดเธ”เธซเธเนเธฒเธเธญ */
+/* ปุ่มติดต่อครูแบบลอยติดหน้าจอ */
 #contact-teacher {
   position: fixed !important;
   right: 20px !important;
@@ -977,7 +977,7 @@ nav[data-template-id="top-navigation"],
   }
 }
 
-/* เธเนเธญเธเน€เธเธเธฒเธฐเธ•เธญเธเธญเธขเธนเนเธซเธเนเธฒเนเธ”เธเธเธญเธฃเนเธ”เธเธฃเธน */
+/* ซ่อนเฉพาะตอนอยู่หน้าแดชบอร์ดครู */
 body.teacher-mode #contact-teacher {
   display: none !important;
 }
@@ -1000,7 +1000,7 @@ body.teacher-mode #contact-teacher {
    TEACHER JOB TABLE - STICKY STUDENT COLUMNS
 ========================================== */
 
-/* เธเธทเนเธเธ—เธตเนเน€เธฅเธทเนเธญเธเธ•เธฒเธฃเธฒเธเนเธเธงเธเธญเธ */
+/* พื้นที่เลื่อนตารางแนวนอน */
 .teacher-jobs-scroll {
   width: 100%;
   max-width: 100%;
@@ -1011,7 +1011,7 @@ body.teacher-mode #contact-teacher {
   -webkit-overflow-scrolling: touch;
 }
 
-/* เธ•เธฒเธฃเธฒเธ */
+/* ตาราง */
 .teacher-jobs-table {
   border-collapse: separate !important;
   border-spacing: 0 !important;
@@ -1020,7 +1020,7 @@ body.teacher-mode #contact-teacher {
   min-width: 100%;
 }
 
-/* เธเนเธญเธเธเนเธญเธกเธนเธฅเธ—เธฑเนเธงเนเธ */
+/* ช่องข้อมูลทั่วไป */
 .teacher-jobs-table th,
 .teacher-jobs-table td {
   box-sizing: border-box;
@@ -1030,7 +1030,7 @@ body.teacher-mode #contact-teacher {
   vertical-align: middle;
 }
 
-/* เธเธงเธฒเธกเธเธงเนเธฒเธเธเธญเธฅเธฑเธกเธเนเธเธฑเธเน€เธฃเธตเธขเธ */
+/* ความกว้างคอลัมน์นักเรียน */
 .teacher-jobs-table th:nth-child(1),
 .teacher-jobs-table td:nth-child(1) {
   width: 52px;
@@ -1059,30 +1059,30 @@ body.teacher-mode #contact-teacher {
   max-width: 80px;
 }
 
-/* เธซเธฑเธงเธ•เธฒเธฃเธฒเธเธเธฑเนเธเธเธฑเธเน€เธฃเธตเธขเธ */
+/* หัวตารางฝั่งนักเรียน */
 
-/* เธซเธฑเธงเธ•เธฒเธฃเธฒเธ: เธเธเธ•เธฑเธงเธซเธเธฒ */
+/* หัวตาราง: คงตัวหนา */
 .teacher-jobs-table thead th {
   font-weight: 700 !important;
 }
 
-/* เธเนเธญเธกเธนเธฅเธเธฑเธเน€เธฃเธตเธขเธเนเธฅเธฐเธเนเธญเธกเธนเธฅเธเธฒเธฃเธชเนเธเธเธฒเธ: เธ•เธฑเธงเธเธเธ•เธด */
+/* ข้อมูลนักเรียนและข้อมูลการส่งงาน: ตัวปกติ */
 .teacher-jobs-table tbody td {
   font-weight: 400 !important;
 }
 
-/* เธเนเธญเธเธงเธฒเธกเนเธเธเธธเนเธกเน€เธฅเธทเธญเธเธชเธ–เธฒเธเธฐ: เธ•เธฑเธงเธเธเธ•เธด */
+/* ข้อความในปุ่มเลือกสถานะ: ตัวปกติ */
 .teacher-jobs-table .teacher-work-status {
   font-weight: 400 !important;
 }
 
-/* เธเธทเนเธญเนเธฅเธฐเธเธทเนเธญเน€เธฅเนเธเนเธกเนเธเธถเนเธเธเธฃเธฃเธ—เธฑเธ”เนเธซเธกเน */
+/* ชื่อและชื่อเล่นไม่ขึ้นบรรทัดใหม่ */
 .teacher-jobs-table td.teacher-sticky-2,
 .teacher-jobs-table td.teacher-sticky-3 {
   white-space: nowrap !important;
 }
 
-/* เธซเธฑเธงเธเนเธญเธเธฒเธ */
+/* หัวข้องาน */
 .teacher-jobs-table .teacher-work-header {
   width: 130px;
   min-width: 130px;
@@ -1097,7 +1097,7 @@ body.teacher-mode #contact-teacher {
   white-space: nowrap;
 }
 
-/* เธซเธกเธธเธเธเนเธญเธเธงเธฒเธกเธ—เธงเธเน€เธเนเธกเธเธฒเธฌเธดเธเธฒ 90 เธญเธเธจเธฒ */
+/* หมุนข้อความทวนเข็มนาฬิกา 90 องศา */
 .teacher-jobs-table .teacher-work-header > span {
   position: absolute;
   top: 50%;
@@ -1108,7 +1108,7 @@ body.teacher-mode #contact-teacher {
   transform-origin: center center;
 }
 
-/* เธเนเธญเธเธชเธ–เธฒเธเธฐเธเธฒเธ */
+/* ช่องสถานะงาน */
 .teacher-jobs-table .teacher-work-cell {
   width: 130px;
   min-width: 130px;
@@ -1116,7 +1116,7 @@ body.teacher-mode #contact-teacher {
   padding: 3px !important;
 }
 
-/* เธเธธเนเธกเน€เธฅเธทเธญเธเธชเธ–เธฒเธเธฐ */
+/* ปุ่มเลือกสถานะ */
 .teacher-jobs-table .teacher-work-status {
   display: block;
   width: 100%;
@@ -1132,7 +1132,7 @@ body.teacher-mode #contact-teacher {
 }
 
 
-/* เนเธชเธ”เธเนเธ–เธงเธชเธฅเธฑเธเธชเธต */
+/* แสดงแถวสลับสี */
 .teacher-jobs-table tbody tr:nth-child(even) td {
   background-color: #fafafa;
 }
@@ -1141,7 +1141,7 @@ body.teacher-mode #contact-teacher {
   background-color: #f8f7fc !important;
 }
 
-/* เธกเธทเธญเธ–เธทเธญ */
+/* มือถือ */
 @media (max-width: 640px) {
   .teacher-jobs-scroll {
     overflow-x: auto !important;
@@ -1182,10 +1182,10 @@ body.teacher-mode #contact-teacher {
 
 /* ==========================================
    TEACHER DASHBOARD - FONT WEIGHT
-   เธเธฃเธฑเธเธเธเธฒเธ”เนเธฅเธฐเธเธงเธฒเธกเธซเธเธฒเธ•เธฑเธงเธญเธฑเธเธฉเธฃ
+   ปรับขนาดและความหนาตัวอักษร
 ========================================== */
 
-/* เธเนเธญเธเธงเธฒเธกเธ—เธฑเนเธงเนเธ */
+/* ข้อความทั่วไป */
 #teacher-dashboard p,
 #teacher-dashboard small,
 #teacher-dashboard span,
@@ -1193,43 +1193,43 @@ body.teacher-mode #contact-teacher {
   font-weight: 400;
 }
 
-/* เธซเธฑเธงเธเนเธญเธชเธ–เธดเธ•เธด เน€เธเนเธ เธเธฒเธเธ—เธฑเนเธเธซเธกเธ” เธชเนเธเนเธฅเนเธง เธขเธฑเธเนเธกเนเธชเนเธ */
+/* หัวข้อสถิติ เช่น งานทั้งหมด ส่งแล้ว ยังไม่ส่ง */
 .teacher-stat-card span,
 .teacher-stat-card small {
   font-size: 12px;
   font-weight: 400 !important;
 }
 
-/* เธ•เธฑเธงเน€เธฅเธเธชเธ–เธดเธ•เธด: เธ•เธฑเธงเธซเธเธฒ เนเธ•เนเธฅเธ”เธเธเธฒเธ” */
+/* ตัวเลขสถิติ: ตัวหนา แต่ลดขนาด */
 .teacher-stat-card strong {
   font-size: 30px !important;
   font-weight: 700 !important;
 }
 
-/* เธเธทเนเธญเน€เธกเธเธนเนเธฅเธฐเธเธทเนเธญเธเธฒเธ */
+/* ชื่อเมนูและชื่องาน */
 .teacher-menu-card strong,
 #teacher-page-content strong {
   font-weight: 700 !important;
 }
 
-/* เธเธทเนเธญเธซเนเธญเธเนเธฅเธฐเธเธทเนเธญเธงเธดเธเธฒ เธฃเธงเธกเธ–เธถเธเธซเธฑเธงเธเนเธญเธขเนเธญเธข */
+/* ชื่อห้องและชื่อวิชา รวมถึงหัวข้อย่อย */
 #teacher-page-content h2,
 #teacher-page-content h3,
 #teacher-page-content h4 {
   font-weight: 700 !important;
 }
 
-/* เธเธณเธญเธเธดเธเธฒเธขเนเธ•เนเธเธทเนเธญเน€เธกเธเธน */
+/* คำอธิบายใต้ชื่อเมนู */
 .teacher-menu-card small {
   font-weight: 400 !important;
 }
 
-/* เธเนเธญเธเธงเธฒเธกเธเธธเนเธกเธ—เธฑเนเธงเนเธ */
+/* ข้อความปุ่มทั่วไป */
 .teacher-bottom-actions button {
   font-weight: 500;
 }
 
-/* เธเธเธเธงเธฒเธกเธซเธเธฒเน€เธเธเธฒเธฐเธซเธฑเธงเธเนเธญเธซเธฅเธฑเธ */
+/* คงความหนาเฉพาะหัวข้อหลัก */
 .teacher-header h1,
 .teacher-welcome h2,
 .teacher-section-title {
@@ -1237,7 +1237,7 @@ body.teacher-mode #contact-teacher {
 }
 
 /* ==========================================
-   เธซเธเนเธฒเธเธฃเธน: เธเธฑเธ”เธ•เธฑเธงเธซเธเธฑเธเธชเธทเธญ
+   หน้าครู: จัดตัวหนังสือ
    ========================================== */
 #teacher-dashboard,
 #teacher-dashboard button,
@@ -1247,7 +1247,7 @@ body.teacher-mode #contact-teacher {
 }
 #teacher-dashboard { line-height: 1.55; }
 
-/* เธ•เธฑเธงเธเธเธ•เธดเน€เธเนเธเธเนเธฒเน€เธฃเธดเนเธกเธ•เนเธ */
+/* ตัวปกติเป็นค่าเริ่มต้น */
 #teacher-dashboard p,
 #teacher-dashboard span,
 #teacher-dashboard button,
@@ -1255,7 +1255,7 @@ body.teacher-mode #contact-teacher {
 #teacher-dashboard input,
 #teacher-dashboard td { font-weight: 400 !important; }
 
-/* เธซเธฑเธงเธเนเธญเธชเธณเธเธฑเธเน€เธเนเธเธ•เธฑเธงเธซเธเธฒ */
+/* หัวข้อสำคัญเป็นตัวหนา */
 #teacher-dashboard h1,
 #teacher-dashboard h2,
 #teacher-dashboard h3,
@@ -1269,7 +1269,7 @@ body.teacher-mode #contact-teacher {
 #teacher-dashboard h3 { font-size: 16px; }
 #teacher-dashboard h4 { font-size: 15px; }
 
-/* เธ•เธฑเธงเน€เธฅเธเธชเธ–เธดเธ•เธดเธเธฒเธเน€เธเนเธเธ•เธฑเธงเธซเธเธฒ */
+/* ตัวเลขสถิติงานเป็นตัวหนา */
 #teacher-dashboard p[id^="teacher-overview-"] {
   font-weight: 700 !important;
   font-size: clamp(26px, 6vw, 32px);
@@ -1278,7 +1278,7 @@ body.teacher-mode #contact-teacher {
 }
 
 /* ==========================================
-   เนเธเนเธเธญเธเธ•เน Mitr เน€เธซเธกเธทเธญเธเธเธฑเธเธ—เธฑเนเธเธฃเธฐเธเธ
+   ใช้ฟอนต์ Mitr เหมือนกันทั้งระบบ
    ========================================== */
 html, body, body *,
 body input::placeholder {
@@ -1286,22 +1286,22 @@ body input::placeholder {
 }
 
 /* ==========================================
-   เธซเธเนเธฒเธเธฃเธน: เธเธฒเธฃเนเธ”เธชเธ–เธดเธ•เธด เธเธฒเธฃเนเธ”เธเธฒเธ เนเธฅเธฐเธ•เธฒเธฃเธฒเธ
+   หน้าครู: การ์ดสถิติ การ์ดงาน และตาราง
    ========================================== */
-/* เธเธฒเธฃเนเธ”เธชเธ–เธดเธ•เธดเน€เธฅเนเธเธฅเธ */
+/* การ์ดสถิติเล็กลง */
 #teacher-dashboard div:has(> p[id^="teacher-overview-"]) { padding: 10px 14px !important; border-radius: 12px; }
 #teacher-dashboard div:has(> p[id^="teacher-overview-"]) p { margin-top: 2px; }
 #teacher-dashboard div:has(> p[id^="teacher-overview-"]) p:not([id]) { font-size: 12px; }
 #teacher-dashboard p[id^="teacher-overview-"] { font-size: 22px; }
 
-/* เธเธทเนเธญเธเธฒเธเนเธเธเธฒเธฃเนเธ”เน€เธฅเธทเธญเธเธเธฒเธเน€เธเนเธเธ•เธฑเธงเธซเธเธฒ */
+/* ชื่องานในการ์ดเลือกงานเป็นตัวหนา */
 #teacher-dashboard .teacher-work-card span:last-child {
   font-weight: 700 !important;
   font-size: 16px;
   color: #172033;
 }
 
-/* เธซเธฑเธงเธ•เธฒเธฃเธฒเธเน€เธฅเนเธเธฅเธ */
+/* หัวตารางเล็กลง */
 #teacher-dashboard .teacher-jobs-table thead th,
 #teacher-dashboard .teacher-scores-table thead th {
   height: auto !important;
@@ -1313,7 +1313,7 @@ body input::placeholder {
 }
 #teacher-dashboard .teacher-jobs-table thead tr { height: auto !important; }
 
-/* เธฃเธฒเธขเธเธทเนเธญเธเธดเธ”เธเนเธฒเธข */
+/* รายชื่อชิดซ้าย */
 #teacher-dashboard .teacher-jobs-table tbody td:nth-child(3),
 #teacher-dashboard .teacher-scores-table tbody td:nth-child(3) {
   text-align: left !important;
@@ -1323,7 +1323,7 @@ body input::placeholder {
 
 #teacher-dashboard .teacher-jobs-table th.teacher-work-header { white-space: normal !important; }
 
-/* เธ•เธฒเธฃเธฒเธเธเธฐเนเธเธเนเธเนเธฃเธนเธเนเธเธเน€เธ”เธตเธขเธงเธเธฑเธเธ•เธฒเธฃเธฒเธเธเธฒเธ */
+/* ตารางคะแนนใช้รูปแบบเดียวกับตารางงาน */
 #teacher-dashboard .teacher-scores-table th:nth-child(n+5),
 #teacher-dashboard .teacher-scores-table td:nth-child(n+5) {
   width: 130px; min-width: 130px; max-width: 130px;
@@ -1333,19 +1333,19 @@ body input::placeholder {
 #teacher-dashboard .teacher-scores-table tbody td:not(:nth-child(3)) { text-align: center; }
 #teacher-dashboard .teacher-scores-table input { width: 100%; padding: 4px 6px; text-align: center; }
 
-/* เธเนเธญเธเธ—เธตเนเธเธณเธฅเธฑเธเน€เธฅเธทเธญเธ เนเธฅเธฐเธเธณเธฅเธฑเธเธเธฑเธเธ—เธถเธ */
+/* ช่องที่กำลังเลือก และกำลังบันทึก */
 #teacher-dashboard .teacher-jobs-table select:focus,
 #teacher-dashboard .teacher-jobs-table input:focus { outline: 3px solid #7c3aed; outline-offset: -1px; }
 #teacher-dashboard .teacher-saving { box-shadow: inset 0 -3px 0 #f59e0b; }
 
-/* เธ•เธฑเนเธเธชเธ–เธฒเธเธฐเธ—เธฑเนเธเธซเนเธญเธเธ—เธตเนเธซเธฑเธงเธ•เธฒเธฃเธฒเธ */
+/* ตั้งสถานะทั้งห้องที่หัวตาราง */
 #teacher-dashboard .teacher-bulk-status {
   display: block; width: 100%; margin-top: 6px; padding: 3px 2px;
   border: 1px solid #c4b5fd; border-radius: 6px; background: #fff;
   font-size: 12px; cursor: pointer;
 }
 
-/* เธเธธเนเธกเธฅเธ */
+/* ปุ่มลบ */
 #teacher-dashboard .teacher-delete-button {
   display: inline-block; margin-top: 6px; padding: 2px 10px;
   border: 1px solid #fca5a5; border-radius: 6px; background: #fff;
@@ -1353,7 +1353,7 @@ body input::placeholder {
 }
 #teacher-dashboard .teacher-delete-button.hidden { display: none; }
 
-/* เธเธฃเธฐเธเธฒเธจเนเธฅเธฐเธเนเธญเธเธญเธฑเธ */
+/* ประกาศและป๊อปอัป */
 #teacher-dashboard .teacher-message-box {
   margin-bottom: 16px; padding: 14px; border: 1px solid #ede9fe; border-radius: 12px;
 }
@@ -1376,7 +1376,7 @@ body input::placeholder {
 #teacher-dashboard .teacher-message-table td:nth-child(n+3) { width: 34%; }
 #teacher-dashboard button:disabled { opacity: .5; cursor: wait; }
 
-/* เธซเธฑเธงเธ•เธฒเธฃเธฒเธเธเธฃเธฃเธ—เธฑเธ”เน€เธ”เธตเธขเธง เนเธกเนเธ•เธฑเธ”เธเธณ */
+/* หัวตารางบรรทัดเดียว ไม่ตัดคำ */
 #teacher-dashboard .teacher-jobs-table { table-layout: auto !important; }
 #teacher-dashboard .teacher-jobs-table thead th,
 #teacher-dashboard .teacher-message-table th { white-space: nowrap !important; }
@@ -1386,18 +1386,18 @@ body input::placeholder {
 }
 #teacher-dashboard .teacher-jobs-table thead th { padding-left: 10px !important; padding-right: 10px !important; }
 
-/* เธเธธเนเธกเธฅเธเธญเธขเธนเนเธเธฃเธฃเธ—เธฑเธ”เธ—เธตเนเธชเธญเธ */
+/* ปุ่มลบอยู่บรรทัดที่สอง */
 #teacher-dashboard .teacher-scores-table th .teacher-delete-button {
   display: block; margin: 4px auto 0;
 }
 
-/* เนเธญเธเธญเธเธเธฒเธฃเนเธ”เน€เธกเธเธน */
+/* ไอคอนการ์ดเมนู */
 #teacher-dashboard .teacher-card-icon {
   display: flex; align-items: center; height: 36px; font-size: 26px; line-height: 1;
 }
 #teacher-dashboard span.teacher-card-icon { font-weight: 700 !important; }
 
-/* เธเนเธเธซเธฒ/เธเธฃเธญเธเนเธเธ•เธฒเธฃเธฒเธเธเธฒเธ */
+/* ค้นหา/กรองในตารางงาน */
 #teacher-dashboard .teacher-filter-bar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 10px 16px; margin-bottom: 10px;
 }
@@ -1407,7 +1407,7 @@ body input::placeholder {
 #teacher-dashboard .teacher-filter-bar label { display: inline-flex; align-items: center; gap: 6px; font-size: 14px; cursor: pointer; }
 #teacher-dashboard .teacher-filter-bar #teacher-job-filter-count { font-size: 13px; color: #6b6685; }
 
-/* เธชเนเธเธญเธญเธเธฃเธฒเธขเธเธฒเธ */
+/* ส่งออกรายงาน */
 #teacher-dashboard .teacher-export-bar {
   display: flex; flex-wrap: wrap; align-items: center; gap: 8px 10px; margin-top: 18px; padding-top: 14px; border-top: 1px dashed #e6e1f5; font-size: 14px;
 }
@@ -1416,7 +1416,7 @@ body input::placeholder {
 }
 #teacher-dashboard .teacher-export-bar button:hover { background: #f1edff; }
 
-/* เนเธ–เธเธขเนเธญเธเธเธฅเธฑเธ */
+/* แถบย้อนกลับ */
 #teacher-undo-bar {
   position: fixed; left: 50%; bottom: 24px; transform: translateX(-50%); z-index: 1000000;
   display: flex; align-items: center; gap: 12px; max-width: calc(100% - 32px);
@@ -1467,7 +1467,7 @@ body input::placeholder {
 .score-compare-value { text-align:right; font-weight:700; color:#374151; }
 .score-compare-note { margin:.15rem 0 0; font-size:.75rem; color:#6b7280; }
 
-/* เธเธธเนเธกเธฅเธเธซเนเธญเธ: เนเธชเธ”เธเน€เธเธเธฒเธฐเธซเธเนเธฒเน€เธฅเธทเธญเธเธเธฃเธฐเน€เธ เธ—เธเนเธญเธกเธนเธฅ */
+/* ปุ่มลบห้อง: แสดงเฉพาะหน้าเลือกประเภทข้อมูล */
 #teacher-room-detail[data-view]:not([data-view="menu"]) #teacher-delete-room { display: none !important; }
 
 /* ===== batch 7 ===== */
@@ -1507,7 +1507,7 @@ body input::placeholder {
 .teacher-check-list input { width:auto; margin:0; display:inline-block; }
 .teacher-dialog-message { margin:.5rem 0 0; min-height:1.2em; font-size:.8rem; color:#374151; }
 
-/* เธซเธเนเธฒเธเธฑเธเน€เธฃเธตเธขเธ */
+/* หน้านักเรียน */
 .assignment-filter { display:flex; flex-wrap:wrap; gap:.6rem; align-items:center; margin-bottom:.8rem; }
 .assignment-filter-tabs { display:inline-flex; padding:.2rem; border-radius:999px; background:#efeaff; }
 .assignment-filter-tabs button { padding:.3rem .9rem; border:0; border-radius:999px; background:transparent; color:#5b3fd6; font:inherit; font-size:.85rem; cursor:pointer; }
@@ -1528,10 +1528,10 @@ body input::placeholder {
 .due-calendar-item.is-done { color:#6b7280; text-decoration:line-through; }
 .due-calendar-empty { margin:0; font-size:.85rem; color:#6b7280; }
 
-/* เธเธฒเธฃเนเธ”เธเธฒเธเธ—เธตเนเธ–เธนเธเธเธฃเธญเธเธญเธญเธเธ•เนเธญเธเธเนเธญเธเธเธฃเธดเธ */
+/* การ์ดงานที่ถูกกรองออกต้องซ่อนจริง */
 #assignment-grid > .hidden { display: none !important; }
 
-/* ===== batch 7b: เธเธฒเธฃเนเธ”เธงเธดเธเธฒ, เธ•เธฒเธฃเธฒเธเธญเนเธฒเธเธเนเธฒเธข, เธเธฒเธฃเนเธ”เธชเธฃเธธเธเธเธฑเธเน€เธฃเธตเธขเธ ===== */
+/* ===== batch 7b: การ์ดวิชา, ตารางอ่านง่าย, การ์ดสรุปนักเรียน ===== */
 .subject-card-grid { display:grid; grid-template-columns:repeat(auto-fit,minmax(15rem,1fr)); gap:1rem; }
 .subject-card { display:flex; flex-direction:column; align-items:flex-start; gap:.15rem; padding:1.1rem 1.2rem; border:1px solid #e0d8ff; border-radius:1.1rem; background:#fff; text-align:left; cursor:pointer; box-shadow:0 2px 8px rgba(67,43,168,.07); transition:transform .15s, box-shadow .15s, border-color .15s; font:inherit; }
 .subject-card:hover { transform:translateY(-2px); border-color:#8b6cf0; box-shadow:0 8px 22px rgba(67,43,168,.16); }
@@ -1564,7 +1564,7 @@ body input::placeholder {
 .summary-stat.is-late { background:#fef7dc; border-color:#f3e0a0; color:#a16207; }
 .summary-stat.is-missing { background:#fdecec; border-color:#f5c2c2; color:#b91c1c; }
 
-/* ===== batch 8: เธเธฒเธฃเนเธ”เธซเธฑเธงเธเนเธญเธเธฃเธน ===== */
+/* ===== batch 8: การ์ดหัวข้อครู ===== */
 .teacher-card{background:#fff;border:1px solid #e9e1ff;border-radius:1.25rem;padding:1.25rem;margin-bottom:1.25rem;box-shadow:0 4px 18px rgba(124,58,237,.07)}
 .teacher-card-head{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.75rem;margin-bottom:1rem}
 #teacher-analytics-card:has(#teacher-analytics:empty){display:none}
@@ -1588,7 +1588,7 @@ body input::placeholder {
 #online-exam-section.is-empty{display:none!important}
 #online-exam-menu-item.hidden{display:none}
 
-/* ===== เธเนเธญเธชเธญเธ: เธเธฃเธน ===== */
+/* ===== ข้อสอบ: ครู ===== */
 .tex-block{border:1px solid #eee7ff;border-radius:1rem;padding:1rem;margin-bottom:1rem;background:#fcfbff}
 .tex-block-head{display:flex;justify-content:space-between;align-items:center;gap:.5rem;margin-bottom:.75rem}
 .tex-block-head h3{font-weight:700;color:#374151}
@@ -1626,7 +1626,7 @@ body input::placeholder {
 .tex-written{background:#f9fafb;border:1px solid #e5e7eb;border-radius:.6rem;padding:.6rem;white-space:pre-wrap;margin:.4rem 0;font-size:.9rem}
 .tex-ans{font-size:.85rem;margin-top:.3rem}.tex-ans.is-right{color:#166534}.tex-ans.is-wrong{color:#b91c1c}.tex-ans.is-key{color:#6d28d9}.tex-q-text{white-space:pre-wrap}
 
-/* ===== เธเนเธญเธชเธญเธ: เธเธฑเธเน€เธฃเธตเธขเธ ===== */
+/* ===== ข้อสอบ: นักเรียน ===== */
 .oe-row{display:flex;flex-wrap:wrap;justify-content:space-between;align-items:center;gap:.6rem;padding:.7rem;border:1px solid #eee7ff;border-radius:.8rem;margin-bottom:.5rem}
 .oe-title{font-weight:600;color:#1f2937}.oe-meta{font-size:.8rem;color:#6b7280}.oe-right{display:flex;gap:.5rem;align-items:center}
 .oe-badge{border-radius:999px;padding:.15rem .7rem;font-size:.75rem;background:#f3f4f6;color:#4b5563}.oe-badge.is-open{background:#fef3c7;color:#92400e}.oe-badge.is-running{background:#dbeafe;color:#1d4ed8}.oe-badge.is-done{background:#dcfce7;color:#166534}
@@ -1670,7 +1670,7 @@ body.exam-active{overflow:hidden}
 .tex-table tbody tr{height:3.2rem}.tex-table th:nth-child(1),.tex-table td:nth-child(1){width:3.5rem}
 .tex-table th:nth-child(n+4):nth-child(-n+4),.tex-table td:nth-child(4){text-align:center}
 
-/* เธซเธฑเธงเธ•เธฒเธฃเธฒเธเธเธฐเนเธเธ: เธเธทเนเธญเธญเธขเธนเนเธเธฅเธฒเธ, เธเธฑเธเน€เธฃเธตเธขเธเน€เธซเนเธ/เนเธกเนเน€เธซเนเธเธญเธขเธนเนเนเธ•เนเธเธทเนเธญ, เธฅเธเธเนเธฒเธข เนเธเนเธเธทเนเธญเธเธงเธฒ */
+/* หัวตารางคะแนน: ชื่ออยู่กลาง, นักเรียนเห็น/ไม่เห็นอยู่ใต้ชื่อ, ลบซ้าย แก้ชื่อขวา */
 #teacher-dashboard .teacher-scores-table .teacher-head-actions { flex-direction: column; align-items: center; gap: .4rem; }
 #teacher-dashboard .teacher-scores-table .teacher-head-row { display: flex; width: 100%; align-items: center; justify-content: space-between; gap: .5rem; }
 
@@ -1678,7 +1678,7 @@ body.exam-active{overflow:hidden}
 .teacher-delta-badge.is-plus { color:#15803d; }
 .teacher-delta-badge.is-minus { color:#b91c1c; }
 
-/* ===== เธเธฒเธฃเนเธ”เธซเธฑเธงเธเนเธญเธเธฐเนเธเธ + เธเธฃเธฐเธงเธฑเธ•เธดเธเธฒเธฃเน€เธเนเธฒเธ”เธน ===== */
+/* ===== การ์ดหัวข้อคะแนน + ประวัติการเข้าดู ===== */
 @keyframes teacherColFlash { 0%,100% { box-shadow: inset 0 0 0 0 #7c3aed; } 30% { box-shadow: inset 0 0 0 3px #7c3aed; background: #e9e0ff; } }
 .teacher-col-flash { animation: teacherColFlash 1.5s ease; }
 #teacher-dashboard .teacher-scores-table { border-radius: 14px; overflow: hidden; }
@@ -1686,3 +1686,24 @@ body.exam-active{overflow:hidden}
 #teacher-viewlog-card .teacher-viewlog-table td { padding: 7px 10px; border-top: 1px solid #eee9fb; }
 #teacher-viewlog-card .teacher-viewlog-table tr.is-never td { color: #9ca3af; }
 #teacher-viewlog-card .teacher-viewlog-detail td { background: #faf8ff; font-size: 12px; color: #4b5563; }
+
+/* ---- กราฟแนวโน้ม (หน้านักเรียน) ---- */
+.trend-box { margin-top:1rem; padding:.75rem; border-radius:.75rem; background:rgba(255,255,255,.7); border:1px solid #e9d5ff; }
+.trend-title { margin:0 0 .5rem; font-size:.85rem; font-weight:600; color:#5b21b6; }
+.trend-svg { width:100%; height:auto; display:block; }
+.trend-note, .trend-empty { margin:.4rem 0 0; font-size:.8rem; color:#4b5563; }
+.bar-line { display:flex; align-items:center; gap:.5rem; margin:.3rem 0; font-size:.8rem; }
+.bar-label { flex:0 0 38%; color:#374151; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
+.bar-track { flex:1; height:.6rem; border-radius:999px; background:#ede9fe; overflow:hidden; }
+.bar-fill { display:block; height:100%; background:#7c3aed; }
+.bar-value { flex:0 0 2.5rem; text-align:right; font-weight:600; color:#5b21b6; }
+/* ---- ตัดเกรดถ่วงน้ำหนัก (หน้าครู) ---- */
+.wg-dialog { width:min(62rem, calc(100vw - 1rem)); }
+.wg-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(11rem, 1fr)); gap:.5rem; }
+.wg-grid input, .wg-grid select { width:100%; padding:.3rem .4rem; border:1px solid #d1d5db; border-radius:.4rem; }
+.wg-table-wrap { max-height:40vh; overflow:auto; margin-top:.6rem; }
+.wg-table { border-collapse:collapse; width:100%; font-size:.8rem; }
+.wg-table th, .wg-table td { border:1px solid #e5e7eb; padding:.25rem .4rem; text-align:center; }
+.wg-table td.l { text-align:left; }
+.wg-dist { margin:.5rem 0; font-size:.82rem; color:#374151; }
+.wg-bulk textarea { width:100%; }
