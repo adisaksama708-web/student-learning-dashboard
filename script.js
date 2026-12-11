@@ -1684,6 +1684,87 @@ if (document.readyState === "loading") {
     } catch (error) { showError(error); }
   }
 
+
+  function buildScoreRows(data) {
+    const columns = data.columns || [];
+    const rows = [["เลขที่", "รหัสนักเรียน", "ชื่อ-นามสกุล"].concat(columns.map(function (c) { return c.title; }))];
+    (data.students || []).forEach(function (s) {
+      rows.push([studentNumber(s), s.id || "", s.name || ""].concat(columns.map(function (c) {
+        const v = (s.scores || {})[c.column];
+        return v == null ? "" : v;
+      })));
+    });
+    return rows;
+  }
+
+  async function backupAllRooms() {
+    const btn = document.getElementById("teacher-backup-all");
+    const rooms = (window.teacherRoomData || []).slice();
+    if (!rooms.length) { alert("ยังไม่มีรายการห้องเรียน กรุณารอโหลดหรือกดรีเฟรชก่อน"); return; }
+    const oldText = btn ? btn.textContent : "";
+    if (btn) btn.disabled = true;
+    const sheets = [];
+    const failed = [];
+    try {
+      for (let i = 0; i < rooms.length; i++) {
+        const room = { subject: rooms[i].subject, room: rooms[i].room };
+        const tag = (window.teacherSubjectLabel ? window.teacherSubjectLabel(room.subject) : room.subject) + " " + getRoomDisplayLabel(room);
+        if (btn) btn.textContent = "กำลังสำรอง " + (i + 1) + "/" + rooms.length + "...";
+        try {
+          const work = await sendTeacherAction("teacher_get_room_work", room);
+          const assignments = work.assignments || [];
+          const students = work.students || [];
+          sheets.push({ name: "งาน " + tag, rows: buildWorkRows({ room: room, assignments: assignments, students: students }) });
+        } catch (e) { failed.push("งาน " + tag + ": " + e.message); }
+        try {
+          const sc = await sendTeacherAction("teacher_get_room_scores", room);
+          sheets.push({ name: "คะแนน " + tag, rows: buildScoreRows(sc) });
+        } catch (e) { failed.push("คะแนน " + tag + ": " + e.message); }
+      }
+      if (btn) btn.textContent = "กำลังดึงผลสอบ...";
+      if (window.__examBackupData) {
+        try {
+          const exams = await window.__examBackupData();
+          exams.forEach(function (x) {
+            const subj = window.teacherSubjectLabel ? window.teacherSubjectLabel(x.subject) : x.subject;
+            sheets.push({ name: "สอบ " + x.title + " " + subj + " " + getRoomDisplayLabel({ subject: x.subject, room: x.room }), rows: x.rows });
+          });
+        } catch (e) { failed.push("ผลสอบ: " + e.message); }
+      }
+      if (!sheets.length) { alert("สำรองไม่สำเร็จ ไม่พบข้อมูล\n" + failed.join("\n")); return; }
+
+      const stamp = new Date().toISOString().slice(0, 10);
+      const index = [["ชีต", "จำนวนแถว (รวมหัวตาราง)"]].concat(sheets.map(function (s) { return [s.name, s.rows.length]; }));
+      if (failed.length) { index.push([""], ["ดึงข้อมูลไม่สำเร็จ"]); failed.forEach(function (f) { index.push([f]); }); }
+
+      if (window.XLSX) {
+        const wb = XLSX.utils.book_new();
+        const used = {};
+        function sheetName(raw) {
+          let base = String(raw).replace(/[\[\]:*?\/\\]/g, "-").slice(0, 28) || "sheet";
+          let name = base, n = 2;
+          while (used[name.toLowerCase()]) name = base.slice(0, 26) + "_" + n++;
+          used[name.toLowerCase()] = true;
+          return name;
+        }
+        XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(index), sheetName("สารบัญ"));
+        sheets.forEach(function (s) { XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(s.rows), sheetName(s.name)); });
+        XLSX.writeFile(wb, "สำรองทุกห้อง_" + stamp + ".xlsx");
+      } else {
+        // ไม่มี SheetJS: รวมเป็น CSV ไฟล์เดียว คั่นแต่ละส่วนด้วยแถวหัวข้อ
+        let all = index.slice();
+        sheets.forEach(function (s) { all.push([""], ["### " + s.name]); all = all.concat(s.rows); });
+        downloadCsvFile("สำรองทุกห้อง_" + stamp + ".csv", all);
+      }
+      if (failed.length) alert("สำรองเสร็จ แต่บางส่วนดึงไม่สำเร็จ:\n" + failed.join("\n"));
+    } catch (error) { showError(error); }
+    finally { if (btn) { btn.disabled = false; btn.textContent = oldText; } }
+  }
+
+  document.addEventListener("click", function (event) {
+    if (event.target.closest && event.target.closest("#teacher-backup-all")) backupAllRooms();
+  });
+
   function ensurePdfButton(id, afterId, onClick) {
     let btn = document.getElementById(id);
     if (!btn) {
@@ -1699,12 +1780,7 @@ if (document.readyState === "loading") {
     return btn;
   }
 
-  function exportTeacherWorkExcel() {
-    if (!lastWork || !Array.isArray(lastWork.students) || lastWork.students.length === 0) {
-      alert("ยังไม่มีข้อมูลงานหรือรายชื่อนักเรียนสำหรับส่งออก");
-      return;
-    }
-
+  function buildWorkRows(work) {
     const statusLabels = {
       missing: "ยังไม่ส่ง",
       submitted: "ส่งแล้ว",
@@ -1713,7 +1789,7 @@ if (document.readyState === "loading") {
       no_permission: "ไม่มีสิทธิ์ส่ง"
     };
 
-    const assignments = lastWork.assignments || [];
+    const assignments = work.assignments || [];
     const header = [
       "ลำดับ",
       "เลขที่",
@@ -1726,7 +1802,7 @@ if (document.readyState === "loading") {
 
     const rows = [header];
 
-    lastWork.students.forEach(function (student, index) {
+    work.students.forEach(function (student, index) {
       let submittedCount = 0;
       let lateCount = 0;
       let missingCount = 0;
@@ -1755,7 +1831,15 @@ if (document.readyState === "loading") {
         noPermCount
       ]));
     });
+    return rows;
+  }
 
+  function exportTeacherWorkExcel() {
+    if (!lastWork || !Array.isArray(lastWork.students) || lastWork.students.length === 0) {
+      alert("ยังไม่มีข้อมูลงานหรือรายชื่อนักเรียนสำหรับส่งออก");
+      return;
+    }
+    const rows = buildWorkRows(lastWork);
     const subjLabel = window.teacherSubjectLabel ? window.teacherSubjectLabel(lastWork.room.subject) : lastWork.room.subject;
     const roomLabel = getRoomDisplayLabel(lastWork.room);
     const filename = "รายการส่งงาน_" + safeFilePart(subjLabel) + "_ห้อง_" + safeFilePart(roomLabel) + ".csv";
@@ -3580,6 +3664,34 @@ if (document.readyState === "loading") {
     cancel.addEventListener("click", function () {
       if (dialog.close) dialog.close(); else dialog.removeAttribute("open");
     });
+
+
+    // นำเข้ารายชื่อจากไฟล์ Excel/CSV: เติมลงช่องรายชื่อ (เลขที่, รหัส, ชื่อ, ชื่อเล่น)
+    (function () {
+      const ta = document.getElementById("new-room-students");
+      const file = document.getElementById("new-room-students-file");
+      if (!ta || !file) return;
+      file.addEventListener("change", async function () {
+        const f = file.files && file.files[0];
+        if (!f) return;
+        try {
+          if (!window.XLSX) throw new Error("โหลดตัวอ่านไฟล์ Excel ไม่สำเร็จ ให้วางรายชื่อจาก Excel ลงในช่องแทน");
+          const wb = XLSX.read(await f.arrayBuffer(), { type: "array" });
+          const grid = XLSX.utils.sheet_to_json(wb.Sheets[wb.SheetNames[0]], { header: 1, raw: false, defval: "" });
+          const lines = [];
+          grid.forEach(function (r) {
+            const c = r.slice(0, 4).map(function (v) { return String(v == null ? "" : v).trim(); });
+            if (!c[0] && !c[1] && !c[2]) return;
+            if (!lines.length && !/^\d+$/.test(c[0])) return; // ข้ามแถวหัวตาราง
+            lines.push(c.join("\t"));
+          });
+          if (!lines.length) throw new Error("ไม่พบรายชื่อในไฟล์ (คอลัมน์: เลขที่, รหัส, ชื่อ, ชื่อเล่น)");
+          ta.value = lines.join("\n");
+          msg.textContent = "นำเข้า " + lines.length + " รายชื่อจากไฟล์ — ตรวจสอบก่อนกดสร้างห้อง";
+        } catch (e) { msg.textContent = e.message; }
+        file.value = "";
+      });
+    })();
 
     function parseStudents(text) {
       const rows = [];
