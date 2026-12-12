@@ -63,6 +63,7 @@
   function submitReasonLabel(reason) {
     if (reason === "timeout") return "หมดเวลา";
     if (reason === "violation") return "ถูกบังคับส่ง";
+    if (reason === "forced") return "ครูบังคับส่ง";
     return "ส่งแล้ว";
   }
 
@@ -88,6 +89,11 @@
       studentNo: rawNo
     };
   }
+
+  function storeGet(key) { try { return JSON.parse(localStorage.getItem(key) || "null"); } catch (e) { return null; } }
+  function storeSet(key, value) { try { localStorage.setItem(key, JSON.stringify(value)); return true; } catch (e) { return false; } }
+  function storeRemove(key) { try { localStorage.removeItem(key); } catch (e) {} }
+  function scoreHidden(assignId) { return !!storeGet("examHideScore:" + assignId); }
 
   var serverOffsetMs = 0;
   function notOpenYet(e) {
@@ -122,7 +128,7 @@
       info.appendChild(h("p", "oe-title", e.title));
       var metaParts = ["เวลาสอบ " + (e.duration || "-") + " นาที"];
       if (e.questionCount) metaParts.push(e.questionCount + " ข้อ");
-      if (e.state === "done" && e.totalScore != null) {
+      if (e.state === "done" && e.totalScore != null && !e.hideScore) {
         metaParts.push("ได้ " + e.totalScore + "/" + e.totalPoints + " คะแนน");
       }
       info.appendChild(h("p", "oe-meta", metaParts.join(" · ")));
@@ -175,7 +181,8 @@
           startMs: item.start_at ? new Date(item.start_at).getTime() : null,
           state: mappedState,
           resultStatus: mappedState === "done" ? submitReasonLabel(sub.submit_reason) : "",
-          totalScore: sub.total_score
+          totalScore: sub.total_score,
+          hideScore: item.show_score_immediately === false || scoreHidden(item.assignment_id)
         };
       });
       renderStudentExams();
@@ -404,6 +411,7 @@
       questions: mappedQuestions,
       answers: Object.assign({}, sub.answers || {}),
       dirty: false,
+      lastSentAt: Date.now(),
       away: false,
       ended: false,
       submitting: false,
@@ -413,6 +421,26 @@
     session = s;
     document.body.classList.add("exam-active");
 
+    // สำรองคำตอบในเครื่อง: base = คำตอบล่าสุดที่เซิร์ฟเวอร์ยืนยันแล้ว
+    var draftKey = "examDraft:" + sub.id;
+    var base = Object.assign({}, sub.answers || {});
+    var draft = storeGet(draftKey);
+    var restored = 0;
+    if (draft && draft.startedAt === sub.started_at && draft.answers) {
+      Object.keys(draft.answers).forEach(function (qid) {
+        var mine = draft.answers[qid];
+        // กู้คืนเฉพาะข้อที่เครื่องนี้ยังส่งไม่สำเร็จ และเซิร์ฟเวอร์ไม่ได้ถูกแก้จากที่อื่น
+        if (mine !== (draft.base || {})[qid] && s.answers[qid] === (draft.base || {})[qid] && mine !== s.answers[qid]) {
+          s.answers[qid] = mine;
+          restored++;
+        }
+      });
+      if (restored) s.dirty = true;
+    }
+    function writeDraft() {
+      return storeSet(draftKey, { startedAt: sub.started_at, base: base, answers: s.answers });
+    }
+
     var page = h("div", "ex-page");
     page.id = "exam-page";
 
@@ -421,6 +449,9 @@
     titleBox.appendChild(h("strong", "", s.title));
     var viol = h("span", "ex-viol");
     titleBox.appendChild(viol);
+    var saveState = h("span", "ex-save");
+    saveState.setAttribute("role", "status");
+    titleBox.appendChild(saveState);
     bar.appendChild(titleBox);
     var timer = h("div", "ex-timer", "--:--");
     bar.appendChild(timer);
@@ -525,7 +556,25 @@
     }
     updateProgress();
 
-    function markDirty() { s.dirty = true; updateProgress(); }
+    var debounceTimer = null;
+    var backedUp = true;
+    function showSave(kind, text) {
+      saveState.className = "ex-save " + kind;
+      saveState.textContent = text;
+    }
+    function showUnsaved(failed) {
+      var where = backedUp ? " (สำรองในเครื่องแล้ว)" : "";
+      if (failed) showSave("is-error", "⚠ ยังไม่บันทึก เชื่อมต่อไม่ได้" + where);
+      else showSave("is-pending", "● ยังไม่บันทึก" + where);
+    }
+    function markDirty() {
+      s.dirty = true;
+      updateProgress();
+      backedUp = writeDraft();
+      showUnsaved(navigator.onLine === false);
+      clearTimeout(debounceTimer);
+      debounceTimer = setTimeout(function () { saveAnswers(false); }, 3000);
+    }
 
     function nowServer() { return Date.now() + s.offset; }
 
@@ -543,21 +592,34 @@
       if (s.ended || s.saving || (!s.dirty && !force)) return Promise.resolve();
       s.saving = true;
       s.dirty = false;
+      s.lastSentAt = Date.now();
+      var sent = Object.assign({}, s.answers);
+      showSave("is-pending", "กำลังบันทึก...");
       return rpc("autosave_exam_answers", {
         p_submission_id: s.attemptId,
         p_student_id: s.studentId,
-        p_answers: s.answers
+        p_answers: sent
       }).then(function (r) {
+        if (s.ended) return;
         if (r && r.status && r.status !== "in_progress") {
-          finishExam(submitReasonLabel(r.status), true, null);
+          // ถูกส่งจากฝั่งเซิร์ฟเวอร์แล้ว (เช่น ครูบังคับส่ง)
+          finishExam(submitReasonLabel(r.status), false, null);
+          return;
         }
+        if (r && r.success === false) throw new Error(r.message || "บันทึกไม่สำเร็จ");
+        base = sent;
+        backedUp = writeDraft();
+        if (s.dirty) showUnsaved(false);
+        else showSave("", "✓ บันทึกแล้ว " + fmtThaiTime(new Date().toISOString()));
       }).catch(function () {
         s.dirty = true;
+        if (!s.ended) showUnsaved(true);
       }).then(function () {
         s.saving = false;
       });
     }
-    var saveTimer = setInterval(function () { saveAnswers(false); }, 20000);
+    // ทุก 10 วินาที: ส่งถ้ามีการแก้ไข และส่งซ้ำทุก 60 วินาทีเพื่อเช็กว่าครูบังคับส่งหรือยัง
+    var saveTimer = setInterval(function () { saveAnswers(Date.now() - s.lastSentAt >= 60000); }, 10000);
 
     function reportAway(reason) {
       if (s.ended || s.submitting || s.away) return;
@@ -605,6 +667,8 @@
       s.handlers.push([target, type, fn, opts]);
     }
 
+    on(window, "offline", function () { showUnsaved(true); });
+    on(window, "online", function () { saveAnswers(true); });
     on(document, "visibilitychange", function () {
       if (document.visibilityState === "hidden") reportAway("สลับแท็บหรือย่อหน้าต่าง");
       else backInside();
@@ -751,7 +815,12 @@
     function finishExam(status, forced, result) {
       if (s.ended) return;
       s.ended = true;
-      clearInterval(tickTimer); clearInterval(saveTimer);
+      clearInterval(tickTimer); clearInterval(saveTimer); clearTimeout(debounceTimer);
+      storeRemove(draftKey);
+      if (result && result.show_score_immediately === false) {
+        storeSet("examHideScore:" + exam.assignId, true);
+        exam.hideScore = true;
+      }
       s.handlers.forEach(function (x) { x[0].removeEventListener(x[1], x[2], x[3]); });
       leaveFullscreen();
       page.replaceChildren();
@@ -785,6 +854,10 @@
       renderStudentExams();
     }
 
+    if (restored) {
+      toast("กู้คำตอบที่ยังไม่ได้บันทึกจากเครื่องนี้ " + restored + " ข้อ");
+      saveAnswers(true);
+    } else showSave("", "✓ บันทึกแล้ว");
     if (reply.resumed) {
       toast("กลับเข้าหน้าสอบ ระบบบันทึกเป็นการออกจากหน้าสอบ 1 ครั้ง", "warn");
       if (s.violations > s.maxViolations) submit("violation");
@@ -1204,6 +1277,7 @@
             duration: ex.duration_minutes || 30,
             shuffleQ: !!ex.shuffle_questions,
             shuffleC: !!ex.shuffle_choices,
+            showScore: ex.show_score_immediately !== false,
             locked: !!d.has_submissions,
             questions: (d.questions || []).map(function (q) {
               if (q.question_type === "written") {
@@ -1230,6 +1304,7 @@
         duration: exam.duration || 30,
         shuffleQ: !!exam.shuffleQ,
         shuffleC: !!exam.shuffleC,
+        showScore: exam.showScore !== false,
         questions: (exam.questions || []).map(function (q) { return JSON.parse(JSON.stringify(q)); })
       };
       if (!asCopy && exam.locked) {
@@ -1274,6 +1349,7 @@
     }
     meta.appendChild(checkField("สุ่มลำดับข้อให้นักเรียนแต่ละคน", "shuffleQ"));
     meta.appendChild(checkField("สุ่มลำดับตัวเลือก (ก ข ค ง) ให้นักเรียนแต่ละคน", "shuffleC"));
+    meta.appendChild(checkField("แสดงคะแนนให้นักเรียนเห็นทันทีหลังส่ง", "showScore"));
     panel.appendChild(meta);
 
     var list = h("div", "tex-questions");
@@ -1433,7 +1509,7 @@
         p_max_tab_switches: 3,
         p_shuffle_questions: !!state.shuffleQ,
         p_shuffle_choices: !!state.shuffleC,
-        p_show_score_immediately: true,
+        p_show_score_immediately: !!state.showScore,
         p_created_by: "teacher",
         p_questions: payload
       }).then(function () {
@@ -1786,6 +1862,10 @@
     pdfBtn.type = "button";
     pdfBtn.addEventListener("click", function () { exportMonitorPdf(d); });
     barRow.appendChild(pdfBtn);
+    var pushBtn = h("button", "teacher-tool-button is-primary", "ส่งคะแนนสอบเข้าตารางคะแนน");
+    pushBtn.type = "button";
+    pushBtn.addEventListener("click", function () { openPushScores(d); });
+    barRow.appendChild(pushBtn);
     var anBtn = h("button", "teacher-tool-button", "📊 วิเคราะห์ข้อสอบ");
     anBtn.type = "button";
     anBtn.addEventListener("click", function () { openAnalysis(d); });
@@ -1819,6 +1899,11 @@
         var view = h("button", "tex-btn is-primary", finished ? "ตรวจ/ดูคำตอบ" : "ดูคำตอบ"); view.type = "button";
         view.addEventListener("click", function () { openGrade(s); });
         actBox.appendChild(view);
+        if (!finished) {
+          var fs = h("button", "tex-btn is-danger", "บังคับส่ง"); fs.type = "button";
+          fs.addEventListener("click", function () { forceSubmit(s, fs); });
+          actBox.appendChild(fs);
+        }
         var rs = h("button", "tex-btn", "ให้สอบใหม่"); rs.type = "button";
         rs.addEventListener("click", function () {
           if (!confirm("ให้ " + s.name + " สอบใหม่? คำตอบเดิมจะถูกยกเลิก")) return;
@@ -1835,8 +1920,176 @@
       tb.appendChild(tr);
     });
     table.appendChild(tb); wrap.appendChild(table); panel.appendChild(wrap);
-    panel.appendChild(h("p", "tex-hint", "ข้อมูลผลสอบและประวัติสลับแท็บถูกบันทึกแบบเรียลไทม์บน Supabase และสามารถกดปุ่ม “ส่งออก Excel (.csv)” ด้านบนเพื่อนำไปใช้ในชีตคะแนนได้ทันที"));
+    panel.appendChild(h("p", "tex-hint", "ข้อมูลผลสอบและประวัติสลับแท็บถูกบันทึกแบบเรียลไทม์บน Supabase กดปุ่ม “ส่งคะแนนสอบเข้าตารางคะแนน” ด้านบนเพื่อลงคะแนนในตารางได้ทันที"));
     window.scrollTo(0, scroll);
+  }
+
+  // ---------- บังคับส่ง (เน็ตหลุด / เครื่องดับ) ----------
+  function forceSubmit(student_, button) {
+    var assignId = T.monitorId;
+    if (!confirm("บังคับส่งข้อสอบของ " + student_.name + " ?\n\nระบบจะใช้คำตอบที่บันทึกถึงเซิร์ฟเวอร์ล่าสุด คำตอบที่ค้างในเครื่องนักเรียนจะไม่ถูกนับ")) return;
+    button.disabled = true;
+    rpc("teacher_get_monitor_data", { p_assignment_id: assignId }).then(function (raw) {
+      var row = (raw.submissions || []).filter(function (x) { return x.id === student_.attempt.attemptId; })[0];
+      if (!row || row.status !== "in_progress") throw new Error("นักเรียนคนนี้ไม่ได้อยู่ระหว่างสอบแล้ว");
+      var args = { p_submission_id: row.id, p_student_id: String(row.student_id), p_answers: row.answers || {} };
+      function send(reason) { return rpc("submit_exam", Object.assign({ p_submit_reason: reason }, args)); }
+      return send("forced").catch(function () { return send("manual"); });
+    }).then(function () {
+      toast("บังคับส่งข้อสอบของ " + student_.name + " แล้ว");
+    }).catch(function (e) {
+      button.disabled = false;
+      toast(e.message, "warn");
+    }).then(function () { return pollMonitor(false); });
+  }
+
+  // ---------- ส่งคะแนนสอบเข้าตารางคะแนน ----------
+  function openPushScores(d) {
+    var a = d.assignment;
+    var room = { subject: a.subject, room: String(a.room) };
+    var roomObj = roomObjOf(a.subject, a.room);
+    if (roomObj) room.room = roomObj.room;
+    var token = sessionStorage.getItem("teacherToken") || "";
+    function scoreRpc(fn, extra) {
+      if (!window.__SUPABASE_RPC) return Promise.reject(new Error("ระบบตารางคะแนนยังไม่พร้อม รีเฟรชหน้าแล้วลองใหม่"));
+      return window.__SUPABASE_RPC(fn, Object.assign({ p_token: token, p_subject: room.subject, p_room: room.room }, extra)).then(function (r) {
+        if (r && r.success === false) throw new Error(r.message || "บันทึกไม่สำเร็จ");
+        return r || {};
+      });
+    }
+    function loadTable() { return scoreRpc("dash_teacher_get_room_scores"); }
+    var isFormula = function (title) { return /^(รวมคะแนน|เกรด)$|เก็บเกรด\s*4/.test(String(title || "").trim()); };
+    var hasWritten = (d.questions || []).some(function (q) { return q.question_type === "written"; });
+
+    var layer = h("div", "oe-overlay oe-overlay-top");
+    var box = h("div", "oe-dialog tex-grade");
+    box.appendChild(h("h3", "oe-dialog-title", "ส่งคะแนนสอบเข้าตารางคะแนน"));
+    box.appendChild(h("p", "tex-meta", a.title + " · " + roomLabelOf(a.subject, a.room) + " · เต็ม " + a.totalPoints + " คะแนน"));
+    var controls = h("div", "tex-push-controls");
+    var select = h("select"); select.setAttribute("aria-label", "ช่องคะแนนปลายทาง");
+    var newName = h("input"); newName.type = "text"; newName.maxLength = 80; newName.value = a.title; newName.setAttribute("aria-label", "ชื่อช่องคะแนนใหม่");
+    var overLabel = h("label");
+    var over = document.createElement("input"); over.type = "checkbox";
+    overLabel.appendChild(over); overLabel.appendChild(document.createTextNode(" เขียนทับคะแนนที่มีอยู่แล้วในช่องนี้"));
+    controls.appendChild(select); controls.appendChild(newName); controls.appendChild(overLabel);
+    box.appendChild(controls);
+    var content = h("div", "tex-table-wrap");
+    content.appendChild(h("p", "tex-meta", "กำลังโหลดตารางคะแนน..."));
+    box.appendChild(content);
+    var note = h("p", "tex-meta");
+    note.setAttribute("aria-live", "polite");
+    box.appendChild(note);
+    var actions = h("div", "oe-dialog-actions");
+    var close = h("button", "oe-btn-secondary", "ปิด"); close.type = "button";
+    close.addEventListener("click", function () { layer.remove(); });
+    var go = h("button", "oe-btn-primary", "ส่งคะแนน"); go.type = "button"; go.disabled = true;
+    actions.appendChild(close); actions.appendChild(go);
+    box.appendChild(actions);
+    layer.appendChild(box);
+    document.body.appendChild(layer);
+
+    var table = null;
+    var plan = [];
+
+    function preview() {
+      var isNew = select.value === "__new";
+      newName.style.display = isNew ? "" : "none";
+      overLabel.style.display = isNew ? "none" : "";
+      var col = (table.columns || []).filter(function (c) { return String(c.id) === select.value; })[0];
+      var exam = {};
+      d.students.forEach(function (s) { exam[s.studentId] = s.attempt; });
+      plan = [];
+      var t = h("table", "tex-table");
+      var head = h("tr");
+      ["ชื่อ", "คะแนนเดิม", "คะแนนที่จะส่ง"].forEach(function (x) { head.appendChild(h("th", "", x)); });
+      t.appendChild(h("thead")).appendChild(head);
+      var body = t.appendChild(h("tbody"));
+      (table.students || []).forEach(function (st) {
+        var at = exam[String(st.id)];
+        var old = col ? (st.scores || {})[col.column] : "";
+        old = old == null ? "" : String(old).trim();
+        var skip = "";
+        if (!at) skip = "ไม่ได้สอบ";
+        else if (at.rawStatus === "in_progress") skip = "กำลังสอบ";
+        else if (hasWritten && !at.graded) skip = "รอตรวจข้อเขียน";
+        else if (old !== "" && Number(old) === at.total) skip = "ตรงกันแล้ว";
+        else if (old !== "" && !over.checked) skip = "มีคะแนนแล้ว";
+        if (!skip) plan.push({ id: String(st.id), name: st.name, score: at.total });
+        var tr = h("tr");
+        tr.appendChild(h("td", "tex-name", st.name || st.id));
+        tr.appendChild(h("td", "", old === "" ? "-" : old));
+        tr.appendChild(h("td", skip ? "tex-last" : "tex-total", skip ? "ข้าม: " + skip : String(at.total)));
+        body.appendChild(tr);
+      });
+      content.replaceChildren(t);
+      go.disabled = !plan.length;
+      go.textContent = plan.length ? "ส่งคะแนน " + plan.length + " คน" : "ไม่มีคะแนนที่ต้องส่ง";
+    }
+
+    function fillOptions() {
+      select.replaceChildren();
+      (table.columns || []).filter(function (c) { return !isFormula(c.title); }).forEach(function (c) {
+        select.appendChild(new Option(c.title, String(c.id)));
+      });
+      select.appendChild(new Option("+ สร้างช่องคะแนนใหม่", "__new"));
+      var same = (table.columns || []).filter(function (c) { return String(c.title).trim() === a.title.trim(); })[0];
+      select.value = same ? String(same.id) : "__new";
+      preview();
+    }
+
+    select.addEventListener("change", function () { note.textContent = ""; preview(); });
+    over.addEventListener("change", preview);
+
+    go.addEventListener("click", function () {
+      var jobs = plan.slice();
+      var title = newName.value.trim();
+      var isNew = select.value === "__new";
+      if (isNew) {
+        if (!title || isFormula(title)) { note.textContent = "กรุณาตั้งชื่อช่องคะแนน (ห้ามใช้ รวมคะแนน / เกรด)"; return; }
+        if ((table.columns || []).some(function (c) { return String(c.title).trim() === title; })) { note.textContent = "มีช่องชื่อนี้แล้ว เลือกจากรายการด้านบน"; return; }
+      }
+      go.disabled = close.disabled = select.disabled = over.disabled = newName.disabled = true;
+      var failed = [];
+      var colId = select.value;
+      var ready = !isNew ? Promise.resolve() : scoreRpc("dash_teacher_add_score", { p_title: title }).then(loadTable).then(function (fresh) {
+        table = fresh;
+        var made = (fresh.columns || []).filter(function (c) { return String(c.title).trim() === title; })[0];
+        if (!made) throw new Error("สร้างช่องคะแนนไม่สำเร็จ");
+        colId = String(made.id);
+        fillOptions();
+        go.disabled = true;
+      });
+      ready.then(function () {
+        return jobs.reduce(function (chain, job, i) {
+          return chain.then(function () {
+            note.textContent = "กำลังส่ง " + (i + 1) + "/" + jobs.length + "...";
+            var col = (table.columns || []).filter(function (c) { return String(c.id) === colId; })[0];
+            return scoreRpc("dash_teacher_update_score", { p_student_id: job.id, p_col_id: col.id, p_score: String(job.score) })
+              .catch(function () { failed.push(job.name || job.id); });
+          });
+        }, Promise.resolve());
+      }).then(function () {
+        note.textContent = "กำลังคิดรวมคะแนนและเกรด...";
+        var sync = window.__syncScoreFormulas ? window.__syncScoreFormulas(room) : Promise.resolve();
+        return sync.then(function () { return ""; }, function () { return " · ช่องรวม/เกรดยังไม่อัปเดต ให้เปิดตารางคะแนนของห้องนี้หนึ่งครั้ง"; });
+      }).then(function (syncNote) {
+        return loadTable().then(function (fresh) {
+          table = fresh;
+          fillOptions();
+          select.value = colId;
+          preview();
+          note.textContent = "ส่งสำเร็จ " + (jobs.length - failed.length) + " คน" + (failed.length ? " · ไม่สำเร็จ: " + failed.join(", ") : "") + syncNote;
+        });
+      }).catch(function (e) {
+        note.textContent = e.message;
+        go.disabled = false;
+      }).then(function () {
+        close.disabled = select.disabled = over.disabled = newName.disabled = false;
+      });
+    });
+
+    loadTable().then(function (res) { table = res; fillOptions(); })
+      .catch(function (e) { content.replaceChildren(h("p", "tex-meta", "โหลดตารางคะแนนไม่ได้: " + e.message)); });
   }
 
   // ---------- ตรวจข้อสอบ ----------
