@@ -809,7 +809,6 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
       progressText.appendChild(document.createTextNode(latestWorkUpdate ? `ครูอัปเดตสถานะงานล่าสุด ${latestWorkUpdate}` : 'ยังไม่มีข้อมูลการอัปเดต'));
       renderProgressExtra(assignments);
       renderSummaryCards(assignments);
-      renderProgressTrend(assignments);
     } else {
       summarySection.classList.add('hidden');
     }
@@ -826,7 +825,6 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
     );
     const grades = allExams.filter(e => /เกรด|grade/i.test(String(e.name)));
     const exams = allExams.filter(e => !/เกรด|grade/i.test(String(e.name)));
-    renderScoreBars(exams);
     const gradeSection = document.getElementById('grade-section');
     const gradeContent = document.getElementById('grade-content');
     if (grades.length > 0) {
@@ -5023,115 +5021,6 @@ function renderDueCalendar(assignments) {
   });
 }
 
-
-// ---- กราฟแนวโน้มการส่งงาน (สะสมตามลำดับกำหนดส่ง)
-function renderProgressTrend(assignments) {
-  const sec = document.getElementById('summary-section');
-  if (!sec) return;
-  let box = document.getElementById('progress-trend');
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'progress-trend';
-    box.className = 'trend-box';
-    sec.appendChild(box);
-  }
-  box.replaceChildren();
-  const items = assignments
-    .map(a => ({ a, days: daysUntil(a.dueDate) }))
-    .filter(x => x.days !== null && x.days <= 0)
-    .sort((x, y) => x.days - y.days);
-  const title = document.createElement('h4');
-  title.className = 'trend-title';
-  title.textContent = 'แนวโน้มการส่งงาน (ร้อยละสะสมของงานที่ถึงกำหนดแล้ว)';
-  box.appendChild(title);
-  if (items.length < 2) {
-    const p = document.createElement('p');
-    p.className = 'trend-empty';
-    p.textContent = 'ยังมีงานที่ถึงกำหนดไม่พอสำหรับแสดงกราฟ';
-    box.appendChild(p);
-    return;
-  }
-  const W = 320, H = 130, L = 30, R = 10, T = 10, B = 20;
-  const NS = 'http://www.w3.org/2000/svg';
-  const svg = document.createElementNS(NS, 'svg');
-  svg.setAttribute('viewBox', '0 0 ' + W + ' ' + H);
-  svg.setAttribute('class', 'trend-svg');
-  svg.setAttribute('role', 'img');
-  function el(name, attrs, text) {
-    const n = document.createElementNS(NS, name);
-    Object.keys(attrs).forEach(k => n.setAttribute(k, attrs[k]));
-    if (text != null) n.textContent = text;
-    return n;
-  }
-  [0, 50, 100].forEach(v => {
-    const y = T + (H - T - B) * (1 - v / 100);
-    svg.appendChild(el('line', { x1: L, x2: W - R, y1: y, y2: y, stroke: '#e5e7eb', 'stroke-width': 1 }));
-    svg.appendChild(el('text', { x: L - 4, y: y + 3, 'text-anchor': 'end', 'font-size': 9, fill: '#6b7280' }, v + '%'));
-  });
-  let done = 0;
-  const pts = items.map((x, i) => {
-    if (['done', 'late'].includes(x.a.status) || x.a.status === true) done++;
-    const pct = Math.round(done / (i + 1) * 100);
-    const px = L + (W - L - R) * (i / (items.length - 1));
-    const py = T + (H - T - B) * (1 - pct / 100);
-    return { px, py, pct, name: x.a.name };
-  });
-  svg.appendChild(el('polyline', { points: pts.map(p => p.px + ',' + p.py).join(' '), fill: 'none', stroke: '#7c3aed', 'stroke-width': 2 }));
-  pts.forEach(p => {
-    const dot = el('circle', { cx: p.px, cy: p.py, r: 3, fill: '#7c3aed' });
-    dot.appendChild(el('title', {}, (p.name || 'งาน') + ' — ' + p.pct + '%'));
-    svg.appendChild(dot);
-  });
-  svg.appendChild(el('text', { x: L, y: H - 5, 'font-size': 9, fill: '#6b7280' }, 'งานเก่า'));
-  svg.appendChild(el('text', { x: W - R, y: H - 5, 'text-anchor': 'end', 'font-size': 9, fill: '#6b7280' }, 'งานล่าสุด'));
-  box.appendChild(svg);
-  const first = pts[0].pct, last = pts[pts.length - 1].pct;
-  const note = document.createElement('p');
-  note.className = 'trend-note';
-  note.textContent = last > first ? 'ช่วงหลังส่งงานได้ดีขึ้น 👍' : (last < first ? 'ช่วงหลังส่งงานน้อยลง ลองตามงานที่ค้างให้ทัน' : 'การส่งงานคงที่');
-  box.appendChild(note);
-}
-
-// ---- แถบเปรียบเทียบคะแนนเก็บแต่ละช่อง
-function renderScoreBars(exams) {
-  const sec = document.getElementById('exam-section');
-  if (!sec) return;
-  let box = document.getElementById('score-trend');
-  if (!box) {
-    box = document.createElement('div');
-    box.id = 'score-trend';
-    box.className = 'trend-box';
-    sec.appendChild(box);
-  }
-  box.replaceChildren();
-  const rows = exams
-    .map(e => ({ name: String(e.name), v: Number(String(e.score).replace(/[^0-9.\-]/g, '')) }))
-    .filter(r => isFinite(r.v) && String(r.v) !== '');
-  if (rows.length < 2) return;
-  const max = Math.max.apply(null, rows.map(r => r.v)) || 1;
-  const title = document.createElement('h4');
-  title.className = 'trend-title';
-  title.textContent = 'คะแนนแต่ละช่อง (แถบเทียบกันเอง ช่องที่สูงสุดเต็มแถบ)';
-  box.appendChild(title);
-  rows.forEach(r => {
-    const line = document.createElement('div');
-    line.className = 'bar-line';
-    const label = document.createElement('span');
-    label.className = 'bar-label';
-    label.textContent = r.name;
-    const track = document.createElement('span');
-    track.className = 'bar-track';
-    const fill = document.createElement('span');
-    fill.className = 'bar-fill';
-    fill.style.width = Math.max(2, Math.round(r.v / max * 100)) + '%';
-    track.appendChild(fill);
-    const val = document.createElement('span');
-    val.className = 'bar-value';
-    val.textContent = String(r.v);
-    line.append(label, track, val);
-    box.appendChild(line);
-  });
-}
 
 // ---- การ์ดสรุปรายบุคคล: ส่งแล้ว / ส่งช้า / ยังไม่ส่ง
 function renderSummaryCards(assignments) {
