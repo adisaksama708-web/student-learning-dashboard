@@ -1687,16 +1687,6 @@ body.exam-active{overflow:hidden}
 #teacher-viewlog-card .teacher-viewlog-table tr.is-never td { color: #9ca3af; }
 #teacher-viewlog-card .teacher-viewlog-detail td { background: #faf8ff; font-size: 12px; color: #4b5563; }
 
-/* ---- กราฟแนวโน้ม (หน้านักเรียน) ---- */
-.trend-box { margin-top:1rem; padding:.75rem; border-radius:.75rem; background:rgba(255,255,255,.7); border:1px solid #e9d5ff; }
-.trend-title { margin:0 0 .5rem; font-size:.85rem; font-weight:600; color:#5b21b6; }
-.trend-svg { width:100%; height:auto; display:block; }
-.trend-note, .trend-empty { margin:.4rem 0 0; font-size:.8rem; color:#4b5563; }
-.bar-line { display:flex; align-items:center; gap:.5rem; margin:.3rem 0; font-size:.8rem; }
-.bar-label { flex:0 0 38%; color:#374151; overflow:hidden; text-overflow:ellipsis; white-space:nowrap; }
-.bar-track { flex:1; height:.6rem; border-radius:999px; background:#ede9fe; overflow:hidden; }
-.bar-fill { display:block; height:100%; background:#7c3aed; }
-.bar-value { flex:0 0 2.5rem; text-align:right; font-weight:600; color:#5b21b6; }
 /* ---- ตัดเกรดถ่วงน้ำหนัก (หน้าครู) ---- */
 .wg-dialog { width:min(62rem, calc(100vw - 1rem)); }
 .wg-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(11rem, 1fr)); gap:.5rem; }
