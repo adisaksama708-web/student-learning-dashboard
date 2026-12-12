@@ -1687,13 +1687,12 @@ body.exam-active{overflow:hidden}
 #teacher-viewlog-card .teacher-viewlog-table tr.is-never td { color: #9ca3af; }
 #teacher-viewlog-card .teacher-viewlog-detail td { background: #faf8ff; font-size: 12px; color: #4b5563; }
 
-/* ---- ตัดเกรดถ่วงน้ำหนัก (หน้าครู) ---- */
-.wg-dialog { width:min(62rem, calc(100vw - 1rem)); }
-.wg-grid { display:grid; grid-template-columns:repeat(auto-fit, minmax(11rem, 1fr)); gap:.5rem; }
-.wg-grid input, .wg-grid select { width:100%; padding:.3rem .4rem; border:1px solid #d1d5db; border-radius:.4rem; }
-.wg-table-wrap { max-height:40vh; overflow:auto; margin-top:.6rem; }
-.wg-table { border-collapse:collapse; width:100%; font-size:.8rem; }
-.wg-table th, .wg-table td { border:1px solid #e5e7eb; padding:.25rem .4rem; text-align:center; }
-.wg-table td.l { text-align:left; }
-.wg-dist { margin:.5rem 0; font-size:.82rem; color:#374151; }
+/* ---- ส่งข้อความถึงคนค้างงาน (หน้าครู) ---- */
 .wg-bulk textarea { width:100%; }
+
+/* ---- ระบบสอบ: สถานะการบันทึก และส่งคะแนนเข้าตาราง ---- */
+.ex-save { font-size:.75rem; font-weight:600; color:#15803d; }
+.ex-save.is-pending { color:#92400e; }
+.ex-save.is-error { color:#b91c1c; }
+.tex-push-controls { display:flex; flex-direction:column; gap:.5rem; margin:.6rem 0; text-align:left; }
+.tex-push-controls select, .tex-push-controls input[type=text] { width:100%; padding:.45rem .6rem; border:1px solid #d1d5db; border-radius:.5rem; font:inherit; }
