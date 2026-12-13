@@ -1696,3 +1696,33 @@ body.exam-active{overflow:hidden}
 .ex-save.is-error { color:#b91c1c; }
 .tex-push-controls { display:flex; flex-direction:column; gap:.5rem; margin:.6rem 0; text-align:left; }
 .tex-push-controls select, .tex-push-controls input[type=text] { width:100%; padding:.45rem .6rem; border:1px solid #d1d5db; border-radius:.5rem; font:inherit; }
+
+/* ---- แจ้งขอตรวจสอบ / สุ่มชื่อ / คลังเอกสาร ---- */
+.class-request { margin-top:.5rem; }
+.class-request-btn { border:1px solid #c4b5fd; background:#fff; color:#5b3fd6; border-radius:.6rem; padding:.3rem .7rem; font:inherit; font-size:.8rem; cursor:pointer; }
+.class-request-wait { font-size:.8rem; font-weight:600; color:#92400e; }
+.class-request-reply { font-size:.8rem; color:#374151; background:#fff; border-radius:.5rem; padding:.3rem .5rem; margin-bottom:.35rem; }
+#assignment-grid > [data-pending] .class-request-reply { color:#374151; }
+.class-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; padding:.6rem 0; border-bottom:1px solid #eee; }
+.class-row-info { flex:1 1 14rem; min-width:0; }
+.class-row-title { font-weight:600; color:#1f2937; }
+.class-row-meta { font-size:.82rem; color:#6b7280; }
+.class-row-note { font-size:.85rem; color:#374151; overflow-wrap:anywhere; }
+.class-row-actions { display:flex; gap:.35rem; flex-wrap:wrap; }
+.class-empty { font-size:.85rem; color:#6b7280; padding:.5rem 0; }
+.class-material { display:flex; flex:1; min-width:0; gap:.6rem; align-items:baseline; padding:.6rem .2rem; color:#1f2937; text-decoration:none; }
+#materials-list .class-material { border-bottom:1px solid #eee; }
+.class-material-kind { flex:none; font-size:.78rem; color:#6b7280; min-width:5.5rem; }
+.class-material-title { font-weight:600; color:#5b3fd6; overflow-wrap:anywhere; }
+.class-dialog { max-height:90vh; overflow-y:auto; }
+.class-dialog select { display:block; width:100%; padding:.4rem .6rem; border:1px solid #d1d5db; border-radius:.5rem; font:inherit; }
+.class-controls { display:flex; flex-wrap:wrap; gap:.5rem; justify-content:center; align-items:center; margin:.5rem 0; }
+.class-controls select, .teacher-dialog .class-controls input { width:auto; margin:0; }
+.teacher-dialog .class-controls input { width:5rem; }
+.class-picked { margin:.8rem 0 0; min-height:2.6rem; text-align:center; font-size:1.6rem; font-weight:700; color:#432ba8; }
+.class-subhead { margin:1rem 0 .25rem; font-weight:700; color:#374151; }
+.class-groups { display:grid; grid-template-columns:repeat(auto-fill, minmax(10rem, 1fr)); gap:.5rem; }
+.class-group { display:flex; flex-direction:column; border:1px solid #ddd6fe; border-radius:.6rem; padding:.5rem; font-size:.82rem; }
+#teacher-dashboard[data-page="analytics"] #teacher-requests-card,
+#teacher-dashboard[data-page="exam"] #teacher-requests-card,
+#teacher-dashboard[data-page="room"] #teacher-requests-card { display:none !important; }
