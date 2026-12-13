@@ -136,9 +136,9 @@
       var box = h("div", "class-request");
       box.dataset.state = state;
       var reply = rejectedReply(title);
-      if (mine && mine.status === "pending") box.appendChild(h("span", "class-chip class-request-wait", "⏳ รออนุมัติ"));
+      if (mine && mine.status === "pending") box.appendChild(h("span", "class-chip class-request-wait", "รออนุมัติ"));
       else if (reply) box.appendChild(replyButton(reply));
-      else box.appendChild(button("ส่งแล้วแต่ยังค้าง? แจ้งครู", "class-chip class-request-btn", function () { openRequest(title); }));
+      else box.appendChild(button("ส่งแล้วแต่ยังค้าง กดแจ้งครู", "class-chip class-request-btn", function () { openRequest(title); }));
       card.appendChild(box);
     });
     // ป๊อปอัปงานค้าง: ป้าย "ไม่อนุมัติ" ใต้งานนั้น
