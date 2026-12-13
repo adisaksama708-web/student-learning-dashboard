@@ -1097,6 +1097,8 @@
     window.scrollTo(0, 0);
   }
 
+  window.__examClosePanel = closePanel;
+
   function stopMonitor() {
     clearInterval(T.pollTimer);
     T.pollTimer = null;
