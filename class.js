@@ -8,6 +8,11 @@
   var KINDS = { sheet: "📄 ใบความรู้", slide: "📊 สไลด์", video: "🎬 คลิป", other: "🔗 อื่น ๆ" };
 
   function $(id) { return document.getElementById(id); }
+
+  // สไตล์อยู่ในไฟล์นี้ เพื่อไม่ขึ้นกับ style.css รุ่นเก่าที่เบราว์เซอร์จำไว้
+  var style = document.createElement("style");
+  style.textContent = ".class-request { margin-top:.5rem; }\n.class-request-btn { display:block; width:100%; min-height:42px; border:0; background:#5b3fd6; color:#fff; border-radius:.7rem; padding:.55rem .7rem; font:inherit; font-size:.9rem; font-weight:600; cursor:pointer; box-shadow:0 3px 10px rgba(91,63,214,.3); }\n.class-request-btn:hover { background:#432ba8; }\n.class-request-wait { display:block; text-align:center; border:2px solid #f59e0b; background:#fffbeb; color:#92400e; border-radius:.7rem; padding:.5rem; font-size:.9rem; font-weight:600; }\n.class-reply-btn { display:block; width:100%; margin-bottom:.4rem; border:2px solid #dc2626; background:#fff; color:#b91c1c; border-radius:.7rem; padding:.45rem .7rem; font:inherit; font-size:.85rem; font-weight:600; cursor:pointer; }\n.class-reply-item { border-left:4px solid #dc2626; background:#fef2f2; border-radius:.5rem; padding:.55rem .7rem; margin-top:.5rem; }\n.class-reply-item strong { display:block; color:#1f2937; }\n.class-reply-item span { font-size:.9rem; color:#374151; overflow-wrap:anywhere; }\n.class-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; padding:.6rem 0; border-bottom:1px solid #eee; }\n.class-row-info { flex:1 1 14rem; min-width:0; }\n.class-row-title { font-weight:600; color:#1f2937; }\n.class-row-meta { font-size:.82rem; color:#6b7280; }\n.class-row-note { font-size:.85rem; color:#374151; overflow-wrap:anywhere; }\n.class-row-actions { display:flex; gap:.35rem; flex-wrap:wrap; }\n.class-empty { font-size:.85rem; color:#6b7280; padding:.5rem 0; }\n.class-material { display:flex; flex:1; min-width:0; gap:.6rem; align-items:baseline; padding:.6rem .2rem; color:#1f2937; text-decoration:none; }\n.class-material-kind { flex:none; font-size:.78rem; color:#6b7280; min-width:5.5rem; }\n.class-material-title { font-weight:600; color:#5b3fd6; overflow-wrap:anywhere; }\n.class-dialog { max-height:90vh; overflow-y:auto; }\n.class-dialog select { display:block; width:100%; padding:.4rem .6rem; border:1px solid #d1d5db; border-radius:.5rem; font:inherit; }\n.class-controls { display:flex; flex-wrap:wrap; gap:.5rem; justify-content:center; align-items:center; margin:.5rem 0; }\n.class-controls select, .teacher-dialog .class-controls input { width:auto; margin:0; }\n.teacher-dialog .class-controls input { width:5rem; }\n.class-picked { margin:.8rem 0 0; min-height:2.6rem; text-align:center; font-size:1.6rem; font-weight:700; color:#432ba8; }\n.class-subhead { margin:1rem 0 .25rem; font-weight:700; color:#374151; }\n.class-groups { display:grid; grid-template-columns:repeat(auto-fill, minmax(10rem, 1fr)); gap:.5rem; }\n.class-group { display:flex; flex-direction:column; border:1px solid #ddd6fe; border-radius:.6rem; padding:.5rem; font-size:.82rem; }\n#teacher-dashboard[data-page=\"analytics\"] #teacher-requests-card,\n#teacher-dashboard[data-page=\"exam\"] #teacher-requests-card,\n#teacher-dashboard[data-page=\"room\"] #teacher-requests-card { display:none !important; }\n.class-material-row { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; border-bottom:1px solid #eee; padding:.25rem 0; }\n.class-material-row .class-material { flex:1 1 12rem; border:0; }\n.class-download { flex:none; background:#5b3fd6; color:#fff; border-radius:.6rem; padding:.45rem .9rem; font-size:.85rem; font-weight:600; text-decoration:none; }";
+  document.head.appendChild(style);
   function h(tag, cls, text) {
     var n = document.createElement(tag);
     if (cls) n.className = cls;
@@ -62,6 +67,27 @@
     return link;
   }
 
+  function downloadUrl(url) {
+    var m = url.match(/^https:\/\/drive\.google\.com\/(?:file\/d\/|open\?id=|uc\?(?:[^#]*&)?id=)([\w-]+)/i);
+    if (m) return "https://drive.google.com/uc?export=download&id=" + m[1];
+    m = url.match(/^https:\/\/docs\.google\.com\/(document|presentation|spreadsheets)\/d\/([\w-]+)/i);
+    if (m) return "https://docs.google.com/" + m[1] + "/d/" + m[2] + (m[1] === "presentation" ? "/export/pdf" : "/export?format=pdf");
+    return /^https:\/\/[^?#]+\.(pdf|docx?|pptx?|xlsx?|zip|jpe?g|png)([?#]|$)/i.test(url) ? url : "";
+  }
+  function studentMaterialRow(item) {
+    var row = h("div", "class-material-row");
+    row.appendChild(materialRow(item));
+    var file = downloadUrl(item.url);
+    if (file || /^https:\/\//i.test(item.url)) {
+      var a = h("a", "class-download", file ? "⬇ ดาวน์โหลด" : "เปิดดู");
+      a.href = file || item.url;
+      a.target = "_blank";
+      a.rel = "noopener noreferrer";
+      row.appendChild(a);
+    }
+    return row;
+  }
+
   /* ---------- นักเรียน ---------- */
   var student = null;   // { subject, room, studentId }
   var requests = [];
@@ -69,6 +95,67 @@
 
   function studentParams(extra) {
     return Object.assign({ p_subject: student.subject, p_room: student.room, p_student_id: student.studentId }, extra);
+  }
+
+  // คำตอบ "ไม่อนุมัติ" ล่าสุดของงานนั้น (ถ้ามี)
+  function rejectedReply(title) {
+    var all = requests.filter(function (r) { return r.work_title === title; });
+    var mine = all[all.length - 1];
+    if (!mine || mine.status !== "rejected") return null;
+    return {
+      title: title,
+      text: mine.reply || "ยังไม่พบงาน กรุณาติดต่อครู",
+      key: "classReply:" + [student.subject, student.room, student.studentId, title, all.length, mine.reply].join("|")
+    };
+  }
+  function seen(key) { try { return !!localStorage.getItem(key); } catch (e) { return false; } }
+  function markSeen(key) { try { localStorage.setItem(key, "1"); } catch (e) {} }
+
+  function showReplies(replies) {
+    if ($("class-reply-dialog")) return;
+    var d = openDialog("ครูตอบกลับคำขอตรวจสอบ");
+    d.dlg.id = "class-reply-dialog";
+    replies.forEach(function (r) {
+      var item = h("div", "class-reply-item");
+      item.appendChild(h("strong", "", r.title));
+      item.appendChild(h("span", "", r.text));
+      d.body.appendChild(item);
+    });
+    var ok = d.actions.querySelector("button");
+    ok.textContent = "รับทราบ";
+    ok.className = "teacher-tool-button is-primary";
+    d.dlg.addEventListener("close", function () { replies.forEach(function (r) { markSeen(r.key); }); });
+  }
+
+  function otherPopupOpen() {
+    var ids = ["studentPopup-overlay", "student-popup-overlay", "pending-work-modal"];
+    return ids.some(function (id) { var n = $(id); return n && !n.classList.contains("hidden"); }) ||
+      !!document.querySelector(".oe-overlay, dialog[open]") || document.body.classList.contains("exam-active");
+  }
+
+  var replyTimer = null;
+  function scheduleReplyPopup() {
+    clearInterval(replyTimer);
+    var seq = loadSeq;
+    var quiet = 0;
+    replyTimer = setInterval(function () {
+      if (seq !== loadSeq) { clearInterval(replyTimer); return; }
+      var fresh = [];
+      document.querySelectorAll('#assignment-grid > [data-pending="true"]').forEach(function (card) {
+        var r = rejectedReply(card.dataset.name);
+        if (r && !seen(r.key)) fresh.push(r);
+      });
+      if (!fresh.length) { clearInterval(replyTimer); return; }
+      // รอให้ป๊อปอัปอื่นปิดครบก่อน (เว้นจังหวะกันซ้อนกัน)
+      quiet = otherPopupOpen() ? 0 : quiet + 1;
+      if (quiet < 2) return;
+      clearInterval(replyTimer);
+      showReplies(fresh);
+    }, 600);
+  }
+
+  function replyButton(reply) {
+    return button("💬 ครูตอบกลับแล้ว · ดูเหตุผล", "class-reply-btn", function () { showReplies([reply]); });
   }
 
   function decorateCards() {
@@ -84,10 +171,19 @@
       box.dataset.state = state;
       if (mine && mine.status === "pending") box.appendChild(h("span", "class-request-wait", "⏳ แจ้งครูแล้ว รอตรวจสอบ"));
       else {
-        if (mine && mine.status === "rejected") box.appendChild(h("p", "class-request-reply", "ครูตรวจแล้ว: " + (mine.reply || "ยังไม่พบงาน กรุณาติดต่อครู")));
-        box.appendChild(button("ส่งแล้วแต่ยังขึ้นค้าง? แจ้งครู", "class-request-btn", function () { openRequest(title); }));
+        var reply = rejectedReply(title);
+        if (reply) box.appendChild(replyButton(reply));
+        box.appendChild(button("📨 ส่งแล้วแต่ยังค้าง? แจ้งครู", "class-request-btn", function () { openRequest(title); }));
       }
       card.appendChild(box);
+    });
+    // ป๊อปอัปงานค้าง: เพิ่มปุ่มดูคำตอบใต้งานที่ครูตอบกลับ
+    document.querySelectorAll("#pending-work-list .pending-work-name").forEach(function (name) {
+      var item = name.parentElement;
+      var old = item.querySelector(".class-reply-btn");
+      if (old) old.remove();
+      var reply = rejectedReply(name.textContent);
+      if (reply) item.appendChild(replyButton(reply));
     });
   }
 
@@ -122,6 +218,7 @@
       if (seq !== loadSeq) return;
       requests = Array.isArray(list) ? list : [];
       decorateCards();
+      scheduleReplyPopup();
     }).catch(function () {});
   }
 
@@ -134,7 +231,7 @@
       if (seq !== loadSeq) return;
       list.replaceChildren();
       if (!items.length) list.appendChild(h("p", "class-empty", "ยังไม่มีเอกสารสำหรับห้องนี้"));
-      items.forEach(function (m) { list.appendChild(materialRow(m)); });
+      items.forEach(function (m) { list.appendChild(studentMaterialRow(m)); });
     }).catch(function () {
       if (seq === loadSeq) list.replaceChildren(h("p", "class-empty", "โหลดเอกสารไม่ได้"));
     });
@@ -145,7 +242,28 @@
     loadSeq++;
     student = { subject: String(d.subject), room: String(d.room), studentId: String(d.studentId) };
     requests = [];
-    setTimeout(function () { decorateCards(); loadRequests(); loadStudentMaterials(); }, 0);
+    setTimeout(function () {
+      var section = $("materials-section");
+      if (section) section.classList.remove("hidden");
+      decorateCards(); loadRequests(); loadStudentMaterials();
+    }, 0);
+  });
+
+  document.addEventListener("click", function (event) {
+    var item = event.target.closest && event.target.closest("[data-section]");
+    var section = $("materials-section");
+    if (!item || !section || !student) return;
+    var wanted = item.dataset.section;
+    section.classList.toggle("hidden", wanted !== "all" && wanted !== "materials-section");
+    if (wanted !== "materials-section") return;
+    ["info-card", "announcements-section", "online-exam-section", "assignment-section", "summary-section", "exam-section", "grade-section"].forEach(function (id) {
+      var other = document.querySelector('[data-template-id="' + id + '"]') || $(id);
+      if (other) other.classList.add("hidden");
+    });
+    var results = $("results");
+    if (results) results.classList.remove("hidden");
+    $("main-menu").classList.add("hidden");
+    section.scrollIntoView({ behavior: "smooth", block: "start" });
   });
 
   /* ---------- ครู: คำขอตรวจสอบ ---------- */
@@ -270,7 +388,12 @@
     d.body.appendChild(pickRow);
     d.body.appendChild(left);
 
-    // จัดกลุ่ม
+    // จัดกลุ่ม (แสดงเฉพาะเลขที่)
+    function numberOf(s) {
+      var n = s.number != null ? s.number : (s.no != null ? s.no : (s.studentNumber != null ? s.studentNumber : s["เลขที่"]));
+      return n == null || n === "" ? "รหัส " + s.id : String(n);
+    }
+    function numberLabel(s) { var n = numberOf(s); return /^รหัส/.test(n) ? n : "เลขที่ " + n; }
     d.body.appendChild(h("h4", "class-subhead", "จัดกลุ่ม"));
     var groupRow = h("div", "class-controls");
     var mode = h("select"); mode.setAttribute("aria-label", "วิธีจัดกลุ่ม");
@@ -280,7 +403,7 @@
     var groups = [];
     var out = h("div", "class-groups");
     var copy = button("คัดลอก", "teacher-tool-button", function () {
-      var text = groups.map(function (g, i) { return "กลุ่ม " + (i + 1) + "\n" + g.map(label).join("\n"); }).join("\n\n");
+      var text = groups.map(function (g, i) { return "กลุ่ม " + (i + 1) + ": เลขที่ " + g.map(numberOf).join(", "); }).join("\n\n");
       (navigator.clipboard ? navigator.clipboard.writeText(text) : Promise.reject()).then(
         function () { toast("คัดลอกรายชื่อกลุ่มแล้ว"); },
         function () { toast("คัดลอกไม่ได้ กรุณาเลือกข้อความเอง", "warn"); });
@@ -300,7 +423,8 @@
       groups.forEach(function (g, i) {
         var box = h("div", "class-group");
         box.appendChild(h("strong", "", "กลุ่ม " + (i + 1) + " (" + g.length + " คน)"));
-        g.forEach(function (s) { box.appendChild(h("span", "", label(s))); });
+        g.sort(function (x, y) { return (Number(numberOf(x)) || 0) - (Number(numberOf(y)) || 0); });
+        g.forEach(function (s) { box.appendChild(h("span", "", numberLabel(s))); });
         out.appendChild(box);
       });
       copy.disabled = false;
