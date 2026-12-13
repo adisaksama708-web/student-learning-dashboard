@@ -11,7 +11,7 @@
 
   // สไตล์อยู่ในไฟล์นี้ เพื่อไม่ขึ้นกับ style.css รุ่นเก่าที่เบราว์เซอร์จำไว้
   var style = document.createElement("style");
-  style.textContent = ".class-request { margin-top:.5rem; }\n.class-request-btn { display:block; width:100%; min-height:42px; border:0; background:#5b3fd6; color:#fff; border-radius:.7rem; padding:.55rem .7rem; font:inherit; font-size:.9rem; font-weight:600; cursor:pointer; box-shadow:0 3px 10px rgba(91,63,214,.3); }\n.class-request-btn:hover { background:#432ba8; }\n.class-request-wait { display:block; text-align:center; border:2px solid #f59e0b; background:#fffbeb; color:#92400e; border-radius:.7rem; padding:.5rem; font-size:.9rem; font-weight:600; }\n.class-reply-btn { display:block; width:100%; margin-bottom:.4rem; border:2px solid #dc2626; background:#fff; color:#b91c1c; border-radius:.7rem; padding:.45rem .7rem; font:inherit; font-size:.85rem; font-weight:600; cursor:pointer; }\n.class-reply-item { border-left:4px solid #dc2626; background:#fef2f2; border-radius:.5rem; padding:.55rem .7rem; margin-top:.5rem; }\n.class-reply-item strong { display:block; color:#1f2937; }\n.class-reply-item span { font-size:.9rem; color:#374151; overflow-wrap:anywhere; }\n.class-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; padding:.6rem 0; border-bottom:1px solid #eee; }\n.class-row-info { flex:1 1 14rem; min-width:0; }\n.class-row-title { font-weight:600; color:#1f2937; }\n.class-row-meta { font-size:.82rem; color:#6b7280; }\n.class-row-note { font-size:.85rem; color:#374151; overflow-wrap:anywhere; }\n.class-row-actions { display:flex; gap:.35rem; flex-wrap:wrap; }\n.class-empty { font-size:.85rem; color:#6b7280; padding:.5rem 0; }\n.class-material { display:flex; flex:1; min-width:0; gap:.6rem; align-items:baseline; padding:.6rem .2rem; color:#1f2937; text-decoration:none; }\n.class-material-kind { flex:none; font-size:.78rem; color:#6b7280; min-width:5.5rem; }\n.class-material-title { font-weight:600; color:#5b3fd6; overflow-wrap:anywhere; }\n.class-dialog { max-height:90vh; overflow-y:auto; }\n.class-dialog select { display:block; width:100%; padding:.4rem .6rem; border:1px solid #d1d5db; border-radius:.5rem; font:inherit; }\n.class-controls { display:flex; flex-wrap:wrap; gap:.5rem; justify-content:center; align-items:center; margin:.5rem 0; }\n.class-controls select, .teacher-dialog .class-controls input { width:auto; margin:0; }\n.teacher-dialog .class-controls input { width:5rem; }\n.class-picked { margin:.8rem 0 0; min-height:2.6rem; text-align:center; font-size:1.6rem; font-weight:700; color:#432ba8; }\n.class-subhead { margin:1rem 0 .25rem; font-weight:700; color:#374151; }\n.class-groups { display:grid; grid-template-columns:repeat(auto-fill, minmax(10rem, 1fr)); gap:.5rem; }\n.class-group { display:flex; flex-direction:column; border:1px solid #ddd6fe; border-radius:.6rem; padding:.5rem; font-size:.82rem; }\n#teacher-dashboard[data-page=\"analytics\"] #teacher-requests-card,\n#teacher-dashboard[data-page=\"exam\"] #teacher-requests-card,\n#teacher-dashboard[data-page=\"room\"] #teacher-requests-card { display:none !important; }\n.class-material-row { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; border-bottom:1px solid #eee; padding:.25rem 0; }\n.class-material-row .class-material { flex:1 1 12rem; border:0; }\n.class-download { flex:none; background:#5b3fd6; color:#fff; border-radius:.6rem; padding:.45rem .9rem; font-size:.85rem; font-weight:600; text-decoration:none; }";
+  style.textContent = ".class-reply-item { border-left:4px solid #dc2626; background:#fef2f2; border-radius:.5rem; padding:.55rem .7rem; margin-top:.5rem; }\n.class-reply-item strong { display:block; color:#1f2937; }\n.class-reply-item span { font-size:.9rem; color:#374151; overflow-wrap:anywhere; }\n.class-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; padding:.6rem 0; border-bottom:1px solid #eee; }\n.class-row-info { flex:1 1 14rem; min-width:0; }\n.class-row-title { font-weight:600; color:#1f2937; }\n.class-row-meta { font-size:.82rem; color:#6b7280; }\n.class-row-note { font-size:.85rem; color:#374151; overflow-wrap:anywhere; }\n.class-row-actions { display:flex; gap:.35rem; flex-wrap:wrap; }\n.class-empty { font-size:.85rem; color:#6b7280; padding:.5rem 0; }\n.class-material { display:flex; flex:1; min-width:0; gap:.6rem; align-items:baseline; padding:.6rem .2rem; color:#1f2937; text-decoration:none; }\n.class-material-kind { flex:none; font-size:.78rem; color:#6b7280; min-width:5.5rem; }\n.class-material-title { font-weight:600; color:#5b3fd6; overflow-wrap:anywhere; }\n.class-dialog { max-height:90vh; overflow-y:auto; }\n.class-dialog select { display:block; width:100%; padding:.4rem .6rem; border:1px solid #d1d5db; border-radius:.5rem; font:inherit; }\n.class-controls { display:flex; flex-wrap:wrap; gap:.5rem; justify-content:center; align-items:center; margin:.5rem 0; }\n.class-controls select, .teacher-dialog .class-controls input { width:auto; margin:0; }\n.teacher-dialog .class-controls input { width:5rem; }\n.class-picked { margin:.8rem 0 0; min-height:2.6rem; text-align:center; font-size:1.6rem; font-weight:700; color:#432ba8; }\n.class-subhead { margin:1rem 0 .25rem; font-weight:700; color:#374151; }\n.class-groups { display:grid; grid-template-columns:repeat(auto-fill, minmax(10rem, 1fr)); gap:.5rem; }\n.class-group { display:flex; flex-direction:column; border:1px solid #ddd6fe; border-radius:.6rem; padding:.5rem; font-size:.82rem; }\n#teacher-dashboard[data-page=\"analytics\"] #teacher-requests-card,\n#teacher-dashboard[data-page=\"exam\"] #teacher-requests-card,\n#teacher-dashboard[data-page=\"room\"] #teacher-requests-card { display:none !important; }\n.class-material-row { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; border-bottom:1px solid #eee; padding:.25rem 0; }\n.class-material-row .class-material { flex:1 1 12rem; border:0; }\n.class-download { flex:none; background:#5b3fd6; color:#fff; border-radius:.6rem; padding:.45rem .9rem; font-size:.85rem; font-weight:600; text-decoration:none; }\n.class-request { margin-top:6px; }\n.class-chip { display:block; width:100%; box-sizing:border-box; margin:0; padding:3px 8px; border:1px solid transparent; border-radius:999px; font:inherit; font-size:11px; font-weight:600; line-height:1.5; text-align:center; }\nbutton.class-chip { cursor:pointer; }\n.class-request-btn { background:#5b3fd6; color:#fff; }\n.class-request-wait { background:#fffbeb; border-color:#f59e0b; color:#92400e; }\n.class-reply-btn { background:#fff; border-color:#dc2626; color:#b91c1c; }\n#pending-work-list .class-reply-btn { margin-top:6px; }\n.teacher-dialog.class-small { width:min(19rem, calc(100vw - 3rem)); padding:.9rem; font-size:.82rem; }\n.teacher-dialog.class-small h3 { font-size:.9rem; }\n.class-small .teacher-dialog-hint { margin-bottom:.4rem; font-size:.75rem; }\n.class-small label { font-size:.75rem; }\n.class-small textarea { font-size:.82rem; }\n.class-small .teacher-tool-button { padding:.25rem .7rem; font-size:.75rem; }\n.class-small .class-reply-item { padding:.4rem .55rem; font-size:.8rem; }\n.class-small .class-reply-item span { font-size:.8rem; }\n.class-rejected { margin-top:.6rem; }\n.class-rejected summary { cursor:pointer; font-size:.82rem; font-weight:600; color:#6b7280; }";
   document.head.appendChild(style);
   function h(tag, cls, text) {
     var n = document.createElement(tag);
@@ -104,58 +104,24 @@
     if (!mine || mine.status !== "rejected") return null;
     return {
       title: title,
-      text: mine.reply || "ยังไม่พบงาน กรุณาติดต่อครู",
-      key: "classReply:" + [student.subject, student.room, student.studentId, title, all.length, mine.reply].join("|")
+      text: mine.reply || "ยังไม่พบงาน กรุณาติดต่อครู"
     };
   }
-  function seen(key) { try { return !!localStorage.getItem(key); } catch (e) { return false; } }
-  function markSeen(key) { try { localStorage.setItem(key, "1"); } catch (e) {} }
-
-  function showReplies(replies) {
-    if ($("class-reply-dialog")) return;
-    var d = openDialog("ครูตอบกลับคำขอตรวจสอบ");
-    d.dlg.id = "class-reply-dialog";
-    replies.forEach(function (r) {
-      var item = h("div", "class-reply-item");
-      item.appendChild(h("strong", "", r.title));
-      item.appendChild(h("span", "", r.text));
-      d.body.appendChild(item);
-    });
-    var ok = d.actions.querySelector("button");
-    ok.textContent = "รับทราบ";
-    ok.className = "teacher-tool-button is-primary";
-    d.dlg.addEventListener("close", function () { replies.forEach(function (r) { markSeen(r.key); }); });
-  }
-
-  function otherPopupOpen() {
-    var ids = ["studentPopup-overlay", "student-popup-overlay", "pending-work-modal"];
-    return ids.some(function (id) { var n = $(id); return n && !n.classList.contains("hidden"); }) ||
-      !!document.querySelector(".oe-overlay, dialog[open]") || document.body.classList.contains("exam-active");
-  }
-
-  var replyTimer = null;
-  function scheduleReplyPopup() {
-    clearInterval(replyTimer);
-    var seq = loadSeq;
-    var quiet = 0;
-    replyTimer = setInterval(function () {
-      if (seq !== loadSeq) { clearInterval(replyTimer); return; }
-      var fresh = [];
-      document.querySelectorAll('#assignment-grid > [data-pending="true"]').forEach(function (card) {
-        var r = rejectedReply(card.dataset.name);
-        if (r && !seen(r.key)) fresh.push(r);
-      });
-      if (!fresh.length) { clearInterval(replyTimer); return; }
-      // รอให้ป๊อปอัปอื่นปิดครบก่อน (เว้นจังหวะกันซ้อนกัน)
-      quiet = otherPopupOpen() ? 0 : quiet + 1;
-      if (quiet < 2) return;
-      clearInterval(replyTimer);
-      showReplies(fresh);
-    }, 600);
+  function showReply(reply) {
+    var d = openDialog("ไม่อนุมัติ");
+    d.dlg.classList.add("class-small");
+    var item = h("div", "class-reply-item");
+    item.appendChild(h("strong", "", reply.title));
+    item.appendChild(h("span", "", reply.text));
+    d.body.appendChild(item);
+    d.actions.appendChild(button("แจ้งครูอีกครั้ง", "teacher-tool-button is-primary", function () {
+      d.dlg.close();
+      openRequest(reply.title);
+    }));
   }
 
   function replyButton(reply) {
-    return button("💬 ครูตอบกลับแล้ว · ดูเหตุผล", "class-reply-btn", function () { showReplies([reply]); });
+    return button("✕ ไม่อนุมัติ · กดดูเหตุผล", "class-chip class-reply-btn", function () { showReply(reply); });
   }
 
   function decorateCards() {
@@ -169,15 +135,13 @@
       if (old) old.remove();
       var box = h("div", "class-request");
       box.dataset.state = state;
-      if (mine && mine.status === "pending") box.appendChild(h("span", "class-request-wait", "⏳ แจ้งครูแล้ว รอตรวจสอบ"));
-      else {
-        var reply = rejectedReply(title);
-        if (reply) box.appendChild(replyButton(reply));
-        box.appendChild(button("📨 ส่งแล้วแต่ยังค้าง? แจ้งครู", "class-request-btn", function () { openRequest(title); }));
-      }
+      var reply = rejectedReply(title);
+      if (mine && mine.status === "pending") box.appendChild(h("span", "class-chip class-request-wait", "⏳ รออนุมัติ"));
+      else if (reply) box.appendChild(replyButton(reply));
+      else box.appendChild(button("ส่งแล้วแต่ยังค้าง? แจ้งครู", "class-chip class-request-btn", function () { openRequest(title); }));
       card.appendChild(box);
     });
-    // ป๊อปอัปงานค้าง: เพิ่มปุ่มดูคำตอบใต้งานที่ครูตอบกลับ
+    // ป๊อปอัปงานค้าง: ป้าย "ไม่อนุมัติ" ใต้งานนั้น
     document.querySelectorAll("#pending-work-list .pending-work-name").forEach(function (name) {
       var item = name.parentElement;
       var old = item.querySelector(".class-reply-btn");
@@ -190,6 +154,7 @@
   function openRequest(title) {
     var who = student;
     var d = openDialog("แจ้งครูตรวจสอบ", title);
+    d.dlg.classList.add("class-small");
     var label = h("label", "", "บอกครูว่าส่งเมื่อไร หรือส่งทางไหน");
     var note = h("textarea");
     note.rows = 3;
@@ -218,7 +183,6 @@
       if (seq !== loadSeq) return;
       requests = Array.isArray(list) ? list : [];
       decorateCards();
-      scheduleReplyPopup();
     }).catch(function () {});
   }
 
@@ -283,16 +247,58 @@
       list.replaceChildren();
       if (!items.length) list.appendChild(h("p", "class-empty", "ไม่มีคำขอที่รอตรวจ"));
       items.forEach(function (q) { list.appendChild(requestRow(q)); });
+      return loadRejected();
     }).catch(function (e) { list.replaceChildren(h("p", "class-empty", friendly(e))); });
+  }
+
+  function rejectedBox() {
+    var box = $("class-rejected");
+    if (box) return box;
+    box = h("details", "class-rejected");
+    box.id = "class-rejected";
+    box.appendChild(h("summary"));
+    box.appendChild(h("div"));
+    $("teacher-requests-card").appendChild(box);
+    return box;
+  }
+
+  function loadRejected() {
+    var box = rejectedBox();
+    var summary = box.firstChild, list = box.lastChild;
+    return teacherRpc("class_teacher_rejected").then(function (items) {
+      box.classList.toggle("hidden", !items.length);
+      summary.textContent = "เหตุผลที่ไม่อนุมัติ (" + items.length + ")";
+      list.replaceChildren();
+      items.forEach(function (q) {
+        var row = h("div", "class-row");
+        row.appendChild(requestInfo(q, "เหตุผล: " + (q.reply || "(ไม่ได้ระบุ)")));
+        var del = button("ลบเหตุผล", "teacher-tool-button", function () {
+          if (!confirm("ลบเหตุผลนี้? นักเรียนจะไม่เห็น “ไม่อนุมัติ” อีก และแจ้งครูใหม่ได้")) return;
+          del.disabled = true;
+          teacherRpc("class_teacher_delete_rejection", { p_id: q.id }).then(loadRejected)
+            .catch(function (e) { del.disabled = false; toast(friendly(e), "warn"); });
+        });
+        row.appendChild(del);
+        list.appendChild(row);
+      });
+    }).catch(function () {
+      box.classList.remove("hidden");
+      summary.textContent = "เหตุผลที่ไม่อนุมัติ";
+      list.replaceChildren(h("p", "class-empty", "โหลดไม่ได้ ถ้ายังไม่ได้รัน class-update.sql ให้รันใน Supabase ก่อน"));
+    });
+  }
+
+  function requestInfo(q, extra) {
+    var info = h("div", "class-row-info");
+    info.appendChild(h("p", "class-row-title", (q.student_no ? "เลขที่ " + q.student_no + " " : "") + (q.student_name || q.student_id)));
+    info.appendChild(h("p", "class-row-meta", subjectName(q.subject) + " ห้อง " + roomName(q.subject, q.room) + " · " + q.work_title));
+    if (extra) info.appendChild(h("p", "class-row-note", extra));
+    return info;
   }
 
   function requestRow(q) {
     var row = h("div", "class-row");
-    var info = h("div", "class-row-info");
-    info.appendChild(h("p", "class-row-title", (q.student_no ? "เลขที่ " + q.student_no + " " : "") + (q.student_name || q.student_id)));
-    info.appendChild(h("p", "class-row-meta", subjectName(q.subject) + " ห้อง " + roomName(q.subject, q.room) + " · " + q.work_title));
-    if (q.note) info.appendChild(h("p", "class-row-note", "“" + q.note + "”"));
-    row.appendChild(info);
+    row.appendChild(requestInfo(q, q.note ? "“" + q.note + "”" : ""));
     var act = h("div", "class-row-actions");
     function lock(on) { act.querySelectorAll("button").forEach(function (b) { b.disabled = on; }); }
     function fail(e) { lock(false); toast(friendly(e), "warn"); }
