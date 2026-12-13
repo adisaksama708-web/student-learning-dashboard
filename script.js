@@ -445,7 +445,7 @@ document.addEventListener('click', (event) => {
 });
 
 const formCard = document.querySelector('[data-template-id="search-card"]');
-const resultSections = ['info-card', 'announcements-section', 'online-exam-section', 'assignment-section', 'summary-section', 'exam-section', 'grade-section'];
+const resultSections = ['info-card', 'announcements-section', 'online-exam-section', 'materials-section', 'assignment-section', 'summary-section', 'exam-section', 'grade-section'];
 const resultMenuItems = document.getElementById('result-menu-items');
 const showHome = () => {
   document.getElementById('results').classList.add('hidden');
@@ -4583,7 +4583,7 @@ function resetApp() {
   hide("results", "error-state", "loading", "result-menu-items", "main-menu",
     "stats-submenu", "stats-room-panel", "pending-work-modal", "studentPopup-overlay", "pending-count");
   clear("student-name", "student-nickname", "student-room", "student-code", "student-number",
-    "announcements-content", "assignment-grid", "exam-grid", "grade-content",
+    "announcements-content", "assignment-grid", "exam-grid", "grade-content", "materials-list", "teacher-requests-list",
     "pending-work-list", "progress-text", "studentPopup-title", "studentPopup-value");
   currentStudentHasScorePopup = false;
   currentStudentHasPendingWork = false;
