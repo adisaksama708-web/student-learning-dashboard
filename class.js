@@ -11,7 +11,7 @@
 
   // สไตล์อยู่ในไฟล์นี้ เพื่อไม่ขึ้นกับ style.css รุ่นเก่าที่เบราว์เซอร์จำไว้
   var style = document.createElement("style");
-  style.textContent = ".class-reply-item { border-left:4px solid #dc2626; background:#fef2f2; border-radius:.5rem; padding:.55rem .7rem; margin-top:.5rem; }\n.class-reply-item strong { display:block; color:#1f2937; }\n.class-reply-item span { font-size:.9rem; color:#374151; overflow-wrap:anywhere; }\n.class-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; padding:.6rem 0; border-bottom:1px solid #eee; }\n.class-row-info { flex:1 1 14rem; min-width:0; }\n.class-row-title { font-weight:600; color:#1f2937; }\n.class-row-meta { font-size:.82rem; color:#6b7280; }\n.class-row-note { font-size:.85rem; color:#374151; overflow-wrap:anywhere; }\n.class-row-actions { display:flex; gap:.35rem; flex-wrap:wrap; }\n.class-empty { font-size:.85rem; color:#6b7280; padding:.5rem 0; }\n.class-material { display:flex; flex:1; min-width:0; gap:.6rem; align-items:baseline; padding:.6rem .2rem; color:#1f2937; text-decoration:none; }\n.class-material-kind { flex:none; font-size:.78rem; color:#6b7280; min-width:5.5rem; }\n.class-material-title { font-weight:600; color:#5b3fd6; overflow-wrap:anywhere; }\n.class-dialog { max-height:90vh; overflow-y:auto; }\n.class-dialog select { display:block; width:100%; padding:.4rem .6rem; border:1px solid #d1d5db; border-radius:.5rem; font:inherit; }\n.class-controls { display:flex; flex-wrap:wrap; gap:.5rem; justify-content:center; align-items:center; margin:.5rem 0; }\n.class-controls select, .teacher-dialog .class-controls input { width:auto; margin:0; }\n.teacher-dialog .class-controls input { width:5rem; }\n.class-picked { margin:.8rem 0 0; min-height:2.6rem; text-align:center; font-size:1.6rem; font-weight:700; color:#432ba8; }\n.class-subhead { margin:1rem 0 .25rem; font-weight:700; color:#374151; }\n.class-groups { display:grid; grid-template-columns:repeat(auto-fill, minmax(10rem, 1fr)); gap:.5rem; }\n.class-group { display:flex; flex-direction:column; border:1px solid #ddd6fe; border-radius:.6rem; padding:.5rem; font-size:.82rem; }\n#teacher-dashboard[data-page=\"analytics\"] #teacher-requests-card,\n#teacher-dashboard[data-page=\"exam\"] #teacher-requests-card,\n#teacher-dashboard[data-page=\"room\"] #teacher-requests-card { display:none !important; }\n.class-material-row { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; border-bottom:1px solid #eee; padding:.25rem 0; }\n.class-material-row .class-material { flex:1 1 12rem; border:0; }\n.class-download { flex:none; background:#5b3fd6; color:#fff; border-radius:.6rem; padding:.45rem .9rem; font-size:.85rem; font-weight:600; text-decoration:none; }\n.class-request { margin-top:6px; }\n.class-chip { display:block; width:100%; box-sizing:border-box; margin:0; padding:3px 8px; border:1px solid transparent; border-radius:999px; font:inherit; font-size:11px; font-weight:600; line-height:1.5; text-align:center; }\nbutton.class-chip { cursor:pointer; }\n.class-request-btn { background:#5b3fd6; color:#fff; }\n.class-request-wait { background:#fffbeb; border-color:#f59e0b; color:#92400e; }\n.class-reply-btn { background:#fff; border-color:#dc2626; color:#b91c1c; }\n#pending-work-list .class-reply-btn { margin-top:6px; }\n.teacher-dialog.class-small { width:min(19rem, calc(100vw - 3rem)); padding:.9rem; font-size:.82rem; }\n.teacher-dialog.class-small h3 { font-size:.9rem; }\n.class-small .teacher-dialog-hint { margin-bottom:.4rem; font-size:.75rem; }\n.class-small label { font-size:.75rem; }\n.class-small textarea { font-size:.82rem; }\n.class-small .teacher-tool-button { padding:.25rem .7rem; font-size:.75rem; }\n.class-small .class-reply-item { padding:.4rem .55rem; font-size:.8rem; }\n.class-small .class-reply-item span { font-size:.8rem; }\n.class-rejected { margin-top:.6rem; }\n.class-rejected summary { cursor:pointer; font-size:.82rem; font-weight:600; color:#6b7280; }";
+  style.textContent = ".class-reply-item { border-left:4px solid #dc2626; background:#fef2f2; border-radius:.5rem; padding:.55rem .7rem; margin-top:.5rem; }\n.class-reply-item strong { display:block; color:#1f2937; }\n.class-reply-item span { font-size:.9rem; color:#374151; overflow-wrap:anywhere; }\n.class-row { display:flex; flex-wrap:wrap; align-items:center; justify-content:space-between; gap:.5rem; padding:.6rem 0; border-bottom:1px solid #eee; }\n.class-row-info { flex:1 1 14rem; min-width:0; }\n.class-row-title { font-weight:600; color:#1f2937; }\n.class-row-meta { font-size:.82rem; color:#6b7280; }\n.class-row-note { font-size:.85rem; color:#374151; overflow-wrap:anywhere; }\n.class-row-actions { display:flex; gap:.35rem; flex-wrap:wrap; }\n.class-empty { font-size:.85rem; color:#6b7280; padding:.5rem 0; }\n.class-material { display:flex; flex:1; min-width:0; gap:.6rem; align-items:baseline; padding:.6rem .2rem; color:#1f2937; text-decoration:none; }\n.class-material-kind { flex:none; font-size:.78rem; color:#6b7280; min-width:5.5rem; }\n.class-material-title { font-weight:600; color:#5b3fd6; overflow-wrap:anywhere; }\n.class-dialog { max-height:90vh; overflow-y:auto; }\n.class-dialog select { display:block; width:100%; padding:.4rem .6rem; border:1px solid #d1d5db; border-radius:.5rem; font:inherit; }\n.class-controls { display:flex; flex-wrap:wrap; gap:.5rem; justify-content:center; align-items:center; margin:.5rem 0; }\n.class-controls select, .teacher-dialog .class-controls input { width:auto; margin:0; }\n.teacher-dialog .class-controls input { width:5rem; }\n.class-picked { margin:.8rem 0 0; min-height:2.6rem; text-align:center; font-size:1.6rem; font-weight:700; color:#432ba8; }\n.class-subhead { margin:1rem 0 .25rem; font-weight:700; color:#374151; }\n.class-groups { display:grid; grid-template-columns:repeat(auto-fill, minmax(10rem, 1fr)); gap:.5rem; }\n.class-group { display:flex; flex-direction:column; border:1px solid #ddd6fe; border-radius:.6rem; padding:.5rem; font-size:.82rem; }\n#teacher-dashboard[data-page=\"analytics\"] #teacher-requests-card,\n#teacher-dashboard[data-page=\"exam\"] #teacher-requests-card,\n#teacher-dashboard[data-page=\"room\"] #teacher-requests-card { display:none !important; }\n.class-material-row { display:flex; flex-wrap:wrap; align-items:center; gap:.5rem; border-bottom:1px solid #eee; padding:.25rem 0; }\n.class-material-row .class-material { flex:1 1 12rem; border:0; }\n.class-download { flex:none; background:#5b3fd6; color:#fff; border-radius:.6rem; padding:.45rem .9rem; font-size:.85rem; font-weight:600; text-decoration:none; }\n.class-request { margin-top:6px; }\n.class-chip { display:block; width:100%; box-sizing:border-box; margin:0; padding:3px 8px; border:1px solid transparent; border-radius:999px; font:inherit; font-size:11px; font-weight:600; line-height:1.5; text-align:center; }\nbutton.class-chip { cursor:pointer; }\n.class-request-btn { background:#5b3fd6; color:#fff; }\n.class-request-wait { background:#fffbeb; border-color:#f59e0b; color:#92400e; }\n.class-reply-btn { background:#fff; border-color:#dc2626; color:#b91c1c; }\n#pending-work-list .class-reply-btn { margin-top:6px; }\n.teacher-dialog.class-small { width:min(19rem, calc(100vw - 3rem)); padding:.9rem; font-size:.82rem; }\n.teacher-dialog.class-small h3 { font-size:.9rem; }\n.class-small .teacher-dialog-hint { margin-bottom:.4rem; font-size:.75rem; }\n.class-small label { font-size:.75rem; }\n.class-small textarea { font-size:.82rem; }\n.class-small .teacher-tool-button { padding:.25rem .7rem; font-size:.75rem; }\n.class-small .class-reply-item { padding:.4rem .55rem; font-size:.8rem; }\n.class-small .class-reply-item span { font-size:.8rem; }\n.class-rejected { margin-top:.6rem; }\n.class-rejected summary { cursor:pointer; font-size:.82rem; font-weight:600; color:#6b7280; }\n.class-nav { display:flex; flex:1 0 100%; min-width:0; gap:.5rem; overflow-x:auto; padding:2px; }\n.class-nav button { flex:1 0 auto; white-space:nowrap; background:#fff; border:1px solid #e9d5ff; color:#7e22ce; border-radius:.75rem; padding:.5rem 1rem; font:inherit; font-size:.875rem; font-weight:600; cursor:pointer; box-shadow:0 1px 2px rgba(0,0,0,.05); }\n.class-nav button:hover { background:#faf5ff; }";
   document.head.appendChild(style);
   function h(tag, cls, text) {
     var n = document.createElement(tag);
@@ -513,6 +513,59 @@
     if (t.closest("#teacher-open-materials")) openMaterials();
     if (t.closest("#teacher-requests-refresh")) loadTeacherRequests();
   });
+
+  /* ---------- ครู: แถบเมนูลัดในส่วนหัว ---------- */
+  var MENU = [
+    ["ภาพรวมสถานะงานทุกห้อง", "teacher-overview-card"],
+    ["สถิติเชิงลึก", "teacher-analytics-card"],
+    ["ข้อสอบออนไลน์", "exam"],
+    ["คำขอตรวจสอบจากนักเรียน", "teacher-requests-card"],
+    ["เลือกห้องเรียนจัดการ", "teacher-room-selection"],
+    ["ประวัติการเข้าดูของนักเรียน", "teacher-viewlog-card"]
+  ];
+
+  function isOpen(id) { var n = $(id); return !!n && !n.classList.contains("hidden"); }
+
+  // กลับหน้าหลักของครูก่อน ไม่ว่าจะอยู่หน้าข้อสอบ หน้าห้อง หรือหน้าสถิติรายวิชา
+  function goHome() {
+    if (isOpen("teacher-exam-panel")) {
+      var editing = document.querySelector("#teacher-exam-panel .tex-foot");
+      if (editing && !confirm("ออกจากหน้าแก้ไขข้อสอบ? สิ่งที่ยังไม่บันทึกจะหายไป")) return false;
+      if (window.__examClosePanel) window.__examClosePanel();
+      else $("teacher-exam-panel").classList.add("hidden");
+    }
+    if (isOpen("teacher-room-detail") && $("teacher-room-back")) $("teacher-room-back").click();
+    var back = document.querySelector("#teacher-analytics .analytics-back");
+    if (back) back.click();
+    return true;
+  }
+
+  function scrollToCard(id, tries) {
+    var card = $(id);
+    if (card && card.offsetParent !== null) { card.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
+    if (tries < 15) setTimeout(function () { scrollToCard(id, tries + 1); }, 150);
+    else toast("ส่วนนี้ยังไม่มีข้อมูล", "warn");
+  }
+
+  function goTo(target) {
+    if (!goHome()) return;
+    setTimeout(function () {
+      if (target === "exam") { if ($("teacher-exam-open")) $("teacher-exam-open").click(); }
+      else scrollToCard(target, 0);
+    }, 60);
+  }
+
+  function buildTeacherMenu() {
+    var header = document.querySelector("#teacher-dashboard > div > header");
+    if (!header || header.querySelector(".class-nav")) return;
+    var nav = h("nav", "class-nav");
+    nav.setAttribute("aria-label", "เมนูหน้าครู");
+    MENU.forEach(function (item) {
+      nav.appendChild(button(item[0], "", function () { goTo(item[1]); }));
+    });
+    header.appendChild(nav);
+  }
+  buildTeacherMenu();
 
   var dash = $("teacher-dashboard");
   if (dash) {
