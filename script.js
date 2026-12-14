@@ -1386,7 +1386,12 @@ if (document.readyState === "loading") {
       if (selectionSection) selectionSection.classList.add("hidden");
 
       detail.classList.remove("hidden");
-      detail.scrollIntoView({ behavior: "smooth", block: "start" });
+      // ซ่อนการ์ดอื่น (รวมตารางรายชื่อประวัติการเข้าดู) ให้เสร็จก่อนเลื่อนหน้า
+      // ไม่งั้นหน้าจะเลื่อนผ่านรายชื่อยาว ๆ แล้วค้างอยู่กลางหน้าเมื่อรายชื่อถูกซ่อนทีหลัง
+      const dashboard = document.getElementById("teacher-dashboard");
+      if (dashboard) dashboard.dataset.page = "room";
+      document.getElementById("teacher-viewlog-card")?.classList.add("hidden");
+      detail.scrollIntoView({ block: "start" });
       return;
     }
 
