@@ -1970,10 +1970,23 @@
     var controls = h("div", "tex-push-controls");
     var select = h("select"); select.setAttribute("aria-label", "ช่องคะแนนปลายทาง");
     var newName = h("input"); newName.type = "text"; newName.maxLength = 80; newName.value = a.title; newName.setAttribute("aria-label", "ชื่อช่องคะแนนใหม่");
-    var overLabel = h("label");
-    var over = document.createElement("input"); over.type = "checkbox";
-    overLabel.appendChild(over); overLabel.appendChild(document.createTextNode(" เขียนทับคะแนนที่มีอยู่แล้วในช่องนี้"));
-    controls.appendChild(select); controls.appendChild(newName); controls.appendChild(overLabel);
+    var mode = h("select"); mode.setAttribute("aria-label", "ถ้ามีคะแนนเดิมในช่อง");
+    [["skip", "คนที่มีคะแนนแล้ว: ข้าม"], ["over", "คนที่มีคะแนนแล้ว: เขียนทับ"], ["add", "คนที่มีคะแนนแล้ว: บวกเพิ่มเข้าช่องเดิม"]].forEach(function (o) { mode.appendChild(new Option(o[1], o[0])); });
+    controls.appendChild(select); controls.appendChild(newName); controls.appendChild(mode);
+
+    // จำในเครื่องนี้ว่าบวกให้ใครไปแล้ว (เก็บคะแนนก่อนบวก) เพื่อไม่ให้บวกซ้ำ
+    var examId = T.monitorId;
+    function addedKey(colId) { return "examAdded:" + examId + ":" + colId; }
+    function readAdded(colId) {
+      try { return JSON.parse(localStorage.getItem(addedKey(colId))) || {}; } catch (e) { return {}; }
+    }
+    function markAdded(colId, id, before) {
+      try {
+        var m = readAdded(colId);
+        m[id] = before;
+        localStorage.setItem(addedKey(colId), JSON.stringify(m));
+      } catch (e) {}
+    }
 
     // ปรับคะแนนก่อนส่ง
     var scaleRow = h("div");
@@ -2020,8 +2033,10 @@
     function preview() {
       var isNew = select.value === "__new";
       newName.style.display = isNew ? "" : "none";
-      overLabel.style.display = isNew ? "none" : "";
+      mode.style.display = isNew ? "none" : "";
+      var how = isNew ? "skip" : mode.value;
       var col = (table.columns || []).filter(function (c) { return String(c.id) === select.value; })[0];
+      var added = how === "add" && col ? readAdded(col.id) : {};
       var exam = {};
       d.students.forEach(function (s) { exam[s.studentId] = s.attempt; });
       plan = [];
@@ -2031,7 +2046,7 @@
       scaleInfo.textContent = !scaled ? "" : full === null ? "กรุณาใส่ตัวเลขที่มากกว่า 0" : "คะแนนเต็มหลังคิด: " + full + " คะแนน (จากเต็ม " + a.totalPoints + ")";
       var t = h("table", "tex-table");
       var head = h("tr");
-      ["ชื่อ", "คะแนนเดิม", "คะแนนที่จะส่ง"].forEach(function (x) { head.appendChild(h("th", "", x)); });
+      ["ชื่อ", "คะแนนเดิม", how === "add" ? "รวมเป็น" : "คะแนนที่จะส่ง"].forEach(function (x) { head.appendChild(h("th", "", x)); });
       t.appendChild(h("thead")).appendChild(head);
       var body = t.appendChild(h("tbody"));
       (table.students || []).forEach(function (st) {
@@ -2044,13 +2059,19 @@
         else if (at.rawStatus === "in_progress") skip = "กำลังสอบ";
         else if (hasWritten && !at.graded) skip = "รอตรวจข้อเขียน";
         else if (score === null) skip = "รอใส่ตัวเลข";
-        else if (old !== "" && Number(old) === score) skip = "ตรงกันแล้ว";
-        else if (old !== "" && !over.checked) skip = "มีคะแนนแล้ว";
-        if (!skip) plan.push({ id: String(st.id), name: st.name, score: score });
+        else if (how === "add" && old !== "" && isNaN(Number(old))) skip = "คะแนนเดิมไม่ใช่ตัวเลข";
+        else if (how === "add" && added.hasOwnProperty(String(st.id)) && added[String(st.id)] !== old) skip = "บวกไปแล้ว";
+        else if (how !== "add" && old !== "" && Number(old) === score) skip = "ตรงกันแล้ว";
+        else if (how === "skip" && old !== "") skip = "มีคะแนนแล้ว";
+        var total = score;
+        if (!skip && how === "add") total = Math.round((Number(old || 0) + score) * 1e6) / 1e6;
+        if (!skip) plan.push({ id: String(st.id), name: st.name, score: total, before: old });
+        var shown = scaled && at && score !== null ? at.total + " → " + score : String(score);
+        if (!skip && how === "add") shown = (old || "0") + " + " + score + " = " + total;
         var tr = h("tr");
         tr.appendChild(h("td", "tex-name", st.name || st.id));
         tr.appendChild(h("td", "", old === "" ? "-" : old));
-        tr.appendChild(h("td", skip ? "tex-last" : "tex-total", skip ? "ข้าม: " + skip : scaled ? at.total + " → " + score : String(score)));
+        tr.appendChild(h("td", skip ? "tex-last" : "tex-total", skip ? "ข้าม: " + skip : shown));
         body.appendChild(tr);
       });
       content.replaceChildren(t);
@@ -2070,20 +2091,22 @@
     }
 
     select.addEventListener("change", function () { note.textContent = ""; preview(); });
-    over.addEventListener("change", preview);
+    mode.addEventListener("change", function () { note.textContent = ""; preview(); });
     function rescale() { note.textContent = ""; if (table) preview(); }
     op.addEventListener("change", rescale);
     factor.addEventListener("input", rescale);
 
     go.addEventListener("click", function () {
       var jobs = plan.slice();
+      var adding = select.value !== "__new" && mode.value === "add";
       var title = newName.value.trim();
       var isNew = select.value === "__new";
       if (isNew) {
         if (!title || isFormula(title)) { note.textContent = "กรุณาตั้งชื่อช่องคะแนน (ห้ามใช้ รวมคะแนน / เกรด)"; return; }
         if ((table.columns || []).some(function (c) { return String(c.title).trim() === title; })) { note.textContent = "มีช่องชื่อนี้แล้ว เลือกจากรายการด้านบน"; return; }
       }
-      go.disabled = close.disabled = select.disabled = over.disabled = newName.disabled = op.disabled = factor.disabled = true;
+      if (adding && !confirm("บวกคะแนนเพิ่มเข้าช่อง \"" + select.options[select.selectedIndex].text + "\" จำนวน " + jobs.length + " คน ?")) return;
+      go.disabled = close.disabled = select.disabled = mode.disabled = newName.disabled = op.disabled = factor.disabled = true;
       var failed = [];
       var colId = select.value;
       var ready = !isNew ? Promise.resolve() : scoreRpc("dash_teacher_add_score", { p_title: title }).then(loadTable).then(function (fresh) {
@@ -2094,11 +2117,19 @@
         fillOptions();
         go.disabled = true;
       });
+      // ก่อนบวก โหลดคะแนนล่าสุดอีกครั้ง เผื่อมีการแก้ในตารางระหว่างเปิดหน้านี้ค้างไว้
+      if (adding) ready = loadTable().then(function (fresh) {
+        table = fresh;
+        preview();
+        jobs = plan.slice();
+        go.disabled = true;
+      });
       ready.then(function () {
         return jobs.reduce(function (chain, job, i) {
           return chain.then(function () {
             note.textContent = "กำลังส่ง " + (i + 1) + "/" + jobs.length + "...";
             var col = (table.columns || []).filter(function (c) { return String(c.id) === colId; })[0];
+            if (adding) markAdded(col.id, job.id, job.before);
             return scoreRpc("dash_teacher_update_score", { p_student_id: job.id, p_col_id: col.id, p_score: String(job.score) })
               .catch(function () { failed.push(job.name || job.id); });
           });
@@ -2112,6 +2143,7 @@
           table = fresh;
           fillOptions();
           select.value = colId;
+          mode.value = "skip";
           preview();
           note.textContent = "ส่งสำเร็จ " + (jobs.length - failed.length) + " คน" + (failed.length ? " · ไม่สำเร็จ: " + failed.join(", ") : "") + syncNote;
         });
@@ -2119,7 +2151,7 @@
         note.textContent = e.message;
         go.disabled = false;
       }).then(function () {
-        close.disabled = select.disabled = over.disabled = newName.disabled = op.disabled = factor.disabled = false;
+        close.disabled = select.disabled = mode.disabled = newName.disabled = op.disabled = factor.disabled = false;
       });
     });
 
