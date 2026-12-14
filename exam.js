@@ -2161,6 +2161,7 @@
 
   // ---------- กราฟวิเคราะห์ข้อสอบ ----------
   var CHART_CSS =
+    ".oe-dialog.tex-grade.exc-wide{width:97vw;max-width:1200px}.exc-wide .exc-legend button{width:auto!important;flex:none}.exc-wide .tex-sum-table{width:100%}" +
     ".exc{margin:.6rem 0 1rem}.exc-legend{display:flex;flex-wrap:wrap;gap:.4rem .9rem;font-size:.8rem;color:#374151;margin-bottom:.5rem}" +
     ".exc-key{display:inline-flex;align-items:center;gap:.35rem}.exc-dot{width:.75rem;height:.75rem;border-radius:3px;display:inline-block;flex:none}" +
     "button.exc-key{border:1px solid #e5defa;border-radius:999px;background:#fff;padding:.25rem .65rem;font:inherit;color:inherit}button.exc-key[aria-pressed=false]{opacity:.4;text-decoration:line-through}" +
@@ -2264,7 +2265,7 @@
       return node;
     }
     function draw() {
-      var left = 38, right = 12, top = 10, bottom = 36, height = 260;
+      var left = 38, right = 12, top = 10, bottom = 36, height = 320;
       var width = Math.max(scroll.clientWidth || 560, left + right + mcq.length * 20);
       var step = (width - left - right) / mcq.length;
       function x(i) { return left + step * (i + 0.5); }
@@ -2313,6 +2314,12 @@
       read.appendChild(h("div", "tex-meta", (width > (scroll.clientWidth || width) ? "เลื่อนกราฟซ้าย-ขวาเพื่อดูครบทุกข้อ · " : "") + "แตะที่กราฟเพื่อดูข้ออื่น · แตะชื่อห้องเพื่อซ่อน/แสดงเส้น"));
     }
     setTimeout(draw, 0);
+    // หมุนจอ / ย่อขยายหน้าต่าง ให้วาดใหม่ตามความกว้าง
+    function onResize() {
+      if (!wrap.isConnected) { window.removeEventListener("resize", onResize); return; }
+      draw();
+    }
+    window.addEventListener("resize", onResize);
     return wrap;
   }
 
@@ -2322,6 +2329,8 @@
     var done = d.students.filter(function (s) { return s.attempt && s.attempt.rawStatus !== "in_progress"; });
     var layer = h("div", "oe-overlay oe-overlay-top");
     var box = h("div", "oe-dialog tex-grade");
+    chartStyle();
+    box.classList.add("exc-wide");
     box.appendChild(h("h3", "oe-dialog-title", "วิเคราะห์ข้อสอบ"));
     box.appendChild(h("p", "tex-meta", "คิดจากผู้ที่ส่งแล้ว " + done.length + " คน · เรียงจากข้อที่ตอบถูกน้อยที่สุด"));
     if (!done.length) {
@@ -2400,6 +2409,8 @@
     if (!assigns.length) { toast("ข้อสอบนี้ยังไม่ได้มอบหมายให้ห้องใด", "warn"); return; }
     var layer = h("div", "oe-overlay oe-overlay-top");
     var box = h("div", "oe-dialog tex-grade");
+    chartStyle();
+    box.classList.add("exc-wide");
     box.appendChild(h("h3", "oe-dialog-title", "สรุปผลสอบรายห้อง"));
     box.appendChild(h("p", "tex-meta", ex.title + " · เต็ม " + ex.maxScore + " คะแนน"));
     var content = h("div", "");
