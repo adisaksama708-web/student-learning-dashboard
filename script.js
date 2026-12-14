@@ -3436,6 +3436,158 @@ if (document.readyState === "loading") {
     });
   }
 
+  // ===================================================
+  // รับงานแบบแตะเลขที่
+  // ===================================================
+
+  const TAP_CSS =
+    ".tap-layer{position:fixed;inset:0;z-index:1200;background:rgba(30,20,60,.55);display:flex;align-items:center;justify-content:center;padding:10px}" +
+    ".tap-box{background:#fff;border-radius:1.1rem;width:100%;max-width:480px;max-height:94vh;display:flex;flex-direction:column;overflow:hidden}" +
+    ".tap-head{padding:.8rem 1rem .5rem;text-align:center}.tap-head h3{font-size:1.1rem;font-weight:700;color:#374151}" +
+    ".tap-sub{font-size:.85rem;color:#6b7280}.tap-count{font-weight:700;color:#5b21b6;margin-top:.25rem}" +
+    ".tap-modes{display:flex;gap:.5rem;justify-content:center;margin-top:.4rem}" +
+    ".tap-modes button{border:2px solid #e5defa;border-radius:999px;padding:.25rem .9rem;font-size:.85rem;background:#fff;color:#374151}" +
+    ".tap-modes button[aria-pressed=true]{border-color:#7c3aed;background:#f3efff;color:#5b21b6;font-weight:700}" +
+    ".tap-body{overflow:auto;padding:.5rem 1rem;flex:1;min-height:0}" +
+    ".tap-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}" +
+    ".tap-card{aspect-ratio:1/1;min-width:0;border-radius:.8rem;border:2px solid #d8d0f5;background:#fff;color:#1f2937;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation;user-select:none}" +
+    ".tap-card strong{font-size:1.35rem;line-height:1.1}.tap-card span{font-size:.62rem;line-height:1.2}" +
+    ".tap-card.is-submitted{background:#93c47d;border-color:#6aa84f}.tap-card.is-late{background:#ffe599;border-color:#e6b800;color:#78350f}" +
+    ".tap-card.is-absent{background:#e06666;border-color:#cc4444;color:#fff}.tap-card.is-no_permission{background:#000;border-color:#000;color:#fff}" +
+    ".tap-card.is-saving{opacity:.55;border-style:dashed}" +
+    ".tap-msg{min-height:1.3rem;text-align:center;font-size:.85rem;color:#374151;padding:0 1rem}" +
+    ".tap-actions{display:flex;gap:.6rem;justify-content:center;padding:.6rem 1rem .9rem}";
+
+  const TAP_LABELS = { missing: "ยังไม่ส่ง", submitted: "ส่งแล้ว", late: "ส่งช้า", absent: "ไม่มาโรงเรียน", no_permission: "ไม่มีสิทธิ์" };
+
+  function openTapReceive(room, assignment) {
+    if (!lastWork) return;
+    if (!document.getElementById("tap-style")) {
+      const style = document.createElement("style");
+      style.id = "tap-style";
+      style.textContent = TAP_CSS;
+      document.head.appendChild(style);
+    }
+    function make(tag, cls, text) {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (text != null) node.textContent = text;
+      return node;
+    }
+    const idx = Number(assignment.column) - 5;
+    const list = (lastWork.students || []).map(function (st, order) {
+      return { st: st, order: order, no: String(studentNumber(st)), status: (st.statuses || [])[idx] || "missing", saved: null, tapped: false, queue: Promise.resolve(), waiting: 0 };
+    });
+    list.forEach(function (x) { x.saved = x.status; });
+    list.sort(function (a, b) {
+      const x = parseInt(a.no, 10), y = parseInt(b.no, 10);
+      return (isNaN(x) ? 1e9 : x) - (isNaN(y) ? 1e9 : y) || a.order - b.order;
+    });
+
+    let mode = assignment.dueDate && isPastDue(assignment.dueDate) ? "late" : "submitted";
+    let summary = false;
+
+    const layer = make("div", "tap-layer");
+    const box = make("div", "tap-box");
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", "รับงานแบบแตะเลขที่");
+    const head = make("div", "tap-head");
+    head.appendChild(make("h3", "", assignment.title));
+    head.appendChild(make("p", "tap-sub", "ห้อง " + (room.label || room.room) + " · แตะเลขที่เมื่อรับงาน แตะซ้ำเพื่อยกเลิก"));
+    const count = make("p", "tap-count");
+    head.appendChild(count);
+    const modes = make("div", "tap-modes");
+    const modeButtons = ["submitted", "late"].map(function (key) {
+      const b = make("button", "", "รับเป็น " + TAP_LABELS[key]);
+      b.type = "button";
+      b.onclick = function () { mode = key; render(); };
+      modes.appendChild(b);
+      return { key: key, el: b };
+    });
+    head.appendChild(modes);
+    const body = make("div", "tap-body");
+    const msg = make("p", "tap-msg");
+    msg.setAttribute("aria-live", "polite");
+    const actions = make("div", "tap-actions");
+    const closeBtn = make("button", "teacher-tool-button", "ปิด");
+    const doneBtn = make("button", "teacher-tool-button is-primary");
+    closeBtn.type = doneBtn.type = "button";
+    actions.appendChild(closeBtn);
+    actions.appendChild(doneBtn);
+    box.append(head, body, msg, actions);
+    layer.appendChild(box);
+    document.body.appendChild(layer);
+
+    function card(x, onClick) {
+      const b = make("button", "tap-card is-" + x.status + (x.waiting ? " is-saving" : ""));
+      b.type = "button";
+      b.appendChild(make("strong", "", x.no));
+      if (x.status !== "missing") b.appendChild(make("span", "", TAP_LABELS[x.status] || x.status));
+      b.setAttribute("aria-label", "เลขที่ " + x.no + " " + (x.st.name || "") + " " + (TAP_LABELS[x.status] || ""));
+      b.setAttribute("aria-pressed", String(x.status === "submitted" || x.status === "late"));
+      if (onClick && x.status !== "no_permission") b.onclick = function () { onClick(x); };
+      else b.disabled = true;
+      return b;
+    }
+
+    function render() {
+      const got = list.filter(function (x) { return x.status === "submitted" || x.status === "late"; }).length;
+      const left = list.filter(function (x) { return x.status === "missing" || x.status === "absent"; });
+      count.textContent = "ส่งแล้ว " + got + " คน · เหลือ " + left.length + " คน";
+      modes.style.display = summary ? "none" : "";
+      modeButtons.forEach(function (m) { m.el.setAttribute("aria-pressed", String(mode === m.key)); });
+      doneBtn.textContent = summary ? "กลับไปรับงานต่อ" : "เสร็จ ดูคนที่เหลือ";
+      const scroll = body.scrollTop;
+      body.replaceChildren();
+      if (summary) {
+        body.appendChild(make("p", "tap-count", left.length ? "เลขที่ที่ยังไม่ส่ง " + left.length + " คน" : "ส่งครบแล้ว 🎉"));
+      }
+      const grid = make("div", "tap-grid");
+      (summary ? left : list).forEach(function (x) { grid.appendChild(card(x, summary ? null : tap)); });
+      body.appendChild(grid);
+      body.scrollTop = scroll;
+    }
+
+    function tap(x) {
+      const done = x.status === "submitted" || x.status === "late";
+      if (done && !x.tapped && !confirm("เลขที่ " + x.no + " " + (x.st.name || "") + " บันทึกว่า" + TAP_LABELS[x.status] + "ไว้ก่อนแล้ว\nเปลี่ยนเป็นยังไม่ส่งใช่ไหม")) return;
+      // แตะซ้ำ = กลับเป็นสถานะก่อนแตะ (เช่น ไม่มาโรงเรียน)
+      const next = done ? (x.tapped ? x.before : "missing") : mode;
+      if (!done) x.before = x.status;
+      x.tapped = !done;
+      x.status = next;
+      x.waiting++;
+      msg.textContent = (done ? "ยกเลิก " : "✓ ") + "เลขที่ " + x.no + " " + (x.st.name || "") + (done ? "" : " " + TAP_LABELS[next]);
+      render();
+      x.queue = x.queue.then(async function () {
+        try {
+          const result = await sendTeacherAction("teacher_update_work_status", {
+            ...room, studentId: x.st.id, column: assignment.column, assignId: assignment.id, status: next
+          });
+          if (result && result.success === false) throw new Error(result.message);
+          x.saved = next;
+          (x.st.statuses || (x.st.statuses = []))[idx] = next;
+          if (next !== "submitted" && x.st.deltas) x.st.deltas[idx] = 0;
+        } catch (error) {
+          if (x.status === next) { x.status = x.saved; x.tapped = false; }
+          msg.textContent = "⚠️ เลขที่ " + x.no + " บันทึกไม่สำเร็จ กรุณาแตะใหม่";
+        }
+        x.waiting--;
+        render();
+      });
+    }
+
+    doneBtn.onclick = function () { summary = !summary; msg.textContent = ""; body.scrollTop = 0; render(); };
+    closeBtn.onclick = async function () {
+      closeBtn.disabled = doneBtn.disabled = true;
+      msg.textContent = "กำลังบันทึก...";
+      await Promise.all(list.map(function (x) { return x.queue; }));
+      layer.remove();
+      await loadTeacherWork(assignment.column);
+    };
+    render();
+  }
+
   function setupWorkTools(room, assignment, body) {
     const tools = document.getElementById("teacher-work-tools");
     if (!tools) return;
@@ -3622,6 +3774,19 @@ if (document.readyState === "loading") {
         if (failed) alert("บันทึกไม่สำเร็จ " + failed + " คน กรุณาตรวจสอบแล้วลองใหม่");
       };
       dlg.showModal();
+    };
+
+    let tapBtn = document.getElementById("teacher-tap-open");
+    if (!tapBtn) {
+      tapBtn = document.createElement("button");
+      tapBtn.type = "button";
+      tapBtn.id = "teacher-tap-open";
+      tapBtn.className = "teacher-tool-button is-primary";
+      tapBtn.textContent = "🔢 รับงานแบบแตะเลขที่";
+      tools.insertAdjacentElement("afterbegin", tapBtn);
+    }
+    tapBtn.onclick = function () {
+      if (!busy()) openTapReceive(room, assignment);
     };
 
     const dPlus = document.getElementById("teacher-delta-plus");
