@@ -3441,22 +3441,25 @@ if (document.readyState === "loading") {
   // ===================================================
 
   const TAP_CSS =
-    ".tap-layer{position:fixed;inset:0;z-index:1200;background:rgba(30,20,60,.55);display:flex;align-items:center;justify-content:center;padding:10px}" +
-    ".tap-box{background:#fff;border-radius:1.1rem;width:100%;max-width:480px;max-height:94vh;display:flex;flex-direction:column;overflow:hidden}" +
-    ".tap-head{padding:.8rem 1rem .5rem;text-align:center}.tap-head h3{font-size:1.1rem;font-weight:700;color:#374151}" +
-    ".tap-sub{font-size:.85rem;color:#6b7280}.tap-count{font-weight:700;color:#5b21b6;margin-top:.25rem}" +
-    ".tap-modes{display:flex;gap:.5rem;justify-content:center;margin-top:.4rem}" +
-    ".tap-modes button{border:2px solid #e5defa;border-radius:999px;padding:.25rem .9rem;font-size:.85rem;background:#fff;color:#374151}" +
+    ".tap-layer{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;z-index:1200;background:#fff;display:flex;justify-content:center}" +
+    "body.tap-open #contact-teacher{display:none!important}" +
+    ".tap-box{width:100%;max-width:1100px;height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}" +
+    ".tap-head{padding:.4rem .75rem .2rem;text-align:center;flex:none}.tap-head h3{font-size:1rem;font-weight:700;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".tap-sub{font-size:.75rem;color:#6b7280}" +
+    ".tap-bar{display:flex;flex-wrap:wrap;gap:.3rem .8rem;align-items:center;justify-content:center;margin-top:.2rem}.tap-count{font-weight:700;color:#5b21b6}" +
+    ".tap-modes{display:flex;gap:.4rem}" +
+    ".tap-modes button{border:2px solid #e5defa;border-radius:999px;padding:.15rem .8rem;font-size:.8rem;background:#fff;color:#374151}" +
     ".tap-modes button[aria-pressed=true]{border-color:#7c3aed;background:#f3efff;color:#5b21b6;font-weight:700}" +
-    ".tap-body{overflow:auto;padding:.5rem 1rem;flex:1;min-height:0}" +
-    ".tap-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px}" +
-    ".tap-card{aspect-ratio:1/1;min-width:0;border-radius:.8rem;border:2px solid #d8d0f5;background:#fff;color:#1f2937;display:flex;flex-direction:column;align-items:center;justify-content:center;touch-action:manipulation;user-select:none}" +
-    ".tap-card strong{font-size:1.35rem;line-height:1.1}.tap-card span{font-size:.62rem;line-height:1.2}" +
+    ".tap-body{flex:1;min-height:0;overflow:auto;padding:.3rem .6rem;display:flex;flex-direction:column;gap:12px}" +
+    ".tap-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:6px;min-height:0}" +
+    ".tap-card{min-width:0;min-height:0;overflow:hidden;border-radius:.6rem;border:2px solid #d8d0f5;background:#fff;color:#1f2937;display:flex;flex-wrap:wrap;align-content:center;align-items:center;justify-content:center;column-gap:.5rem;padding:0 2px;touch-action:manipulation;user-select:none}" +
+    ".tap-card strong{font-size:1.25rem;line-height:1.1}.tap-card span{font-size:.65rem;line-height:1.1}" +
     ".tap-card.is-submitted{background:#93c47d;border-color:#6aa84f}.tap-card.is-late{background:#ffe599;border-color:#e6b800;color:#78350f}" +
     ".tap-card.is-absent{background:#e06666;border-color:#cc4444;color:#fff}.tap-card.is-no_permission{background:#000;border-color:#000;color:#fff}" +
     ".tap-card.is-saving{opacity:.55;border-style:dashed}" +
-    ".tap-msg{min-height:1.3rem;text-align:center;font-size:.85rem;color:#374151;padding:0 1rem}" +
-    ".tap-actions{display:flex;gap:.6rem;justify-content:center;padding:.6rem 1rem .9rem}";
+    ".tap-foot{flex:none;padding:.2rem .6rem .5rem}" +
+    ".tap-msg{min-height:1.2rem;text-align:center;font-size:.8rem;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
+    ".tap-actions{display:flex;gap:.6rem;justify-content:center;margin-top:.2rem}";
 
   const TAP_LABELS = { missing: "ยังไม่ส่ง", submitted: "ส่งแล้ว", late: "ส่งช้า", absent: "ไม่มาโรงเรียน", no_permission: "ไม่มีสิทธิ์" };
 
@@ -3479,9 +3482,14 @@ if (document.readyState === "loading") {
       return { st: st, order: order, no: String(studentNumber(st)), status: (st.statuses || [])[idx] || "missing", saved: null, tapped: false, queue: Promise.resolve(), waiting: 0 };
     });
     list.forEach(function (x) { x.saved = x.status; });
+    // เลขที่แบบ "12ก": เรียงตามตัวอักษรก่อน (ก ทั้งหมด แล้ว ข) จากนั้นเรียงตามตัวเลข
+    list.forEach(function (x) {
+      const m = x.no.match(/^\s*(\d+)\s*(.*?)\s*$/);
+      x.num = m ? Number(m[1]) : 1e9;
+      x.group = m ? m[2] : "";
+    });
     list.sort(function (a, b) {
-      const x = parseInt(a.no, 10), y = parseInt(b.no, 10);
-      return (isNaN(x) ? 1e9 : x) - (isNaN(y) ? 1e9 : y) || a.order - b.order;
+      return a.group.localeCompare(b.group, "th") || a.num - b.num || a.order - b.order;
     });
 
     let mode = assignment.dueDate && isPastDue(assignment.dueDate) ? "late" : "submitted";
@@ -3495,7 +3503,8 @@ if (document.readyState === "loading") {
     head.appendChild(make("h3", "", assignment.title));
     head.appendChild(make("p", "tap-sub", "ห้อง " + (room.label || room.room) + " · แตะเลขที่เมื่อรับงาน แตะซ้ำเพื่อยกเลิก"));
     const count = make("p", "tap-count");
-    head.appendChild(count);
+    const bar = make("div", "tap-bar");
+    bar.appendChild(count);
     const modes = make("div", "tap-modes");
     const modeButtons = ["submitted", "late"].map(function (key) {
       const b = make("button", "", "รับเป็น " + TAP_LABELS[key]);
@@ -3504,7 +3513,8 @@ if (document.readyState === "loading") {
       modes.appendChild(b);
       return { key: key, el: b };
     });
-    head.appendChild(modes);
+    bar.appendChild(modes);
+    head.appendChild(bar);
     const body = make("div", "tap-body");
     const msg = make("p", "tap-msg");
     msg.setAttribute("aria-live", "polite");
@@ -3514,9 +3524,12 @@ if (document.readyState === "loading") {
     closeBtn.type = doneBtn.type = "button";
     actions.appendChild(closeBtn);
     actions.appendChild(doneBtn);
-    box.append(head, body, msg, actions);
+    const foot = make("div", "tap-foot");
+    foot.append(msg, actions);
+    box.append(head, body, foot);
     layer.appendChild(box);
     document.body.appendChild(layer);
+    document.body.classList.add("tap-open");
 
     function card(x, onClick) {
       const b = make("button", "tap-card is-" + x.status + (x.waiting ? " is-saving" : ""));
@@ -3537,15 +3550,30 @@ if (document.readyState === "loading") {
       modes.style.display = summary ? "none" : "";
       modeButtons.forEach(function (m) { m.el.setAttribute("aria-pressed", String(mode === m.key)); });
       doneBtn.textContent = summary ? "กลับไปรับงานต่อ" : "เสร็จ ดูคนที่เหลือ";
-      const scroll = body.scrollTop;
       body.replaceChildren();
       if (summary) {
         body.appendChild(make("p", "tap-count", left.length ? "เลขที่ที่ยังไม่ส่ง " + left.length + " คน" : "ส่งครบแล้ว 🎉"));
       }
-      const grid = make("div", "tap-grid");
-      (summary ? left : list).forEach(function (x) { grid.appendChild(card(x, summary ? null : tap)); });
-      body.appendChild(grid);
-      body.scrollTop = scroll;
+      // แต่ละกลุ่ม (ก, ข) ขึ้นแถวใหม่ และแบ่งความสูงจอตามจำนวนแถว เพื่อให้เห็นครบในหน้าเดียว
+      const shown = summary ? left : list;
+      const groups = [];
+      shown.forEach(function (x) {
+        const last = groups[groups.length - 1];
+        if (last && last.key === x.group) last.items.push(x);
+        else groups.push({ key: x.group, items: [x] });
+      });
+      groups.forEach(function (g) {
+        const grid = make("div", "tap-grid");
+        const rows = Math.ceil(g.items.length / 5);
+        // หน้าสรุปมีไม่กี่คน จึงใช้ความสูงคงที่ ไม่ยืดการ์ดจนเต็มจอ
+        if (summary) grid.style.gridAutoRows = "52px";
+        else {
+          grid.style.flex = rows + " 1 0";
+          grid.style.minHeight = (rows * 34 + (rows - 1) * 6) + "px";
+        }
+        g.items.forEach(function (x) { grid.appendChild(card(x, summary ? null : tap)); });
+        body.appendChild(grid);
+      });
     }
 
     function tap(x) {
@@ -3577,12 +3605,13 @@ if (document.readyState === "loading") {
       });
     }
 
-    doneBtn.onclick = function () { summary = !summary; msg.textContent = ""; body.scrollTop = 0; render(); };
+    doneBtn.onclick = function () { summary = !summary; msg.textContent = ""; render(); body.scrollTop = 0; };
     closeBtn.onclick = async function () {
       closeBtn.disabled = doneBtn.disabled = true;
       msg.textContent = "กำลังบันทึก...";
       await Promise.all(list.map(function (x) { return x.queue; }));
       layer.remove();
+      document.body.classList.remove("tap-open");
       await loadTeacherWork(assignment.column);
     };
     render();
