@@ -1974,8 +1974,32 @@
     var over = document.createElement("input"); over.type = "checkbox";
     overLabel.appendChild(over); overLabel.appendChild(document.createTextNode(" เขียนทับคะแนนที่มีอยู่แล้วในช่องนี้"));
     controls.appendChild(select); controls.appendChild(newName); controls.appendChild(overLabel);
+
+    // ปรับคะแนนก่อนส่ง
+    var scaleRow = h("div");
+    scaleRow.style.cssText = "display:flex;gap:.5rem;flex-wrap:wrap";
+    var op = h("select"); op.setAttribute("aria-label", "วิธีคิดคะแนน");
+    [["none", "ใช้คะแนนสอบตามเดิม"], ["full", "เทียบเป็นคะแนนเต็ม"], ["div", "หารด้วย"], ["mul", "คูณด้วย"]].forEach(function (o) { op.appendChild(new Option(o[1], o[0])); });
+    var factor = h("input"); factor.type = "number"; factor.min = "0"; factor.step = "any"; factor.inputMode = "decimal";
+    factor.setAttribute("aria-label", "ตัวเลขที่ใช้คิดคะแนน");
+    op.style.cssText = "flex:2 1 10rem;width:auto";
+    factor.style.cssText = "flex:1 1 5rem;min-width:0;padding:.45rem .6rem;border:1px solid #d1d5db;border-radius:.5rem;font:inherit";
+    scaleRow.appendChild(op); scaleRow.appendChild(factor);
+    var scaleInfo = h("p", "tex-meta");
+    controls.appendChild(scaleRow); controls.appendChild(scaleInfo);
+
+    // คืนค่า null เมื่อยังกรอกตัวเลขไม่ครบ
+    function convert(score) {
+      if (op.value === "none") return score;
+      var n = Number(factor.value);
+      if (!(n > 0) || (op.value === "full" && !(a.totalPoints > 0))) return null;
+      var v = op.value === "div" ? score / n : op.value === "mul" ? score * n : score * n / a.totalPoints;
+      // ไม่ปัดเศษ: ตัดเก็บทศนิยม 2 ตำแหน่ง (1e-9 กันค่าคลาดของเลขทศนิยมในเครื่อง)
+      return Math.floor(v * 100 + 1e-9) / 100;
+    }
     box.appendChild(controls);
     var content = h("div", "tex-table-wrap");
+    content.style.cssText = "max-height:40vh;overflow:auto";
     content.appendChild(h("p", "tex-meta", "กำลังโหลดตารางคะแนน..."));
     box.appendChild(content);
     var note = h("p", "tex-meta");
@@ -2001,6 +2025,10 @@
       var exam = {};
       d.students.forEach(function (s) { exam[s.studentId] = s.attempt; });
       plan = [];
+      var scaled = op.value !== "none";
+      factor.style.display = scaled ? "" : "none";
+      var full = convert(a.totalPoints);
+      scaleInfo.textContent = !scaled ? "" : full === null ? "กรุณาใส่ตัวเลขที่มากกว่า 0" : "คะแนนเต็มหลังคิด: " + full + " คะแนน (จากเต็ม " + a.totalPoints + ")";
       var t = h("table", "tex-table");
       var head = h("tr");
       ["ชื่อ", "คะแนนเดิม", "คะแนนที่จะส่ง"].forEach(function (x) { head.appendChild(h("th", "", x)); });
@@ -2010,17 +2038,19 @@
         var at = exam[String(st.id)];
         var old = col ? (st.scores || {})[col.column] : "";
         old = old == null ? "" : String(old).trim();
+        var score = at ? convert(at.total) : null;
         var skip = "";
         if (!at) skip = "ไม่ได้สอบ";
         else if (at.rawStatus === "in_progress") skip = "กำลังสอบ";
         else if (hasWritten && !at.graded) skip = "รอตรวจข้อเขียน";
-        else if (old !== "" && Number(old) === at.total) skip = "ตรงกันแล้ว";
+        else if (score === null) skip = "รอใส่ตัวเลข";
+        else if (old !== "" && Number(old) === score) skip = "ตรงกันแล้ว";
         else if (old !== "" && !over.checked) skip = "มีคะแนนแล้ว";
-        if (!skip) plan.push({ id: String(st.id), name: st.name, score: at.total });
+        if (!skip) plan.push({ id: String(st.id), name: st.name, score: score });
         var tr = h("tr");
         tr.appendChild(h("td", "tex-name", st.name || st.id));
         tr.appendChild(h("td", "", old === "" ? "-" : old));
-        tr.appendChild(h("td", skip ? "tex-last" : "tex-total", skip ? "ข้าม: " + skip : String(at.total)));
+        tr.appendChild(h("td", skip ? "tex-last" : "tex-total", skip ? "ข้าม: " + skip : scaled ? at.total + " → " + score : String(score)));
         body.appendChild(tr);
       });
       content.replaceChildren(t);
@@ -2041,6 +2071,9 @@
 
     select.addEventListener("change", function () { note.textContent = ""; preview(); });
     over.addEventListener("change", preview);
+    function rescale() { note.textContent = ""; if (table) preview(); }
+    op.addEventListener("change", rescale);
+    factor.addEventListener("input", rescale);
 
     go.addEventListener("click", function () {
       var jobs = plan.slice();
@@ -2050,7 +2083,7 @@
         if (!title || isFormula(title)) { note.textContent = "กรุณาตั้งชื่อช่องคะแนน (ห้ามใช้ รวมคะแนน / เกรด)"; return; }
         if ((table.columns || []).some(function (c) { return String(c.title).trim() === title; })) { note.textContent = "มีช่องชื่อนี้แล้ว เลือกจากรายการด้านบน"; return; }
       }
-      go.disabled = close.disabled = select.disabled = over.disabled = newName.disabled = true;
+      go.disabled = close.disabled = select.disabled = over.disabled = newName.disabled = op.disabled = factor.disabled = true;
       var failed = [];
       var colId = select.value;
       var ready = !isNew ? Promise.resolve() : scoreRpc("dash_teacher_add_score", { p_title: title }).then(loadTable).then(function (fresh) {
@@ -2086,7 +2119,7 @@
         note.textContent = e.message;
         go.disabled = false;
       }).then(function () {
-        close.disabled = select.disabled = over.disabled = newName.disabled = false;
+        close.disabled = select.disabled = over.disabled = newName.disabled = op.disabled = factor.disabled = false;
       });
     });
 
