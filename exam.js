@@ -1856,22 +1856,22 @@
 
     var barRow = h("div", "flex flex-wrap items-center justify-between gap-2 my-2");
     barRow.appendChild(h("p", "tex-live", "● อัปเดตเรียลไทม์อัตโนมัติ · ล่าสุด " + fmtThaiTime(d.serverTime)));
-    var exportBtn = h("button", "teacher-tool-button", "📥 ส่งออก Excel (.csv)");
+    var exportBtn = h("button", "teacher-tool-button", "ส่งออก Excel (.csv)");
     exportBtn.type = "button";
     exportBtn.addEventListener("click", function () { exportMonitorExcel(d); });
     barRow.appendChild(exportBtn);
-    var pdfBtn = h("button", "teacher-tool-button", "🖨️ ดาวน์โหลด PDF");
+    var pdfBtn = h("button", "teacher-tool-button", "ดาวน์โหลด PDF");
     pdfBtn.type = "button";
     pdfBtn.addEventListener("click", function () { exportMonitorPdf(d); });
     barRow.appendChild(pdfBtn);
     var pushBtn = h("button", "teacher-tool-button is-primary", "ส่งคะแนนสอบเข้าตารางคะแนน");
     pushBtn.type = "button";
     pushBtn.addEventListener("click", function () { openPushScores(d); });
-    barRow.appendChild(pushBtn);
-    var anBtn = h("button", "teacher-tool-button", "📊 วิเคราะห์ข้อสอบ");
+    var anBtn = h("button", "teacher-tool-button", "วิเคราะห์ข้อสอบ");
     anBtn.type = "button";
     anBtn.addEventListener("click", function () { openAnalysis(d); });
     barRow.appendChild(anBtn);
+    barRow.appendChild(pushBtn);
     panel.appendChild(barRow);
 
     var wrap = h("div", "tex-table-wrap");
@@ -2161,7 +2161,7 @@
 
   // ---------- กราฟวิเคราะห์ข้อสอบ ----------
   var CHART_CSS =
-    ".oe-dialog.tex-grade.exc-wide{width:97vw;max-width:1200px}.exc-wide .exc-legend button{width:auto!important;flex:none}.exc-wide .tex-sum-table{width:100%}" +
+    ".oe-dialog.tex-grade.exc-wide{width:97vw;max-width:1200px}.exc-wide .exc-legend button{width:auto!important;flex:none}.exc-wide .tex-sum-table{width:100%}.exc-wide .tex-grade-list,.exc-wide .tex-grade-list *{text-align:left}" +
     ".exc{margin:.6rem 0 1rem}.exc-legend{display:flex;flex-wrap:wrap;gap:.4rem .9rem;font-size:.8rem;color:#374151;margin-bottom:.5rem}" +
     ".exc-key{display:inline-flex;align-items:center;gap:.35rem}.exc-dot{width:.75rem;height:.75rem;border-radius:3px;display:inline-block;flex:none}" +
     "button.exc-key{border:1px solid #e5defa;border-radius:999px;background:#fff;padding:.25rem .65rem;font:inherit;color:inherit}button.exc-key[aria-pressed=false]{opacity:.4;text-decoration:line-through}" +
@@ -2369,7 +2369,7 @@
       return (T.assigns || []).some(function (a) { return a.assignId === T.monitorId && a.examId === e.examId; });
     })[0];
     if (thisExam) {
-      var compare = h("button", "teacher-tool-button", "📈 เทียบรายห้อง (กราฟเส้น)"); compare.type = "button";
+      var compare = h("button", "teacher-tool-button", "เทียบรายห้อง (กราฟเส้น)"); compare.type = "button";
       compare.addEventListener("click", function () { openRoomSummary(thisExam); });
       box.appendChild(compare);
     }
