@@ -15,7 +15,15 @@
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js" type="text/javascript" defer></script>
   <link rel="stylesheet" href="theme.css?v=1">
   <link rel="stylesheet" href="tailwind.css?v=1">
- </head>
+ <style>
+  #teacher-work-tools .wt-due{display:flex;flex-wrap:wrap;align-items:center;gap:.5rem;width:100%}
+  #teacher-work-tools .wt-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.5rem;width:100%}
+  #teacher-work-tools .wt-grid button{width:100%;min-height:2.5rem}
+  .teacher-filter-bar #teacher-tap-open{min-height:2.4rem;background:#7c3aed;border-color:#7c3aed;color:#fff;font-weight:700}
+  .teacher-filter-bar #teacher-tap-open.hidden{display:none}
+  #teacher-works-vis{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.75rem}
+</style>
+</head>
  <body data-template-id="__page-root" class="min-h-screen w-full" style="background: linear-gradient(rgb(220, 213, 255), rgb(251, 246, 255), rgb(255, 254, 231));">
   <main class="relative max-w-2xl mx-auto px-4 pt-24 pb-6">
    <nav data-template-id="top-navigation" class="canva-menu fixed left-1/2 top-0 z-50 mb-5 flex w-[calc(100%-2rem)] max-w-2xl -translate-x-1/2 items-center justify-between gap-2 rounded-2xl bg-white/95 p-2 shadow-md backdrop-blur" aria-label="เมนูหลัก" style="background: rgb(255, 255, 255);">
@@ -399,8 +407,8 @@
   };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
-<script src="script.js?v=29" defer></script>
-<script src="exam.js?v=16" defer></script>
+<script src="script.js?v=30" defer></script>
+<script src="exam.js?v=17" defer></script>
 <script src="class.js?v=6" defer></script>
  
 
@@ -720,16 +728,19 @@
 </div>
 
 <div id="teacher-work-tools" class="teacher-work-tools hidden">
-  <label class="teacher-tool-field">กำหนดส่ง
-    <input type="date" id="teacher-work-due">
-  </label>
-  <button type="button" id="teacher-clear-due" class="teacher-tool-button" title="ล้างกำหนดส่งของงานนี้">ล้างกำหนดส่ง</button>
-  <button type="button" id="teacher-rename-job" class="teacher-tool-button">เปลี่ยนชื่องาน</button>
-  <button type="button" id="teacher-copy-open" class="teacher-tool-button" title="คัดลอกหัวข้อและกำหนดส่งไปห้องอื่น">คัดลอกงานไปห้องอื่น</button>
-  <button type="button" id="teacher-delta-plus" class="teacher-tool-button">+1 คะแนน</button>
-  <button type="button" id="teacher-delta-minus" class="teacher-tool-button">-1 คะแนน</button>
-  <button type="button" id="teacher-copy-line" class="teacher-tool-button">คัดลอกสรุปงานค้าง</button>
-  <button type="button" id="teacher-share-line" class="teacher-tool-button">ส่งเข้า LINE</button>
+  <div class="wt-due">
+    <label class="teacher-tool-field">กำหนดส่ง
+      <input type="date" id="teacher-work-due">
+    </label>
+    <button type="button" id="teacher-clear-due" class="teacher-tool-button" title="ล้างกำหนดส่งของงานนี้">ล้างกำหนดส่ง</button>
+  </div>
+  <div class="wt-grid">
+    <button type="button" id="teacher-rename-job" class="teacher-tool-button">เปลี่ยนชื่องาน</button>
+    <button type="button" id="teacher-copy-open" class="teacher-tool-button" title="คัดลอกหัวข้อและกำหนดส่งไปห้องอื่น">คัดลอกงานไปห้องอื่น</button>
+    <button type="button" id="teacher-copy-line" class="teacher-tool-button">คัดลอกสรุปงานค้าง</button>
+    <button type="button" id="teacher-delta-plus" class="teacher-tool-button">+1 คะแนน</button>
+    <button type="button" id="teacher-delta-minus" class="teacher-tool-button">-1 คะแนน</button>
+  </div>
 </div>
 
       <div class="teacher-filter-bar">
