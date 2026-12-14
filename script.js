@@ -2436,7 +2436,14 @@ if (document.readyState === "loading") {
       }
 
       const addJobBtn = document.getElementById("teacher-add-job");
-      if (addJobBtn && addJobBtn.parentElement) {
+      const workCards = document.getElementById("teacher-work-cards");
+      if (addJobBtn && workCards) {
+        let visBar = document.getElementById("teacher-works-vis");
+        if (!visBar) {
+          visBar = document.createElement("div");
+          visBar.id = "teacher-works-vis";
+          workCards.insertAdjacentElement("beforebegin", visBar);
+        }
         let showAllWorksBtn = document.getElementById("teacher-show-all-works");
         if (!showAllWorksBtn) {
           showAllWorksBtn = document.createElement("button");
@@ -2444,7 +2451,7 @@ if (document.readyState === "loading") {
           showAllWorksBtn.id = "teacher-show-all-works";
           showAllWorksBtn.className = "rounded-lg border border-blue-300 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-100 disabled:opacity-50";
           showAllWorksBtn.textContent = "ให้นักเรียนเห็นทุกงาน";
-          addJobBtn.parentElement.appendChild(showAllWorksBtn);
+          visBar.appendChild(showAllWorksBtn);
         }
 
         let hideAllWorksBtn = document.getElementById("teacher-hide-all-works");
@@ -2454,7 +2461,7 @@ if (document.readyState === "loading") {
           hideAllWorksBtn.id = "teacher-hide-all-works";
           hideAllWorksBtn.className = "rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-50";
           hideAllWorksBtn.textContent = "ซ่อนทุกงานจากนักเรียน";
-          addJobBtn.parentElement.appendChild(hideAllWorksBtn);
+          visBar.appendChild(hideAllWorksBtn);
         }
 
         showAllWorksBtn.disabled = assignments.length === 0;
@@ -3441,9 +3448,9 @@ if (document.readyState === "loading") {
   // ===================================================
 
   const TAP_CSS =
-    ".tap-layer{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;z-index:1200;background:#fff;display:flex;justify-content:center}" +
+    ".tap-layer{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;z-index:1200;background:rgba(30,20,60,.55);display:flex;align-items:center;justify-content:center;padding:12px}" +
     "body.tap-open #contact-teacher{display:none!important}" +
-    ".tap-box{width:100%;max-width:1100px;height:100%;display:flex;flex-direction:column;padding:env(safe-area-inset-top,0) 0 env(safe-area-inset-bottom,0)}" +
+    ".tap-box{width:97vw;max-width:1200px;height:100%;max-height:900px;display:flex;flex-direction:column;background:#fff;border-radius:1.25rem;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;padding:.4rem .4rem 0}" +
     ".tap-head{padding:.4rem .75rem .2rem;text-align:center;flex:none}.tap-head h3{font-size:1rem;font-weight:700;color:#374151;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}" +
     ".tap-sub{font-size:.75rem;color:#6b7280}" +
     ".tap-bar{display:flex;flex-wrap:wrap;gap:.3rem .8rem;align-items:center;justify-content:center;margin-top:.2rem}.tap-count{font-weight:700;color:#5b21b6}" +
@@ -3621,6 +3628,7 @@ if (document.readyState === "loading") {
     const tools = document.getElementById("teacher-work-tools");
     if (!tools) return;
     tools.classList.toggle("hidden", !assignment);
+    document.getElementById("teacher-tap-open")?.classList.toggle("hidden", !assignment);
     if (!assignment) return;
 
     const dueInput = document.getElementById("teacher-work-due");
@@ -3811,9 +3819,10 @@ if (document.readyState === "loading") {
       tapBtn.type = "button";
       tapBtn.id = "teacher-tap-open";
       tapBtn.className = "teacher-tool-button is-primary";
-      tapBtn.textContent = "🔢 รับงานแบบแตะเลขที่";
-      tools.insertAdjacentElement("afterbegin", tapBtn);
+      tapBtn.textContent = "รับงานแบบแตะเลขที่";
+      document.getElementById("teacher-job-search").insertAdjacentElement("beforebegin", tapBtn);
     }
+    tapBtn.classList.remove("hidden");
     tapBtn.onclick = function () {
       if (!busy()) openTapReceive(room, assignment);
     };
