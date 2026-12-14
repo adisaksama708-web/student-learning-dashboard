@@ -2159,6 +2159,163 @@
       .catch(function (e) { content.replaceChildren(h("p", "tex-meta", "โหลดตารางคะแนนไม่ได้: " + e.message)); });
   }
 
+  // ---------- กราฟวิเคราะห์ข้อสอบ ----------
+  var CHART_CSS =
+    ".exc{margin:.6rem 0 1rem}.exc-legend{display:flex;flex-wrap:wrap;gap:.4rem .9rem;font-size:.8rem;color:#374151;margin-bottom:.5rem}" +
+    ".exc-key{display:inline-flex;align-items:center;gap:.35rem}.exc-dot{width:.75rem;height:.75rem;border-radius:3px;display:inline-block;flex:none}" +
+    "button.exc-key{border:1px solid #e5defa;border-radius:999px;background:#fff;padding:.25rem .65rem;font:inherit;color:inherit}button.exc-key[aria-pressed=false]{opacity:.4;text-decoration:line-through}" +
+    ".exc-row{display:grid;grid-template-columns:3.4rem 1fr 6.6rem;align-items:center;gap:.5rem;font-size:.8rem;color:#374151;margin-bottom:5px}" +
+    ".exc-bar{display:flex;gap:2px;height:16px}.exc-bar i{display:block;height:100%;min-width:0}.exc-bar i:last-child{border-radius:0 4px 4px 0}" +
+    ".exc-num{text-align:right;white-space:nowrap}.exc-scroll{overflow-x:auto}.exc svg{display:block;font-family:inherit;touch-action:pan-x pan-y}" +
+    ".exc-read{font-size:.85rem;color:#374151;background:#f7f5ff;border-radius:.6rem;padding:.5rem .7rem;margin-top:.4rem}";
+  function chartStyle() {
+    if (document.getElementById("exc-style")) return;
+    var s = document.createElement("style");
+    s.id = "exc-style";
+    s.textContent = CHART_CSS;
+    document.head.appendChild(s);
+  }
+  function dot(color) { var d = h("span", "exc-dot"); d.style.background = color; return d; }
+
+  // แท่งแนวนอน: ข้อปรนัยแต่ละข้อ ถูก / ผิด / ไม่ตอบ กี่คน
+  function itemChart(rows, total) {
+    chartStyle();
+    var wrap = h("div", "exc");
+    var parts = [["ถูก", "#2e9e4f"], ["ผิด", "#e0524f"], ["ไม่ตอบ", "#c3c2cc"]];
+    var legend = h("div", "exc-legend");
+    parts.forEach(function (p) {
+      var k = h("span", "exc-key"); k.appendChild(dot(p[1])); k.appendChild(document.createTextNode(p[0])); legend.appendChild(k);
+    });
+    wrap.appendChild(legend);
+    rows.slice().sort(function (x, y) { return x.no - y.no; }).forEach(function (r) {
+      var wrong = total - r.right - r.blank;
+      var values = [r.right, wrong, r.blank];
+      var row = h("div", "exc-row");
+      row.appendChild(h("span", "", "ข้อ " + r.no));
+      var bar = h("div", "exc-bar");
+      values.forEach(function (v, i) {
+        if (!v) return;
+        var seg = document.createElement("i");
+        seg.style.flex = v + " 1 0";
+        seg.style.background = parts[i][1];
+        seg.title = "ข้อ " + r.no + " " + parts[i][0] + " " + v + " คน";
+        bar.appendChild(seg);
+      });
+      row.appendChild(bar);
+      row.appendChild(h("span", "exc-num", "ถูก " + r.right + " · ผิด " + wrong));
+      row.setAttribute("aria-label", "ข้อ " + r.no + " ถูก " + r.right + " ผิด " + wrong + " ไม่ตอบ " + r.blank);
+      wrap.appendChild(row);
+    });
+    return wrap;
+  }
+
+  // กราฟเส้น: ร้อยละที่ตอบถูกรายข้อ เส้นละห้อง
+  function roomLineChart(list) {
+    chartStyle();
+    var COLORS = ["#257de0", "#f47230", "#00b894", "#f2a600", "#ee7fac", "#008a17", "#6a4ce2", "#ec4647"];
+    var questions = [];
+    list.forEach(function (it) {
+      if (!questions.length && (it.d.questions || []).length) questions = it.d.questions;
+    });
+    var mcq = questions.map(function (q, i) { return { q: q, no: i + 1 }; }).filter(function (x) {
+      return x.q.question_type !== "written" && x.q.correct_answer != null && x.q.correct_answer !== "";
+    });
+    var rooms = [];
+    list.forEach(function (it) {
+      var subs = (it.d.submissions || []).filter(function (s) { return s.status === "submitted"; });
+      if (!subs.length) return;
+      var values = mcq.map(function (x) {
+        var right = subs.filter(function (s) {
+          var v = (s.answers || {})[x.q.id];
+          return v !== undefined && v !== "" && Number(v) === Number(x.q.correct_answer);
+        }).length;
+        return { right: right, pct: right * 100 / subs.length };
+      });
+      rooms.push({ name: roomLabelOf(it.a.subject, it.a.room), n: subs.length, values: values, on: true });
+    });
+    var wrap = h("div", "exc");
+    wrap.appendChild(h("h4", "tex-meta", "ร้อยละที่ตอบถูกรายข้อ เทียบระหว่างห้อง (เฉพาะข้อปรนัย)"));
+    if (!mcq.length || !rooms.length) {
+      wrap.appendChild(h("p", "tex-meta", mcq.length ? "ยังไม่มีห้องที่ส่งข้อสอบ" : "ข้อสอบชุดนี้ไม่มีข้อปรนัย"));
+      return wrap;
+    }
+    rooms.forEach(function (r, i) {
+      r.color = COLORS[i % COLORS.length];
+      r.dash = i >= COLORS.length ? "6 4" : "";
+      r.avg = r.values.reduce(function (s, v) { return s + v.pct; }, 0) / r.values.length;
+    });
+    var legend = h("div", "exc-legend");
+    var scroll = h("div", "exc-scroll");
+    var read = h("div", "exc-read");
+    var picked = 0;
+    rooms.forEach(function (r) {
+      var b = h("button", "exc-key"); b.type = "button"; b.setAttribute("aria-pressed", "true");
+      b.appendChild(dot(r.color));
+      b.appendChild(document.createTextNode(r.name + " (" + r.n + " คน · เฉลี่ย " + Math.round(r.avg) + "%)"));
+      b.addEventListener("click", function () { r.on = !r.on; b.setAttribute("aria-pressed", String(r.on)); draw(); });
+      legend.appendChild(b);
+    });
+    wrap.appendChild(legend); wrap.appendChild(scroll); wrap.appendChild(read);
+
+    function el(tag, attrs, text) {
+      var node = document.createElementNS("http://www.w3.org/2000/svg", tag);
+      Object.keys(attrs).forEach(function (k) { node.setAttribute(k, attrs[k]); });
+      if (text != null) node.textContent = text;
+      return node;
+    }
+    function draw() {
+      var left = 38, right = 12, top = 10, bottom = 36, height = 260;
+      var width = Math.max(scroll.clientWidth || 560, left + right + mcq.length * 20);
+      var step = (width - left - right) / mcq.length;
+      function x(i) { return left + step * (i + 0.5); }
+      function y(p) { return top + (height - top - bottom) * (1 - p / 100); }
+      var svg = el("svg", { width: width, height: height, role: "img", "aria-label": "กราฟเส้นเทียบร้อยละที่ตอบถูกรายข้อของแต่ละห้อง" });
+      [0, 25, 50, 75, 100].forEach(function (p) {
+        svg.appendChild(el("line", { x1: left, x2: width - right, y1: y(p), y2: y(p), stroke: "#eceaf4", "stroke-width": 1 }));
+        svg.appendChild(el("text", { x: left - 6, y: y(p) + 4, "text-anchor": "end", "font-size": 11, fill: "#6b7280" }, p + "%"));
+      });
+      mcq.forEach(function (m, i) {
+        svg.appendChild(el("text", { x: x(i), y: height - bottom + 16, "text-anchor": "middle", "font-size": 11, fill: "#6b7280" }, m.no));
+      });
+      svg.appendChild(el("text", { x: left + (width - left - right) / 2, y: height - 4, "text-anchor": "middle", "font-size": 11, fill: "#6b7280" }, "ข้อที่"));
+      svg.appendChild(el("line", { x1: x(picked), x2: x(picked), y1: top, y2: height - bottom, stroke: "#a78bfa", "stroke-width": 1 }));
+      rooms.forEach(function (r) {
+        if (!r.on) return;
+        var line = el("polyline", { points: r.values.map(function (v, i) { return x(i) + "," + y(v.pct); }).join(" "), fill: "none", stroke: r.color, "stroke-width": 2, "stroke-linejoin": "round" });
+        if (r.dash) line.setAttribute("stroke-dasharray", r.dash);
+        svg.appendChild(line);
+        r.values.forEach(function (v, i) {
+          svg.appendChild(el("circle", { cx: x(i), cy: y(v.pct), r: i === picked ? 5.5 : 4, fill: r.color, stroke: "#fff", "stroke-width": 2 }));
+        });
+      });
+      function choose(ev) {
+        var at = ev.clientX - svg.getBoundingClientRect().left;
+        var i = Math.max(0, Math.min(mcq.length - 1, Math.floor((at - left) / step)));
+        if (i === picked) return;
+        picked = i;
+        var keep = scroll.scrollLeft;
+        draw();
+        scroll.scrollLeft = keep;
+      }
+      svg.addEventListener("click", choose);
+      svg.addEventListener("pointermove", function (ev) { if (ev.pointerType === "mouse") choose(ev); });
+      scroll.replaceChildren(svg);
+
+      read.replaceChildren(h("strong", "", "ข้อ " + mcq[picked].no + ": " + (mcq[picked].q.question_text || "")));
+      rooms.forEach(function (r) {
+        if (!r.on) return;
+        var line = h("div", "exc-key"); line.style.display = "flex";
+        line.appendChild(dot(r.color));
+        var v = r.values[picked];
+        line.appendChild(document.createTextNode(r.name + " ถูก " + v.right + "/" + r.n + " (" + Math.round(v.pct) + "%)"));
+        read.appendChild(line);
+      });
+      read.appendChild(h("div", "tex-meta", (width > (scroll.clientWidth || width) ? "เลื่อนกราฟซ้าย-ขวาเพื่อดูครบทุกข้อ · " : "") + "แตะที่กราฟเพื่อดูข้ออื่น · แตะชื่อห้องเพื่อซ่อน/แสดงเส้น"));
+    }
+    setTimeout(draw, 0);
+    return wrap;
+  }
+
   // ---------- ตรวจข้อสอบ ----------
   function openAnalysis(d) {
     var qs = d.questions || [];
@@ -2199,6 +2356,16 @@
       return info;
     }).sort(function (x, y) { return x.pct - y.pct; });
 
+    var thisExam = (T.exams || []).filter(function (e) {
+      return (T.assigns || []).some(function (a) { return a.assignId === T.monitorId && a.examId === e.examId; });
+    })[0];
+    if (thisExam) {
+      var compare = h("button", "teacher-tool-button", "📈 เทียบรายห้อง (กราฟเส้น)"); compare.type = "button";
+      compare.addEventListener("click", function () { openRoomSummary(thisExam); });
+      box.appendChild(compare);
+    }
+    var mcqRows = rows.filter(function (r) { return r.mcq; });
+    if (done.length && mcqRows.length) box.appendChild(itemChart(mcqRows, done.length));
     var list = h("div", "tex-grade-list");
     rows.forEach(function (r) {
       var c = h("div", "tex-q");
@@ -2290,7 +2457,9 @@
         tb.appendChild(row);
       });
       table.appendChild(tb);
-      content.replaceChildren(table);
+      var tableWrap = h("div", "exc-scroll");
+      tableWrap.appendChild(table);
+      content.replaceChildren(roomLineChart(list), tableWrap);
       content.appendChild(h("p", "tex-meta", "คิดเฉพาะผู้ที่ส่งแล้ว (คะแนนข้อเขียนที่ยังไม่ตรวจนับเป็น 0 ไปก่อน)"));
       csvBtn.disabled = false;
       csvBtn.addEventListener("click", function () {
