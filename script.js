@@ -3045,7 +3045,11 @@ if (document.readyState === "loading") {
       displayCols.forEach(function (dCol, index) {
         const headCell = head.querySelector("tr").children[index + 4];
         const actions = document.createElement("div");
-        actions.className = "teacher-head-actions mt-1 flex flex-col items-center gap-1.5";
+        actions.className = "teacher-head-actions mt-1 flex flex-col items-center justify-center gap-1.5";
+        actions.style.width = "100%";
+        actions.style.textAlign = "center";
+        headCell.style.textAlign = "center";
+        headCell.style.verticalAlign = "middle";
 
         // กล่องสี่เหลี่ยมติ๊ก นักเรียนเห็น / นักเรียนไม่เห็น บนหัวตาราง
         const visLabel = document.createElement("label");
@@ -3078,48 +3082,6 @@ if (document.readyState === "loading") {
         });
         visControls.push({ title: dCol.title, checkbox: visCheckbox, textEl: visText, labelEl: visLabel });
         actions.appendChild(visLabel);
-
-        if (dCol.col) {
-          const column = dCol.col;
-          const renameButton = document.createElement("button");
-          renameButton.type = "button";
-          renameButton.className = "teacher-rename-button";
-          renameButton.textContent = "แก้ชื่อ";
-          renameButton.setAttribute("aria-label", "เปลี่ยนชื่อ " + column.title);
-          renameButton.addEventListener("click", async function () {
-            if (body.querySelector(".teacher-saving")) return alert("กำลังบันทึกอยู่ กรุณารอสักครู่");
-            const name = prompt("ชื่อหัวข้อคะแนนใหม่", column.title);
-            if (name === null || !name.trim() || name.trim() === column.title) return;
-            try {
-              await sendTeacherAction("teacher_rename_score", {
-                ...room, column: column.column, colId: column.id, title: column.title, newTitle: name.trim()
-              });
-              await loadTeacherScores();
-            } catch (error) { showError(error); }
-          });
-
-          const delButton = document.createElement("button");
-          delButton.type = "button";
-          delButton.className = "teacher-delete-button";
-          delButton.textContent = "ลบ";
-          delButton.setAttribute("aria-label", "ลบคะแนน " + column.title);
-          delButton.addEventListener("click", async function () {
-            if (body.querySelector(".teacher-saving")) return alert("กำลังบันทึกอยู่ กรุณารอสักครู่");
-            if (await deleteTeacherColumn("teacher_delete_score", room, column, "คะแนน", delButton)) {
-              await loadTeacherScores();
-            }
-          });
-
-          const btnRow = document.createElement("div");
-          btnRow.className = "teacher-head-row";
-          btnRow.append(delButton, renameButton);
-          actions.appendChild(btnRow);
-        } else {
-          const badge = document.createElement("span");
-          badge.className = "rounded bg-purple-100 px-1.5 py-0.5 text-[10px] font-semibold text-purple-800";
-          badge.textContent = "คำนวณอัตโนมัติ";
-          actions.appendChild(badge);
-        }
 
         headCell.appendChild(actions);
       });
@@ -3307,6 +3269,21 @@ if (document.readyState === "loading") {
       // คำนวณค่าเริ่มต้นทันทีเมื่อเปิดตาราง
       recalculateAllRows(true);
 
+
+      if (!document.getElementById("score-card-style")) {
+        const st = document.createElement("style");
+        st.id = "score-card-style";
+        st.textContent =
+          ".score-card-actions{display:flex;justify-content:flex-end;align-items:center;gap:.4rem;margin-top:auto;padding-top:.6rem}" +
+          ".score-card-btn{min-height:1.9rem;padding:.15rem .8rem;border-radius:999px;font:inherit;font-size:.78rem;font-weight:600;line-height:1;background:#fff;cursor:pointer;touch-action:manipulation;transition:background .12s,transform .08s}" +
+          ".score-card-btn:active{transform:scale(.96)}" +
+          ".score-card-btn.is-delete{border:1.5px solid #f1a5a5;color:#b91c1c}" +
+          ".score-card-btn.is-delete:hover{background:#fef2f2}" +
+          ".score-card-btn.is-rename{border:1.5px solid #c4b5fd;color:#6d28d9}" +
+          ".score-card-btn.is-rename:hover{background:#f5f3ff}" +
+          ".score-card-btn:disabled{opacity:.5}";
+        document.head.appendChild(st);
+      }
       // การ์ดหัวข้อคะแนน: หน้าตาและขนาดตัวอักษรเหมือนการ์ดในหน้าจัดการงาน
       (function renderScoreCards() {
         const host = controlPanel && controlPanel.parentElement;
@@ -3367,6 +3344,42 @@ if (document.readyState === "loading") {
           due.className = "teacher-card-due";
           due.textContent = n ? "คะแนนเฉลี่ย " + (sum / n).toFixed(2).replace(/\.?0+$/, "") : "";
           card.append(label, title, pending, due);
+
+          const cardActions = document.createElement("div");
+          cardActions.className = "score-card-actions";
+          const delBtn = document.createElement("button");
+          delBtn.type = "button";
+          delBtn.className = "score-card-btn is-delete";
+          delBtn.textContent = "ลบ";
+          delBtn.setAttribute("aria-label", "ลบคะแนน " + col.title);
+          const renBtn = document.createElement("button");
+          renBtn.type = "button";
+          renBtn.className = "score-card-btn is-rename";
+          renBtn.textContent = "แก้ชื่อ";
+          renBtn.setAttribute("aria-label", "เปลี่ยนชื่อ " + col.title);
+          [delBtn, renBtn].forEach(function (b) {
+            b.addEventListener("click", function (e) { e.stopPropagation(); });
+            b.addEventListener("keydown", function (e) { e.stopPropagation(); });
+          });
+          delBtn.addEventListener("click", async function () {
+            if (body.querySelector(".teacher-saving")) return alert("กำลังบันทึกอยู่ กรุณารอสักครู่");
+            if (await deleteTeacherColumn("teacher_delete_score", room, col, "คะแนน", delBtn)) {
+              await loadTeacherScores();
+            }
+          });
+          renBtn.addEventListener("click", async function () {
+            if (body.querySelector(".teacher-saving")) return alert("กำลังบันทึกอยู่ กรุณารอสักครู่");
+            const name = prompt("ชื่อหัวข้อคะแนนใหม่", col.title);
+            if (name === null || !name.trim() || name.trim() === col.title) return;
+            try {
+              await sendTeacherAction("teacher_rename_score", {
+                ...room, column: col.column, colId: col.id, title: col.title, newTitle: name.trim()
+              });
+              await loadTeacherScores();
+            } catch (error) { showError(error); }
+          });
+          cardActions.append(delBtn, renBtn);
+          card.appendChild(cardActions);
 
 
           function go() {
