@@ -1,793 +1,519 @@
-/* exam-split.js — แบ่งคะแนนกลางภาค/ปลายภาคในหน้าจัดการคะแนนของครู และแสดงให้นักเรียนเห็นอัตโนมัติ
-- วางทับไฟล์ exam-split.js เดิมได้ทันที ไม่ต้องแก้ script.js
-- - หน้าครู: แยก 2 การ์ดครึ่ง ๆ (กลางภาค / ปลายภาค), ใส่คะแนนเต็ม, เลือกช่องคะแนนห้ามซ้ำข้ามฝั่ง,
--           เพิ่มคอลัมน์ในตารางพร้อมปุ่มติ๊ก "นักเรียนเห็น / นักเรียนไม่เห็น" และบันทึกขึ้น Supabase อัตโนมัติ
-- - หน้านักเรียน: ดัก event "student-loaded" แล้วแสดงการ์ด "รวมกลางภาค" / "รวมปลายภาค" ในหน้าผลคะแนน
+/* exam-split.js v2 — แบ่งคะแนนกลางภาค/ปลายภาค ในหน้าจัดการคะแนนของครู
+ *
+ * ทำงานแยกจาก script.js (script.js เรียกแค่ 2 จุด):
+ *   ExamSplit.attach({ room, regularCols, students, controlPanel, head, body })  หลังสร้างตารางเสร็จ
+ *   ExamSplit.refresh()                                                          ทุกครั้งที่คำนวณคะแนนใหม่
+ *
+ * วิธีคำนวณ (ต่อกลางภาค/ปลายภาค):
+ *   1) ครูใส่คะแนนเต็มของส่วนนั้น เช่น กลางภาค 45
+ *   2) ติ๊กงานที่นับ และใส่คะแนนเต็มของแต่ละงาน เช่น สอบกลางภาค เต็ม 20
+ *   3) นักเรียนได้ = (คะแนนที่ได้รวม ÷ คะแนนเต็มของงานที่เลือกรวม) × คะแนนเต็มส่วนนั้น ปัดเป็นจำนวนเต็ม
+ *   4) ถ้าตั้งตัวชี้วัด ระบบกระจายคะแนนที่ได้ไปตามคะแนนของแต่ละตัวชี้วัด (จำนวนเต็ม ผลรวมตรงกับคะแนนที่ได้)
+ * ค่าที่ตั้งเก็บในเบราว์เซอร์ (localStorage) ต่อห้อง
  */
 (function () {
   "use strict";
 
-  var PREFIX = "__exam_split__:";
   var PARTS = [
-    {
-      key: "mid",
-      label: "กลางภาค",
-      bg: "#e0f2fe",
-      fg: "#075985",
-      cardBg: "#f0f9ff",
-      cardBorder: "#bae6fd",
-      chipBorder: "#38bdf8",
-      barColor: "#0284c7"
-    },
-    {
-      key: "final",
-      label: "ปลายภาค",
-      bg: "#fce7f3",
-      fg: "#9d174d",
-      cardBg: "#fdf2f8",
-      cardBorder: "#fbcfe8",
-      chipBorder: "#f472b6",
-      barColor: "#db2777"
-    }
+    { key: "mid", label: "กลางภาค", cls: "es-mid" },
+    { key: "final", label: "ปลายภาค", cls: "es-final" }
   ];
-
   var ctx = null;
   var cfg = null;
   var pills = [];
   var ui = {};
-  var visUI = {};
-  var attachSeq = 0;
-  var dirty = false;
+  var popupUpdate = null;
 
-  var syncedKeysByRoom = {};
-  var syncTimers = {};
-  var syncQueue = Promise.resolve();
+  // ---------------------------------------------------------------- ค่าตั้ง
+  function key(room) { return "teacherExamSplit2:" + room.subject + ":" + room.room; }
 
-  function storageKey(room) {
-    return "teacherExamSplit:" + room.subject + ":" + room.room;
+  function posInt(v) {
+    if (v === "" || v == null) return null;
+    var n = Math.floor(Number(v));
+    return isFinite(n) && n > 0 ? n : null;
   }
 
-  function getSyncedSet(roomKey) {
-    if (!syncedKeysByRoom[roomKey]) syncedKeysByRoom[roomKey] = new Set();
-    return syncedKeysByRoom[roomKey];
-  }
+  function emptyPart() { return { full: null, ids: [], pts: {}, ind: [] }; }
 
-  function num(v) {
-    var n = Number(v);
-    return v !== "" && v != null && isFinite(n) && n > 0 ? n : null;
-  }
-
-  function trimStr(v) {
-    return v == null ? "" : String(v).trim();
-  }
-
-  function el(tag, text, style) {
-    var n = document.createElement(tag);
-    if (text != null) n.textContent = text;
-    if (style) n.style.cssText = style;
-    return n;
-  }
-
-  function injectStyles() {
-    if (document.getElementById("exam-split-style")) return;
-    var st = document.createElement("style");
-    st.id = "exam-split-style";
-    st.textContent =
-      ".es-grid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.85rem}" +
-      "@media (max-width:640px){.es-grid{grid-template-columns:1fr}}" +
-      ".es-card{border-radius:.9rem;padding:.95rem 1rem;display:flex;flex-direction:column;gap:.7rem;min-width:0}" +
-      ".es-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding-bottom:.45rem;border-bottom:1px solid rgba(0,0,0,.08)}" +
-      ".es-title{font-size:1rem;font-weight:700;margin:0}" +
-      ".es-badge{font-size:.75rem;font-weight:600;padding:.15rem .55rem;border-radius:999px;white-space:nowrap}" +
-      ".es-full-row{display:flex;align-items:center;flex-wrap:wrap;gap:.5rem;font-size:.85rem}" +
-      ".es-full-input{width:6.2rem;padding:.32rem .55rem;border:1.5px solid #d1d5db;border-radius:.5rem;background:#fff;font-size:.88rem;font-weight:600;color:#111827}" +
-      ".es-full-input:focus{outline:none;border-color:#7c3aed}" +
-      ".es-pick-label{font-size:.8rem;font-weight:600;color:#4b5563}" +
-      ".es-chips{display:flex;flex-wrap:wrap;gap:.4rem}" +
-      ".es-chip{display:inline-flex;align-items:center;gap:.35rem;border:1.5px solid #e5e7eb;border-radius:.5rem;background:#fff;padding:.28rem .6rem;font-size:.8rem;line-height:1.25;user-select:none;transition:all .14s}" +
-      ".es-chip input{width:.95rem;height:.95rem;margin:0;flex:none}" +
-      ".es-chip-tag{font-size:.68rem;font-weight:600;opacity:.85}" +
-      "th[data-es],th[data-es] [data-es-title]{font-weight:800 !important}" +
-      "td[data-es]{font-weight:400 !important}" +
-      ".es-student-bar{margin-top:.5rem;height:.45rem;width:100%;border-radius:999px;background:rgba(0,0,0,.08);overflow:hidden}" +
-      ".es-student-bar>span{display:block;height:100%;border-radius:999px}";
-    document.head.appendChild(st);
-  }
-
-  function parseRemote(visHidden) {
-    var keys = [];
-    var latest = null;
-    var latestTs = -1;
-    (Array.isArray(visHidden) ? visHidden : []).forEach(function (entry) {
-      var raw = trimStr(entry);
-      if (raw.indexOf(PREFIX) !== 0) return;
-      keys.push(raw);
-      try {
-        var obj = JSON.parse(raw.slice(PREFIX.length));
-        var ts = Number(obj && obj.ts) || 0;
-        if (ts >= latestTs) {
-          latestTs = ts;
-          latest = obj;
-        }
-      } catch (e) {}
-    });
-    return { keys: keys, data: latest };
-  }
-
-  function unpack(raw) {
-    if (!raw || typeof raw !== "object") return null;
-    if (raw.m || raw.f) {
-      return {
-        mid: {
-          ids: Array.isArray(raw.m && raw.m.i) ? raw.m.i.map(String) : [],
-          titles: Array.isArray(raw.m && raw.m.t) ? raw.m.t.map(trimStr).filter(Boolean) : [],
-          points: num(raw.m && raw.m.p),
-          visible: raw.m && raw.m.s === 0 ? false : true
-        },
-        final: {
-          ids: Array.isArray(raw.f && raw.f.i) ? raw.f.i.map(String) : [],
-          titles: Array.isArray(raw.f && raw.f.t) ? raw.f.t.map(trimStr).filter(Boolean) : [],
-          points: num(raw.f && raw.f.p),
-          visible: raw.f && raw.f.s === 0 ? false : true
-        }
-      };
-    }
-    return {
-      mid: {
-        ids: Array.isArray(raw.mid && raw.mid.ids) ? raw.mid.ids.map(String) : [],
-        titles: Array.isArray(raw.mid && raw.mid.titles) ? raw.mid.titles.map(trimStr).filter(Boolean) : [],
-        points: num(raw.mid && raw.mid.points),
-        visible: raw.mid && typeof raw.mid.visible === "boolean" ? raw.mid.visible : true
-      },
-      final: {
-        ids: Array.isArray(raw.final && raw.final.ids) ? raw.final.ids.map(String) : [],
-        titles: Array.isArray(raw.final && raw.final.titles) ? raw.final.titles.map(trimStr).filter(Boolean) : [],
-        points: num(raw.final && raw.final.points),
-        visible: raw.final && typeof raw.final.visible === "boolean" ? raw.final.visible : true
-      }
-    };
-  }
-
-  function pack(config) {
-    return {
-      v: 2,
-      ts: Date.now(),
-      m: {
-        i: config.mid.ids,
-        t: config.mid.titles,
-        p: config.mid.points,
-        s: config.mid.visible ? 1 : 0
-      },
-      f: {
-        i: config.final.ids,
-        t: config.final.titles,
-        p: config.final.points,
-        s: config.final.visible ? 1 : 0
-      }
-    };
-  }
-
-  // จัดระเบียบค่าและกันไม่ให้ช่องคะแนนเดียวกันอยู่ทั้งกลางภาคและปลายภาค
-  function normalizeForTeacher(raw, regularCols) {
-    var byId = {};
-    var byTitle = {};
-    (regularCols || []).forEach(function (c) {
-      byId[String(c.id)] = c;
-      byTitle[trimStr(c.title)] = c;
-    });
-
-    var unpacked = unpack(raw) || {};
-    var used = {};
+  function load(room, regularCols) {
+    var saved = null, old = null;
+    try { saved = JSON.parse(localStorage.getItem(key(room)) || "null"); } catch (e) {}
+    try { old = JSON.parse(localStorage.getItem("teacherExamSplit:" + room.subject + ":" + room.room) || "null"); } catch (e) {}
+    var valid = {};
+    regularCols.forEach(function (c) { valid[String(c.id)] = true; });
     var out = {};
-
     PARTS.forEach(function (p) {
-      var s = unpacked[p.key] || {};
-      var ids = [];
-      var titles = [];
-
-      function addCol(col) {
-        if (!col) return;
-        var id = String(col.id);
-        if (used[id]) return;
-        used[id] = true;
-        ids.push(id);
-        titles.push(trimStr(col.title));
+      var s = (saved && saved[p.key]) || null;
+      var part = emptyPart();
+      if (s) {
+        part.full = posInt(s.full);
+        part.ids = (Array.isArray(s.ids) ? s.ids.map(String) : []).filter(function (id) { return valid[id]; });
+        Object.keys(s.pts || {}).forEach(function (id) {
+          if (valid[id] && posInt(s.pts[id])) part.pts[id] = posInt(s.pts[id]);
+        });
+        part.ind = (Array.isArray(s.ind) ? s.ind : []).map(function (x) {
+          return { name: String((x && x.name) || ""), pts: posInt(x && x.pts) || 1 };
+        });
+      } else if (old && old[p.key]) { // นำค่าจากเวอร์ชันแรกมาใช้
+        part.full = posInt(old[p.key].points);
+        part.ids = (Array.isArray(old[p.key].ids) ? old[p.key].ids.map(String) : []).filter(function (id) { return valid[id]; });
       }
-
-      if (Array.isArray(s.ids) && s.ids.length) {
-        s.ids.forEach(function (id) { addCol(byId[String(id)]); });
-      }
-      if (!ids.length && Array.isArray(s.titles) && s.titles.length) {
-        s.titles.forEach(function (t) { addCol(byTitle[trimStr(t)]); });
-      }
-
-      out[p.key] = {
-        ids: ids,
-        titles: titles,
-        points: num(s.points),
-        visible: typeof s.visible === "boolean" ? s.visible : true
-      };
+      out[p.key] = part;
     });
-
     return out;
   }
 
-  function syncTitlesFromCols() {
-    if (!ctx || !cfg) return;
-    var byId = {};
-    (ctx.regularCols || []).forEach(function (c) { byId[String(c.id)] = trimStr(c.title); });
-    PARTS.forEach(function (p) {
-      cfg[p.key].titles = cfg[p.key].ids.map(function (id) { return byId[id]; }).filter(Boolean);
-    });
+  function save() {
+    try { localStorage.setItem(key(ctx.room), JSON.stringify(cfg)); } catch (e) {}
   }
 
-  function loadLocal(room) {
-    try {
-      return JSON.parse(localStorage.getItem(storageKey(room)) || "null");
-    } catch (e) {
-      return null;
-    }
+  // ---------------------------------------------------------------- คำนวณ
+  // กระจาย total เป็นจำนวนเต็มตามสัดส่วน pts (วิธีเศษมากสุด) ผลรวมเท่ากับ total เสมอ
+  function allocate(total, pts) {
+    var sum = pts.reduce(function (a, b) { return a + b; }, 0);
+    if (!sum) return null;
+    var raw = pts.map(function (p) { return total * p / sum; });
+    var base = raw.map(Math.floor);
+    var left = total - base.reduce(function (a, b) { return a + b; }, 0);
+    raw.map(function (r, i) { return { i: i, f: r - Math.floor(r) }; })
+      .sort(function (a, b) { return b.f - a.f || a.i - b.i; })
+      .slice(0, Math.max(0, left))
+      .forEach(function (o) { base[o.i]++; });
+    return base;
   }
 
-  function saveLocal() {
-    if (!ctx || !cfg) return;
-    try {
-      localStorage.setItem(storageKey(ctx.room), JSON.stringify(cfg));
-    } catch (e) {}
-  }
-
-  function scheduleRemoteSave(immediate) {
-    if (!ctx || !cfg || typeof window.__SUPABASE_RPC !== "function") return;
-    var token = "";
-    try { token = sessionStorage.getItem("teacherToken") || ""; } catch (e) {}
-    if (!token) return;
-
-    var roomSnap = { subject: ctx.room.subject, room: String(ctx.room.room) };
-    var rKey = storageKey(roomSnap);
-    var payloadKey = PREFIX + JSON.stringify(pack(cfg));
-
-    clearTimeout(syncTimers[rKey]);
-
-    function runSync() {
-      syncQueue = syncQueue.then(async function () {
-        var syncedSet = getSyncedSet(rKey);
-        try {
-          var prevKeys = Array.from(syncedSet);
-          await window.__SUPABASE_RPC("dash_teacher_set_score_visibility", {
-            p_token: token,
-            p_subject: roomSnap.subject,
-            p_room: roomSnap.room,
-            p_col_title: payloadKey,
-            p_is_hidden: true
-          });
-          syncedSet.add(payloadKey);
-
-          for (var i = 0; i < prevKeys.length; i++) {
-            if (prevKeys[i] === payloadKey) continue;
-            try {
-              await window.__SUPABASE_RPC("dash_teacher_set_score_visibility", {
-                p_token: token,
-                p_subject: roomSnap.subject,
-                p_room: roomSnap.room,
-                p_col_title: prevKeys[i],
-                p_is_hidden: false
-              });
-              syncedSet.delete(prevKeys[i]);
-            } catch (err) {}
-          }
-        } catch (error) {
-          console.error("บันทึกค่ากลางภาค/ปลายภาคไม่สำเร็จ:", error);
-        }
-      });
-    }
-
-    if (immediate) runSync();
-    else syncTimers[rKey] = setTimeout(runSync, 450);
-  }
-
-  function save(immediate) {
-    dirty = true;
-    syncTitlesFromCols();
-    saveLocal();
-    scheduleRemoteSave(immediate);
-  }
-
-  function computeTeacher(student, partKey) {
-    var c = cfg[partKey];
-    var sum = 0;
+  function calc(student, pk) {
+    var c = cfg[pk], raw = 0, pt = 0, n = 0, missing = false;
     ctx.regularCols.forEach(function (col) {
-      if (c.ids.indexOf(String(col.id)) === -1) return;
-      var raw = (student.scores || {})[col.column];
-      var s = trimStr(raw);
-      if (/^-?\d+(\.\d+)?$/.test(s)) sum += Number(s);
+      var id = String(col.id);
+      if (c.ids.indexOf(id) === -1) return;
+      n++;
+      var v = (student.scores || {})[col.column];
+      var s = v == null ? "" : String(v).trim();
+      if (/^-?\d+(\.\d+)?$/.test(s)) raw += Number(s);
+      if (c.pts[id]) pt += c.pts[id]; else missing = true;
     });
-    return Math.round(sum * 100) / 100;
-  }
-
-  function titleOf(p, config) {
-    var c = config[p.key];
-    return "รวม" + p.label + (c.points ? " (เต็ม " + c.points + ")" : "");
-  }
-
-  function syncInputs() {
-    PARTS.forEach(function (p) {
-      var partUI = ui[p.key];
-      if (!partUI || !partUI.fullInput) return;
-      partUI.fullInput.value = cfg[p.key].points ? String(cfg[p.key].points) : "";
-    });
-  }
-
-  function syncCheckboxes() {
-    PARTS.forEach(function (p) {
-      var other = p.key === "mid" ? PARTS[1] : PARTS[0];
-      var myIds = cfg[p.key].ids;
-      var otherIds = cfg[other.key].ids;
-      var partUI = ui[p.key];
-      if (!partUI) return;
-
-      if (partUI.badge) {
-        partUI.badge.textContent = "เลือกแล้ว " + myIds.length + " ช่อง";
-      }
-
-      Object.keys(partUI.items).forEach(function (id) {
-        var item = partUI.items[id];
-        var checkedHere = myIds.indexOf(id) !== -1;
-        var lockedByOther = otherIds.indexOf(id) !== -1;
-
-        item.cb.checked = checkedHere;
-        item.cb.disabled = lockedByOther;
-        item.tag.textContent = lockedByOther ? "(" + other.label + ")" : "";
-        item.tag.style.display = lockedByOther ? "inline" : "none";
-
-        if (lockedByOther) {
-          item.lbl.style.opacity = "0.48";
-          item.lbl.style.cursor = "not-allowed";
-          item.lbl.style.background = "#f3f4f6";
-          item.lbl.style.borderColor = "#e5e7eb";
-          item.lbl.style.color = "#6b7280";
-          item.lbl.style.fontWeight = "400";
-          item.lbl.title = "ช่องนี้ถูกเลือกไว้ใน" + other.label + "แล้ว";
-        } else if (checkedHere) {
-          item.lbl.style.opacity = "1";
-          item.lbl.style.cursor = "pointer";
-          item.lbl.style.background = p.bg;
-          item.lbl.style.borderColor = p.chipBorder;
-          item.lbl.style.color = p.fg;
-          item.lbl.style.fontWeight = "600";
-          item.lbl.title = "";
-        } else {
-          item.lbl.style.opacity = "1";
-          item.lbl.style.cursor = "pointer";
-          item.lbl.style.background = "#ffffff";
-          item.lbl.style.borderColor = "#e5e7eb";
-          item.lbl.style.color = "#374151";
-          item.lbl.style.fontWeight = "400";
-          item.lbl.title = "";
-        }
-      });
-    });
-  }
-
-  function syncHeaderVisUI() {
-    PARTS.forEach(function (p) {
-      var item = visUI[p.key];
-      if (!item) return;
-      var isVisible = !!cfg[p.key].visible;
-      item.checkbox.checked = isVisible;
-      item.textEl.textContent = isVisible ? "นักเรียนเห็น" : "นักเรียนไม่เห็น";
-      item.labelEl.className = isVisible
-        ? "inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-blue-200 bg-blue-50/80 px-2 py-0.5 text-[11px] font-semibold text-blue-700 select-none"
-        : "inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-gray-300 bg-white px-2 py-0.5 text-[11px] font-medium text-gray-500 select-none";
-    });
-  }
-
-  function buildPanel() {
-    injectStyles();
-    var old = document.getElementById("teacher-exam-split-panel");
-    if (old) old.remove();
-    ui = {};
-
-    var panel = el("div", null, "margin-bottom:1rem;color:#374151");
-    panel.id = "teacher-exam-split-panel";
-
-    var grid = el("div");
-    grid.className = "es-grid";
-
-    PARTS.forEach(function (p) {
-      var otherKey = p.key === "mid" ? "final" : "mid";
-      ui[p.key] = { items: {}, badge: null, fullInput: null };
-
-      var card = el("div", null, "border:1.5px solid " + p.cardBorder + ";background:" + p.cardBg);
-      card.className = "es-card";
-
-      // บรรทัดที่ 1: หัวข้อ กลางภาค / ปลายภาค
-      var header = el("div");
-      header.className = "es-head";
-      var h = el("h4", p.label, "color:" + p.fg);
-      h.className = "es-title";
-      var badge = el("span", "", "background:" + p.bg + ";color:" + p.fg);
-      badge.className = "es-badge";
-      ui[p.key].badge = badge;
-      header.append(h, badge);
-      card.appendChild(header);
-
-      // บรรทัดที่ 2: ใส่คะแนนเต็มกลางภาค / ปลายภาค
-      var fullRow = el("div");
-      fullRow.className = "es-full-row";
-      fullRow.appendChild(el("span", "ใส่คะแนนเต็ม" + p.label, "font-weight:600;color:#1f2937"));
-
-      var inp = el("input");
-      inp.type = "number";
-      inp.min = "0";
-      inp.step = "any";
-      inp.className = "es-full-input";
-      inp.placeholder = "เช่น 50";
-      inp.addEventListener("input", function () {
-        cfg[p.key].points = num(inp.value);
-        save(false);
-        refresh();
-      });
-      ui[p.key].fullInput = inp;
-      fullRow.append(inp, el("span", "คะแนน", "color:#6b7280;font-size:.8rem"));
-      card.appendChild(fullRow);
-
-      // บรรทัดที่ 3: เลือกช่องคะแนน (ห้ามเลือกซ้ำกับอีกฝั่ง)
-      var pickLabel = el("div", "เลือกช่องคะแนน:");
-      pickLabel.className = "es-pick-label";
-      card.appendChild(pickLabel);
-
-      var chips = el("div");
-      chips.className = "es-chips";
-      if (!ctx.regularCols.length) {
-        chips.appendChild(el("span", "ยังไม่มีช่องคะแนนในห้องนี้", "font-size:.78rem;color:#9ca3af"));
-      } else {
-        ctx.regularCols.forEach(function (col) {
-          var id = String(col.id);
-          var lbl = el("label");
-          lbl.className = "es-chip";
-          var cb = document.createElement("input");
-          cb.type = "checkbox";
-          cb.addEventListener("change", function () {
-            if (cb.checked && cfg[otherKey].ids.indexOf(id) !== -1) {
-              cb.checked = false;
-              return;
-            }
-            var list = cfg[p.key].ids.filter(function (x) { return x !== id; });
-            if (cb.checked) list.push(id);
-            cfg[p.key].ids = list;
-            save(false);
-            syncCheckboxes();
-            refresh();
-          });
-          var text = el("span", col.title);
-          var tag = el("span", "");
-          tag.className = "es-chip-tag";
-          lbl.append(cb, text, tag);
-          chips.appendChild(lbl);
-          ui[p.key].items[id] = { cb: cb, lbl: lbl, tag: tag };
-        });
-      }
-      card.appendChild(chips);
-      grid.appendChild(card);
-    });
-
-    panel.appendChild(grid);
-
-    syncInputs();
-    syncCheckboxes();
-    return panel;
-  }
-
-  function applyRemoteForTeacher(visHidden, mySeq) {
-    if (mySeq !== attachSeq || !ctx) return;
-    var rKey = storageKey(ctx.room);
-    var syncedSet = getSyncedSet(rKey);
-    var remote = parseRemote(visHidden);
-    remote.keys.forEach(function (k) { syncedSet.add(k); });
-
-    if (remote.data && !dirty) {
-      cfg = normalizeForTeacher(remote.data, ctx.regularCols);
-      saveLocal();
-      syncInputs();
-      syncCheckboxes();
-      syncHeaderVisUI();
-      refresh();
-
-      // ถ้าชื่อคอลัมน์ถูกเปลี่ยน ให้ซิงค์ชื่อใหม่ขึ้น Supabase
-      var oldUnpacked = unpack(remote.data);
-      var titleChanged = PARTS.some(function (p) {
-        return JSON.stringify((oldUnpacked && oldUnpacked[p.key] && oldUnpacked[p.key].titles) || []) !==
-               JSON.stringify(cfg[p.key].titles);
-      });
-      if (titleChanged) scheduleRemoteSave(true);
-    } else if (!remote.data && !dirty) {
-      var hasSelection = cfg.mid.ids.length > 0 || cfg.final.ids.length > 0;
-      if (hasSelection) scheduleRemoteSave(true);
+    if (!(n > 0 && !missing && pt > 0 && c.full)) {
+      return { ready: false, total: Math.round(raw * 100) / 100, raw: raw, ind: null };
     }
+    var total = Math.round(raw / pt * c.full);
+    var indPts = c.ind.map(function (x) { return x.pts; });
+    return { ready: true, total: total, raw: raw, pt: pt, ind: c.ind.length ? allocate(total, indPts) : null };
+  }
+
+  function indSum(pk) {
+    return cfg[pk].ind.reduce(function (a, x) { return a + x.pts; }, 0);
+  }
+
+  // ---------------------------------------------------------------- UI พื้นฐาน
+  function el(tag, cls, text) {
+    var n = document.createElement(tag);
+    if (cls) n.className = cls;
+    if (text != null) n.textContent = text;
+    return n;
+  }
+
+  // ช่องกรอกจำนวนเต็ม (ไม่รับทศนิยม)
+  function intInput(value, onChange, cls) {
+    var i = el("input", cls || "es-num");
+    i.type = "number"; i.min = "1"; i.step = "1"; i.inputMode = "numeric";
+    if (value) i.value = value;
+    i.addEventListener("keydown", function (e) {
+      if (e.key === "." || e.key === "," || e.key === "e" || e.key === "E" || e.key === "-" || e.key === "+") e.preventDefault();
+    });
+    i.addEventListener("input", function () {
+      var n = posInt(i.value);
+      if (i.value !== "" && String(n) !== i.value) i.value = n ? String(n) : "";
+      onChange(n);
+    });
+    return i;
+  }
+
+  function injectStyle() {
+    if (document.getElementById("es-style")) return;
+    var st = document.createElement("style");
+    st.id = "es-style";
+    st.textContent =
+      ".es-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(21rem,1fr));gap:1rem;margin-bottom:1rem}" +
+      ".es-card{border:2px solid var(--es-bd);background:var(--es-bg);border-radius:1.1rem;padding:1.1rem 1.25rem;color:#1f2937}" +
+      ".es-mid{--es-bg:#f0f9ff;--es-bd:#bae6fd;--es-fg:#0c4a6e;--es-soft:#e0f2fe}" +
+      ".es-final{--es-bg:#fdf2f8;--es-bd:#fbcfe8;--es-fg:#831843;--es-soft:#fce7f3}" +
+      ".es-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;padding-bottom:.7rem;border-bottom:1.5px solid rgba(0,0,0,.08);margin-bottom:.9rem}" +
+      ".es-title{margin:0;font-size:1.3rem;font-weight:800;color:var(--es-fg)}" +
+      ".es-badge{background:var(--es-soft);color:var(--es-fg);border-radius:999px;padding:.3rem .8rem;font-size:.8rem;font-weight:600;white-space:nowrap}" +
+      ".es-row{display:flex;flex-wrap:wrap;align-items:center;gap:.6rem;margin:.55rem 0}" +
+      ".es-label{font-size:1rem;font-weight:600}" +
+      ".es-sub{font-size:.9rem;font-weight:700;margin:.9rem 0 .5rem}" +
+      ".es-unit{color:#6b7280;font-size:.95rem}" +
+      ".es-num{width:6rem;padding:.45rem .65rem;border:1.5px solid #d1d5db;border-radius:.75rem;background:#fff;font-size:1.05rem;font-weight:600;color:#111827}" +
+      ".es-num:focus{outline:2px solid var(--es-fg);outline-offset:1px}" +
+      ".es-chips{display:flex;flex-wrap:wrap;gap:.55rem}" +
+      ".es-chip{display:inline-flex;align-items:center;gap:.6rem;background:#fff;border:1.5px solid #e5e7eb;border-radius:.85rem;padding:.45rem .8rem;font-size:.95rem;transition:border-color .12s,box-shadow .12s}" +
+      ".es-chip.on{border-color:var(--es-fg);box-shadow:0 0 0 3px var(--es-soft)}" +
+      ".es-chip label{display:inline-flex;align-items:center;gap:.5rem;cursor:pointer}" +
+      ".es-chip input[type=checkbox]{width:1.15rem;height:1.15rem;accent-color:var(--es-fg)}" +
+      ".es-pts{display:inline-flex;align-items:center;gap:.35rem;padding-left:.6rem;border-left:1.5px solid #e5e7eb;font-size:.85rem;color:#6b7280}" +
+      ".es-pts .es-num{width:4rem;padding:.2rem .4rem;font-size:.9rem;border-radius:.5rem}" +
+      ".es-status{margin:.8rem 0 0;font-size:.82rem;color:#4b5563}" +
+      ".es-status.warn{color:#b45309}.es-status.ok{color:#047857}" +
+      ".es-btn{border:1.5px solid var(--es-fg,#6d28d9);color:var(--es-fg,#6d28d9);background:#fff;border-radius:999px;padding:.4rem 1rem;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer}" +
+      ".es-btn:hover{background:var(--es-soft,#f5f3ff)}" +
+      ".es-btn.solid{background:var(--es-fg,#6d28d9);color:#fff}" +
+      ".es-btn.danger{border-color:#fca5a5;color:#b91c1c;padding:.25rem .65rem}" +
+      ".es-overlay{position:fixed;inset:0;z-index:9999;background:rgba(17,24,39,.55);display:flex;align-items:center;justify-content:center;padding:1rem}" +
+      ".es-modal{background:#fff;border-radius:1.2rem;width:min(52rem,100%);max-height:92vh;overflow:auto;padding:1.25rem 1.4rem;box-shadow:0 20px 50px rgba(0,0,0,.3)}" +
+      ".es-modal h3{margin:0 0 .2rem;font-size:1.2rem;font-weight:800;color:var(--es-fg)}" +
+      ".es-ind-row{display:flex;align-items:center;gap:.5rem;margin:.4rem 0}" +
+      ".es-ind-row .es-name{flex:1;min-width:8rem;padding:.4rem .65rem;border:1.5px solid #d1d5db;border-radius:.7rem;font:inherit}" +
+      ".es-sum{display:inline-block;margin:.5rem 0;padding:.3rem .8rem;border-radius:999px;font-weight:700;font-size:.9rem}" +
+      ".es-sum.ok{background:#d1fae5;color:#065f46}.es-sum.bad{background:#fef3c7;color:#92400e}" +
+      ".es-prev{max-height:38vh;overflow:auto;margin-top:.6rem;border:1px solid #e5e7eb;border-radius:.7rem}" +
+      ".es-prev table{border-collapse:collapse;width:100%;font-size:.85rem}" +
+      ".es-prev th,.es-prev td{border-bottom:1px solid #f1f5f9;padding:.35rem .55rem;text-align:center;white-space:nowrap}" +
+      ".es-prev th{position:sticky;top:0;background:var(--es-soft);color:var(--es-fg)}" +
+      ".es-prev td.l{text-align:left}" +
+      ".es-foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5rem;margin-top:1rem}";
+    document.head.appendChild(st);
+  }
+
+  // ---------------------------------------------------------------- การ์ดกลางภาค/ปลายภาค
+  function buildCard(p) {
+    var c = cfg[p.key];
+    var card = el("div", "es-card " + p.cls);
+
+    var head = el("div", "es-head");
+    head.appendChild(el("h4", "es-title", p.label));
+    var badge = el("span", "es-badge");
+    head.appendChild(badge);
+    card.appendChild(head);
+
+    var row = el("div", "es-row");
+    row.appendChild(el("span", "es-label", "ใส่คะแนนเต็ม" + p.label));
+    row.appendChild(intInput(c.full, function (n) { c.full = n; save(); refresh(); }));
+    row.appendChild(el("span", "es-unit", "คะแนน"));
+    card.appendChild(row);
+
+    card.appendChild(el("div", "es-sub", "เลือกช่องคะแนน แล้วใส่คะแนนเต็มของงานนั้น:"));
+    var chips = el("div", "es-chips");
+    ctx.regularCols.forEach(function (col) {
+      var id = String(col.id);
+      var on = c.ids.indexOf(id) !== -1;
+      var chip = el("div", "es-chip" + (on ? " on" : ""));
+      var lbl = document.createElement("label");
+      var cb = document.createElement("input");
+      cb.type = "checkbox"; cb.checked = on;
+      cb.addEventListener("change", function () {
+        c.ids = c.ids.filter(function (x) { return x !== id; });
+        if (cb.checked) {
+          c.ids.push(id);
+          PARTS.forEach(function (o) { // งานหนึ่งอยู่ได้ส่วนเดียว
+            if (o.key !== p.key) cfg[o.key].ids = cfg[o.key].ids.filter(function (x) { return x !== id; });
+          });
+        }
+        save(); render(); refresh();
+      });
+      lbl.append(cb, document.createTextNode(col.title));
+      chip.appendChild(lbl);
+      if (on) {
+        var pw = el("span", "es-pts");
+        pw.appendChild(el("span", null, "เต็ม"));
+        pw.appendChild(intInput(c.pts[id], function (n) {
+          if (n) c.pts[id] = n; else delete c.pts[id];
+          save(); refresh();
+        }));
+        pw.appendChild(el("span", null, "คะแนน"));
+        chip.appendChild(pw);
+      }
+      chips.appendChild(chip);
+    });
+    card.appendChild(chips);
+
+    card.appendChild(el("div", "es-sub", "ตัวชี้วัด"));
+    var indRow = el("div", "es-row");
+    var indBtn = el("button", "es-btn");
+    indBtn.type = "button";
+    indBtn.addEventListener("click", function () { openIndicators(p); });
+    indRow.appendChild(indBtn);
+    card.appendChild(indRow);
+
+    var status = el("p", "es-status");
+    card.appendChild(status);
+    ui[p.key] = { badge: badge, status: status, indBtn: indBtn };
+    return card;
+  }
+
+  function refreshCards() {
+    PARTS.forEach(function (p) {
+      var u = ui[p.key];
+      if (!u) return;
+      var c = cfg[p.key];
+      var n = c.ids.length;
+      var pt = 0, missing = false;
+      c.ids.forEach(function (id) { if (c.pts[id]) pt += c.pts[id]; else missing = true; });
+      u.badge.textContent = "เลือกแล้ว " + n + " ช่อง";
+      var isum = indSum(p.key);
+      u.indBtn.textContent = c.ind.length
+        ? "📋 ตัวชี้วัด " + c.ind.length + " ข้อ · รวม " + isum + (c.full ? "/" + c.full : "")
+        : "📋 แบ่งตามตัวชี้วัด";
+      var msg, cls = "es-status";
+      if (!c.full) { msg = "ใส่คะแนนเต็ม" + p.label + "ก่อน"; cls += " warn"; }
+      else if (!n) { msg = "ติ๊กช่องคะแนนที่นับเป็น" + p.label; }
+      else if (missing) { msg = "ใส่คะแนนเต็มของงานที่เลือกให้ครบ ตอนนี้แสดงเป็นคะแนนดิบรวม"; cls += " warn"; }
+      else {
+        msg = "✓ งานที่เลือกเต็มรวม " + pt + " คะแนน → แปลงเป็นเต็ม " + c.full + " คะแนน (ปัดเป็นจำนวนเต็ม)";
+        cls += " ok";
+        if (c.ind.length && isum !== c.full) { msg += " · ตัวชี้วัดรวม " + isum + " ยังไม่เท่ากับ " + c.full; cls = "es-status warn"; }
+      }
+      u.status.className = cls;
+      u.status.textContent = msg;
+    });
+  }
+
+  // ---------------------------------------------------------------- ป๊อปอัปตัวชี้วัด
+  function openIndicators(p) {
+    var c = cfg[p.key];
+    closePopup();
+    var overlay = el("div", "es-overlay " + p.cls);
+    overlay.id = "es-popup";
+    var modal = el("div", "es-modal");
+    overlay.appendChild(modal);
+
+    modal.appendChild(el("h3", null, "ตัวชี้วัด — " + p.label + (c.full ? " (เต็ม " + c.full + " คะแนน)" : "")));
+    modal.appendChild(el("p", "es-unit", "กำหนดคะแนนของแต่ละตัวชี้วัดให้รวมเท่าคะแนนเต็ม ระบบจะกระจายคะแนนที่นักเรียนได้จริงไปตามสัดส่วนของแต่ละตัวชี้วัด (เป็นจำนวนเต็มทั้งหมด)"));
+
+    // แบ่งเท่า ๆ กัน
+    var quick = el("div", "es-row");
+    quick.appendChild(el("span", "es-label", "แบ่งอัตโนมัติ จำนวนตัวชี้วัด"));
+    var cnt = intInput(c.ind.length || null, function () {});
+    quick.appendChild(cnt);
+    var eq = el("button", "es-btn", "แบ่งเท่า ๆ กัน");
+    eq.type = "button";
+    eq.addEventListener("click", function () {
+      var n = posInt(cnt.value);
+      if (!c.full) { alert("ใส่คะแนนเต็ม" + p.label + "ก่อน"); return; }
+      if (!n || n > c.full) { alert("จำนวนตัวชี้วัดต้องอยู่ระหว่าง 1 ถึง " + c.full); return; }
+      var each = Math.floor(c.full / n), extra = c.full - each * n;
+      c.ind = [];
+      for (var i = 0; i < n; i++) c.ind.push({ name: "ตัวชี้วัดที่ " + (i + 1), pts: each + (i < extra ? 1 : 0) });
+      save(); buildRows(); update();
+    });
+    quick.appendChild(eq);
+    modal.appendChild(quick);
+
+    var rowsBox = el("div");
+    modal.appendChild(rowsBox);
+    var add = el("button", "es-btn", "+ เพิ่มตัวชี้วัด");
+    add.type = "button";
+    add.addEventListener("click", function () {
+      c.ind.push({ name: "ตัวชี้วัดที่ " + (c.ind.length + 1), pts: 1 });
+      save(); buildRows(); update();
+    });
+    modal.appendChild(add);
+
+    var sum = el("div");
+    modal.appendChild(sum);
+    var prev = el("div", "es-prev");
+    modal.appendChild(prev);
+
+    var foot = el("div", "es-foot");
+    var dl = el("button", "es-btn", "ดาวน์โหลดตารางนี้");
+    dl.type = "button";
+    dl.addEventListener("click", function () { download(p); });
+    var close = el("button", "es-btn solid", "ปิด");
+    close.type = "button";
+    close.addEventListener("click", closePopup);
+    foot.append(dl, close);
+    modal.appendChild(foot);
+
+    function buildRows() {
+      rowsBox.replaceChildren();
+      c.ind.forEach(function (x, i) {
+        var r = el("div", "es-ind-row");
+        var name = el("input", "es-name");
+        name.type = "text"; name.value = x.name; name.placeholder = "ชื่อตัวชี้วัด";
+        name.addEventListener("input", function () { x.name = name.value; save(); update(); });
+        r.appendChild(name);
+        r.appendChild(intInput(x.pts, function (n) { x.pts = n || 1; save(); update(); }));
+        r.appendChild(el("span", "es-unit", "คะแนน"));
+        var del = el("button", "es-btn danger", "ลบ");
+        del.type = "button";
+        del.addEventListener("click", function () { c.ind.splice(i, 1); save(); buildRows(); update(); });
+        r.appendChild(del);
+        rowsBox.appendChild(r);
+      });
+    }
+
+    // อัปเดตสรุปและตารางตัวอย่างในป๊อปอัป (ไม่เรียก popupUpdate ซ้ำเพื่อกันวนลูป)
+    function update() {
+      var s = indSum(p.key);
+      var okSum = c.full && s === c.full && c.ind.length;
+      sum.replaceChildren();
+      sum.appendChild(el("span", "es-sum " + (okSum ? "ok" : "bad"),
+        c.ind.length
+          ? "รวม " + s + (c.full ? " / " + c.full : "") + " คะแนน" + (okSum ? " ✓ ครบ" : (c.full ? (s < c.full ? " · ขาดอีก " + (c.full - s) : " · เกิน " + (s - c.full)) : ""))
+          : "ยังไม่มีตัวชี้วัด"));
+
+      prev.replaceChildren();
+      refreshTable();
+      refreshCards();
+      if (!c.ind.length) return;
+      var first = ctx.students[0] ? calc(ctx.students[0], p.key) : null;
+      if (!first || !first.ready) {
+        prev.appendChild(el("p", "es-status warn", "ยังคำนวณรายคนไม่ได้ — ใส่คะแนนเต็ม" + p.label + " เลือกช่อง และใส่คะแนนเต็มของแต่ละงานให้ครบก่อน"));
+        return;
+      }
+      var t = document.createElement("table");
+      var thead = document.createElement("thead");
+      var hr = document.createElement("tr");
+      ["เลขที่", "ชื่อ-นามสกุล"].concat(c.ind.map(function (x) { return (x.name || "ตัวชี้วัด") + " (" + x.pts + ")"; }), ["รวม"])
+        .forEach(function (h) { hr.appendChild(el("th", null, h)); });
+      thead.appendChild(hr); t.appendChild(thead);
+      var tb = document.createElement("tbody");
+      ctx.students.forEach(function (st) {
+        var r = calc(st, p.key);
+        var tr = document.createElement("tr");
+        tr.appendChild(el("td", null, String(st.number != null ? st.number : (st.no != null ? st.no : ""))));
+        tr.appendChild(el("td", "l", st.name || ""));
+        (r.ind || []).forEach(function (v) { tr.appendChild(el("td", null, String(v))); });
+        tr.appendChild(el("td", null, String(r.total)));
+        tb.appendChild(tr);
+      });
+      t.appendChild(tb);
+      prev.appendChild(t);
+    }
+
+    popupUpdate = update;
+    overlay.addEventListener("mousedown", function (e) { if (e.target === overlay) closePopup(); });
+    document.addEventListener("keydown", escClose);
+    document.body.appendChild(overlay);
+    buildRows();
+    update();
+  }
+
+  function escClose(e) { if (e.key === "Escape") closePopup(); }
+
+  function closePopup() {
+    var o = document.getElementById("es-popup");
+    if (o) o.remove();
+    popupUpdate = null;
+    document.removeEventListener("keydown", escClose);
+  }
+
+  function download(p) {
+    var c = cfg[p.key];
+    if (!c.ind.length) { alert("ยังไม่มีตัวชี้วัด"); return; }
+    var rows = [["เลขที่", "รหัสนักเรียน", "ชื่อ-นามสกุล"].concat(
+      c.ind.map(function (x) { return (x.name || "ตัวชี้วัด") + " (" + x.pts + ")"; }), ["รวม" + p.label + (c.full ? " (เต็ม " + c.full + ")" : "")])];
+    ctx.students.forEach(function (st) {
+      var r = calc(st, p.key);
+      rows.push([st.number != null ? st.number : "", st.id || "", st.name || ""].concat(r.ind || c.ind.map(function () { return ""; }), [r.total]));
+    });
+    var base = "ตัวชี้วัด_" + p.label;
+    if (window.XLSX) {
+      var wb = XLSX.utils.book_new();
+      XLSX.utils.book_append_sheet(wb, XLSX.utils.aoa_to_sheet(rows), p.label);
+      XLSX.writeFile(wb, base + ".xlsx");
+      return;
+    }
+    var csv = rows.map(function (r) {
+      return r.map(function (v) { return '"' + String(v).replace(/"/g, '""') + '"'; }).join(",");
+    }).join("\r\n");
+    var a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob(["\ufeff" + csv], { type: "text/csv;charset=utf-8" }));
+    a.download = base + ".csv";
+    a.click();
+    setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
+  }
+
+  // ---------------------------------------------------------------- แผงหลัก + ตาราง
+  function render() {
+    var old = document.getElementById("teacher-exam-split-panel");
+    var wrap = el("div", "es-wrap");
+    wrap.id = "teacher-exam-split-panel";
+    PARTS.forEach(function (p) { wrap.appendChild(buildCard(p)); });
+    if (old) old.replaceWith(wrap);
+    else if (ctx.controlPanel) ctx.controlPanel.insertAdjacentElement("afterend", wrap);
+    refreshCards();
+  }
+
+  function titleOf(p) {
+    var c = cfg[p.key];
+    return "รวม" + p.label + (c.full ? " (เต็ม " + c.full + ")" : "");
   }
 
   function attach(context) {
-    var mySeq = ++attachSeq;
     ctx = context;
+    injectStyle();
+    closePopup();
+    cfg = load(ctx.room, ctx.regularCols);
     pills = [];
-    visUI = {};
-    dirty = false;
+    ui = {};
 
-    cfg = normalizeForTeacher(loadLocal(ctx.room), ctx.regularCols);
-    saveLocal();
-
-    // ล้างคอลัมน์เดิม (กรณีวาดตารางซ้ำ)
     [ctx.head, ctx.body].forEach(function (root) {
-      if (!root) return;
       Array.prototype.forEach.call(root.querySelectorAll("[data-es]"), function (n) { n.remove(); });
     });
+    var stale = document.getElementById("teacher-exam-split-panel");
+    if (stale) stale.remove();
+    render();
 
-    if (ctx.controlPanel) ctx.controlPanel.insertAdjacentElement("afterend", buildPanel());
-
-    // แทรกคอลัมน์ก่อน "รวมคะแนน"
+    // แทรกคอลัมน์ก่อน "รวมคะแนน": 4 คอลัมน์แรก + ช่องคะแนนทั่วไป
     var at = 4 + ctx.regularCols.length;
-    var headRow = ctx.head && ctx.head.querySelector("tr");
+    var headRow = ctx.head.querySelector("tr");
     if (headRow) {
-      var ref = headRow.children[at] || null;
-      var sampleTh = headRow.children[4] || ref || headRow.children[0];
-      var sampleTitle = sampleTh && (sampleTh.querySelector("span, div") || sampleTh);
-      var targetWeight = "800";
-      if (sampleTitle && window.getComputedStyle) {
-        var computedW = parseInt(window.getComputedStyle(sampleTitle).fontWeight, 10);
-        if (computedW && computedW > 800) targetWeight = String(computedW);
-      }
-
+      var hRef = headRow.children[at] || null;
       PARTS.forEach(function (p) {
-        var th = document.createElement("th");
-        th.className = (sampleTh && sampleTh.className) || "px-3 py-3 text-center text-sm font-extrabold text-gray-700";
-        th.style.setProperty("font-weight", targetWeight, "important");
-        th.style.textAlign = "center";
-        th.style.verticalAlign = "middle";
+        var th = el("th", null, titleOf(p));
+        th.className = "px-3 py-3 text-left text-sm font-semibold text-gray-700";
         th.dataset.es = p.key;
-
-        var titleSpan = el("span", titleOf(p, cfg));
-        titleSpan.style.setProperty("font-weight", targetWeight, "important");
-        titleSpan.dataset.esTitle = p.key;
-        th.appendChild(titleSpan);
-
-        // ปุ่มติ๊ก "นักเรียนเห็น / นักเรียนไม่เห็น" บนหัวตาราง
-        var actions = document.createElement("div");
-        actions.className = "teacher-head-actions mt-1 flex flex-col items-center justify-center gap-1.5";
-        actions.style.width = "100%";
-        actions.style.textAlign = "center";
-
-        var visLabel = document.createElement("label");
-        var visCb = document.createElement("input");
-        visCb.type = "checkbox";
-        visCb.className = "h-3.5 w-3.5 cursor-pointer rounded border-gray-300 accent-blue-600";
-        var visText = document.createElement("span");
-        visLabel.append(visCb, visText);
-
-        visCb.addEventListener("change", function () {
-          cfg[p.key].visible = visCb.checked;
-          syncHeaderVisUI();
-          save(true);
-        });
-
-        visUI[p.key] = { checkbox: visCb, textEl: visText, labelEl: visLabel };
-        actions.appendChild(visLabel);
-        th.appendChild(actions);
-
-        headRow.insertBefore(th, ref);
+        headRow.insertBefore(th, hRef);
       });
-      syncHeaderVisUI();
     }
-
     Array.prototype.forEach.call(ctx.body.children, function (tr, i) {
       var ref = tr.children[at] || null;
       PARTS.forEach(function (p) {
-        var td = document.createElement("td");
-        td.className = "px-3 py-3 text-center text-sm font-normal text-gray-700";
-        td.style.setProperty("font-weight", "400", "important");
-        td.style.textAlign = "center";
-        td.style.verticalAlign = "middle";
+        var td = el("td");
+        td.className = "px-3 py-3 text-gray-700";
         td.dataset.es = p.key;
+        var pill = el("div");
+        pill.style.cssText = "display:inline-block;min-width:4.5rem;border-radius:.5rem;padding:.375rem .75rem;text-align:center;font-size:.875rem;font-weight:700;" +
+          (p.key === "mid" ? "background:#e0f2fe;color:#075985" : "background:#fce7f3;color:#9d174d");
+        td.appendChild(pill);
         tr.insertBefore(td, ref);
-        pills.push({ part: p, student: ctx.students[i], el: td });
+        pills.push({ part: p, student: ctx.students[i], el: pill });
       });
     });
-
-    if (ctx.body && !ctx.body.dataset.esLive) {
-      ctx.body.dataset.esLive = "1";
-      ["input", "change", "paste"].forEach(function (ev) {
-        ctx.body.addEventListener(ev, function () { setTimeout(refresh, 0); });
-      });
-    }
-
     refresh();
-
-    // ดึงค่าที่บันทึกไว้บน Supabase ของห้องนี้มาซิงค์อัตโนมัติ
-    if (Array.isArray(ctx.visHidden)) {
-      applyRemoteForTeacher(ctx.visHidden, mySeq);
-    } else if (typeof window.__SUPABASE_RPC === "function") {
-      window.__SUPABASE_RPC("dash_get_score_visibility", {
-        p_subject: ctx.room.subject,
-        p_room: String(ctx.room.room)
-      }).then(function (res) {
-        applyRemoteForTeacher((res && res.hidden) || [], mySeq);
-      }).catch(function () {});
-    }
   }
 
-  function refresh() {
+  // อัปเดตหัวคอลัมน์และค่าในตาราง
+  function refreshTable() {
     if (!ctx || !cfg) return;
     var headRow = ctx.head && ctx.head.querySelector("tr");
     if (headRow) {
       PARTS.forEach(function (p) {
-        var t = headRow.querySelector('[data-es-title="' + p.key + '"]');
-        if (t) t.textContent = titleOf(p, cfg);
+        var th = headRow.querySelector('[data-es="' + p.key + '"]');
+        if (th) th.textContent = titleOf(p);
       });
     }
     pills.forEach(function (x) {
       if (!x.student) return;
-      var v = computeTeacher(x.student, x.part.key);
-      x.el.textContent = String(v);
-      var over = cfg[x.part.key].points && v > cfg[x.part.key].points;
-      x.el.style.color = over ? "#dc2626" : "";
-      x.el.title = over ? "เกินคะแนนเต็มที่ตั้งไว้" : "";
+      var r = calc(x.student, x.part.key);
+      var full = cfg[x.part.key].full;
+      x.el.textContent = String(r.total);
+      var over = r.ready && full && r.total > full;
+      x.el.style.outline = over ? "2px solid #dc2626" : (r.ready ? "" : "2px dashed #9ca3af");
+      x.el.title = over ? "เกินคะแนนเต็มที่ตั้งไว้"
+        : (r.ready ? "คะแนนดิบ " + r.raw + " จากเต็ม " + r.pt + " แปลงเป็นเต็ม " + full
+          : "ตั้งค่ายังไม่ครบ จึงแสดงเป็นคะแนนดิบรวมของช่องที่เลือก");
     });
   }
 
-  // แสดงการ์ดคะแนน "รวมกลางภาค" และ "รวมปลายภาค" ในหน้านักเรียน (#exam-grid)
-  function renderStudent(opts) {
-    if (!opts || !opts.examGrid || !opts.examSection) return;
-    injectStyles();
-
-    Array.prototype.forEach.call(
-      opts.examGrid.querySelectorAll("[data-es-student]"),
-      function (n) { n.remove(); }
-    );
-
-    var remote = parseRemote(opts.visHidden);
-    var sCfg = unpack(remote.data || (opts.room ? loadLocal(opts.room) : null));
-    if (!sCfg) return;
-
-    var scoreMap = {};
-    (opts.rawExams || []).forEach(function (e) {
-      if (!e || !e.name) return;
-      var s = trimStr(e.score);
-      if (/^-?\d+(\.\d+)?$/.test(s)) {
-        scoreMap[trimStr(e.name)] = Number(s);
-      }
-    });
-
-    // แทรกไว้ก่อนการ์ด "รวมคะแนน"
-    var beforeNode = null;
-    Array.prototype.forEach.call(opts.examGrid.children, function (card) {
-      if (beforeNode) return;
-      var titleEl = card.querySelector("p");
-      if (titleEl && /^รวมคะแนน$/i.test(trimStr(titleEl.textContent))) {
-        beforeNode = card;
-      }
-    });
-
-    var added = 0;
-    PARTS.forEach(function (p) {
-      var partCfg = sCfg[p.key];
-      if (!partCfg || !partCfg.visible || !partCfg.titles || !partCfg.titles.length) return;
-
-      var sum = 0;
-      partCfg.titles.forEach(function (title) {
-        if (Object.prototype.hasOwnProperty.call(scoreMap, title)) {
-          sum += scoreMap[title];
-        }
-      });
-      sum = Math.round(sum * 100) / 100;
-
-      var card = document.createElement("div");
-      card.dataset.esStudent = p.key;
-      card.className = "rounded-xl p-4 shadow-sm";
-      card.style.cssText =
-        "border-left:4px solid " + p.barColor + ";background:" + p.cardBg + ";border-top:1px solid " + p.cardBorder + ";border-right:1px solid " + p.cardBorder + ";border-bottom:1px solid " + p.cardBorder;
-
-      var titleP = el("p", "รวม" + p.label, "font-weight:600;font-size:.875rem;color:" + p.fg + ";margin:0");
-      var valText = partCfg.points ? (sum + " / " + partCfg.points) : String(sum);
-      var scoreP = el("p", valText, "font-size:1.25rem;font-weight:700;color:" + p.fg + ";margin:.45rem 0 0");
-      card.append(titleP, scoreP);
-
-      if (partCfg.points) {
-        var pct = Math.max(0, Math.min(100, (sum / partCfg.points) * 100));
-        var barWrap = el("div");
-        barWrap.className = "es-student-bar";
-        var bar = el("span", null, "width:" + pct + "%;background:" + p.barColor);
-        barWrap.appendChild(bar);
-        card.appendChild(barWrap);
-        card.appendChild(el("p", "คะแนนเต็ม " + partCfg.points + " คะแนน", "font-size:.75rem;color:#6b7280;margin:.35rem 0 0"));
-      }
-
-      opts.examGrid.insertBefore(card, beforeNode);
-      added++;
-    });
-
-    if (added > 0) {
-      opts.examSection.classList.remove("hidden");
-    }
+  function refresh() {
+    if (!ctx || !cfg) return;
+    refreshTable();
+    refreshCards();
+    if (popupUpdate) popupUpdate();
   }
 
-  // ดักเหตุการณ์จาก script.js เมื่อนักเรียนค้นหาคะแนนเสร็จ เพื่อแสดงกลางภาค/ปลายภาคอัตโนมัติ
-  var studentSeq = 0;
-  var studentObserver = null;
-
-  window.addEventListener("student-loaded", function (event) {
-    var detail = event && event.detail;
-    if (!detail || !detail.data) return;
-
-    var seq = ++studentSeq;
-    if (studentObserver) {
-      studentObserver.disconnect();
-      studentObserver = null;
-    }
-
-    var roomObj = { subject: detail.subject, room: String(detail.room) };
-    var rawExams = detail.data.exams || detail.data.scores || [];
-    var visHidden = [];
-    var visDone = false;
-
-    function tryRender() {
-      if (seq !== studentSeq || !visDone) return;
-      var results = document.getElementById("results");
-      var examGrid = document.getElementById("exam-grid");
-      var examSection = document.getElementById("exam-section");
-      if (!results || !examGrid || !examSection) return;
-      if (results.classList.contains("hidden")) return;
-
-      if (studentObserver) {
-        studentObserver.disconnect();
-        studentObserver = null;
-      }
-      renderStudent({
-        examSection: examSection,
-        examGrid: examGrid,
-        rawExams: rawExams,
-        room: roomObj,
-        visHidden: visHidden
-      });
-    }
-
-    var resultsEl = document.getElementById("results");
-    if (resultsEl && resultsEl.classList.contains("hidden") && window.MutationObserver) {
-      studentObserver = new MutationObserver(function () {
-        if (!resultsEl.classList.contains("hidden")) {
-          setTimeout(tryRender, 0);
-        }
-      });
-      studentObserver.observe(resultsEl, { attributes: true, attributeFilter: ["class"] });
-    }
-
-    var fetchVis = typeof window.__SUPABASE_RPC === "function"
-      ? window.__SUPABASE_RPC("dash_get_score_visibility", {
-          p_subject: roomObj.subject,
-          p_room: roomObj.room
-        }).then(function (res) {
-          return (res && Array.isArray(res.hidden)) ? res.hidden : [];
-        }).catch(function () { return []; })
-      : Promise.resolve([]);
-
-    fetchVis.then(function (hidden) {
-      if (seq !== studentSeq) return;
-      visHidden = hidden;
-      visDone = true;
-      setTimeout(tryRender, 0);
-    });
-  });
-
-  // ล้างแผงเมื่อครูออกจากระบบหรือกลับหน้าแรก
-  window.addEventListener("click", function (event) {
-    if (event.target && event.target.closest && event.target.closest("#teacher-dashboard-logout, #home-button")) {
-      var panel = document.getElementById("teacher-exam-split-panel");
-      if (panel) panel.remove();
-      ctx = null;
-    }
-  }, true);
-
-  window.ExamSplit = {
-    attach: attach,
-    refresh: refresh,
-    renderStudent: renderStudent
-  };
+  window.ExamSplit = { attach: attach, refresh: refresh };
 })();
