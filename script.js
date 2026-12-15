@@ -3547,8 +3547,8 @@ if (document.readyState === "loading") {
     const bar = make("div", "tap-bar");
     bar.appendChild(count);
     const modes = make("div", "tap-modes");
-    const modeButtons = ["submitted", "late", "absent"].map(function (key) {
-      const b = make("button", "", "รับเป็น " + TAP_LABELS[key]);
+    const modeButtons = ["submitted", "late", "absent", "no_permission"].map(function (key) {
+      const b = make("button", "", key === "no_permission" ? "ไม่มีสิทธิ์ส่ง" : TAP_LABELS[key]);
       b.type = "button";
       b.onclick = function () { mode = key; render(); };
       modes.appendChild(b);
@@ -3578,8 +3578,8 @@ if (document.readyState === "loading") {
       b.appendChild(make("strong", "", x.no));
       if (x.status !== "missing") b.appendChild(make("span", "", TAP_LABELS[x.status] || x.status));
       b.setAttribute("aria-label", "เลขที่ " + x.no + " " + (x.st.name || "") + " " + (TAP_LABELS[x.status] || ""));
-      b.setAttribute("aria-pressed", String(x.status === "submitted" || x.status === "late" || (x.tapped && x.status === "absent")));
-      if (onClick && x.status !== "no_permission") b.onclick = function () { onClick(x); };
+      b.setAttribute("aria-pressed", String(x.status === "submitted" || x.status === "late" || (x.tapped && (x.status === "absent" || x.status === "no_permission"))));
+      if (onClick && (x.status !== "no_permission" || x.tapped)) b.onclick = function () { onClick(x); };
       else b.disabled = true;
       return b;
     }
@@ -3600,7 +3600,7 @@ if (document.readyState === "loading") {
     }
 
     function tap(x) {
-      const done = x.status === "submitted" || x.status === "late" || (x.tapped && x.status === "absent");
+      const done = x.status === "submitted" || x.status === "late" || (x.tapped && (x.status === "absent" || x.status === "no_permission"));
       if (done && !x.tapped && !confirm("เลขที่ " + x.no + " " + (x.st.name || "") + " บันทึกว่า" + TAP_LABELS[x.status] + "ไว้ก่อนแล้ว\nเปลี่ยนเป็นยังไม่ส่งใช่ไหม")) return;
       // แตะซ้ำ = กลับเป็นสถานะก่อนแตะ (เช่น ไม่มาโรงเรียน)
       const next = done ? (x.tapped ? x.before : "missing") : mode;
