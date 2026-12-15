@@ -1217,7 +1217,7 @@ function initTeacherLogin() {
         await requestTeacherOverview();
       } finally {
         overviewRefreshButton.disabled = false;
-        overviewRefreshButton.textContent = "↻ รีเฟรชข้อมูล";
+        overviewRefreshButton.textContent = "รีเฟรชข้อมูล";
       }
     });
   }
@@ -1497,8 +1497,8 @@ if (document.readyState === "loading") {
       btn = document.createElement("button");
       btn.type = "button";
       btn.id = id;
-      btn.className = "teacher-tool-button";
-      btn.textContent = "📥 ส่งออก Excel (.csv)";
+      btn.className = "teacher-tool-button dl-btn";
+      btn.textContent = "ส่งออก Excel (.csv)";
       const anchor = document.getElementById(anchorId);
       if (anchor && anchor.parentElement) {
         anchor.parentElement.insertBefore(btn, anchor);
@@ -1799,8 +1799,8 @@ if (document.readyState === "loading") {
       btn = document.createElement("button");
       btn.type = "button";
       btn.id = id;
-      btn.className = "teacher-tool-button";
-      btn.textContent = "🖨️ ดาวน์โหลด PDF";
+      btn.className = "teacher-tool-button dl-btn";
+      btn.textContent = "ดาวน์โหลด PDF";
       const after = document.getElementById(afterId);
       if (after && after.parentElement) after.insertAdjacentElement("afterend", btn);
     }
@@ -2318,8 +2318,8 @@ if (document.readyState === "loading") {
       lastWork = { room: room, assignments: assignments, students: students, hiddenWorkSet: hiddenWorkSet };
       ensureExportButton("teacher-export-jobs", "teacher-add-job", cards, exportTeacherWorkExcel);
       ensurePdfButton("teacher-pdf-jobs", "teacher-export-jobs", exportTeacherWorkPdf);
-      ensurePdfButton("teacher-pdf-missing", "teacher-pdf-jobs", exportMissingReportPdf).textContent = "🖨️ รายงานค้างส่งรายคน";
-      ensurePdfButton("teacher-backup-room", "teacher-pdf-missing", backupRoomCsv).textContent = "💾 สำรองทั้งห้อง (งาน+คะแนน)";
+      ensurePdfButton("teacher-pdf-missing", "teacher-pdf-jobs", exportMissingReportPdf).textContent = "รายงานค้างส่งรายคน";
+      ensurePdfButton("teacher-backup-room", "teacher-pdf-missing", backupRoomCsv).textContent = "สำรองทั้งห้อง (งาน+คะแนน)";
 
       const workVisControls = [];
       function updateWorkVisibilityControls() {
@@ -3593,7 +3593,7 @@ if (document.readyState === "loading") {
       doneBtn.textContent = summary ? "กลับไปรับงานต่อ" : "เสร็จ ดูคนที่เหลือ";
       fillTapGrid(body, summary ? left : list, summary, function (x) { return card(x, summary ? null : tap); });
       if (summary) {
-        const title = make("p", "tap-count", left.length ? "เลขที่ที่ยังไม่ส่ง " + left.length + " คน" : "ส่งครบแล้ว 🎉");
+        const title = make("p", "tap-count", left.length ? "เลขที่ที่ยังไม่ส่ง " + left.length + " คน" : "ส่งครบแล้ว");
         title.style.textAlign = "center";
         body.insertBefore(title, body.firstChild);
       }
@@ -3608,7 +3608,7 @@ if (document.readyState === "loading") {
       x.tapped = !done;
       x.status = next;
       x.waiting++;
-      msg.textContent = (done ? "ยกเลิก " : "✓ ") + "เลขที่ " + x.no + " " + (x.st.name || "") + (done ? "" : " " + TAP_LABELS[next]);
+      msg.textContent = (done ? "ยกเลิก " : "") + "เลขที่ " + x.no + " " + (x.st.name || "") + (done ? "" : " " + TAP_LABELS[next]);
       render();
       x.queue = x.queue.then(async function () {
         try {
@@ -3621,7 +3621,7 @@ if (document.readyState === "loading") {
           if (next !== "submitted" && x.st.deltas) x.st.deltas[idx] = 0;
         } catch (error) {
           if (x.status === next) { x.status = x.saved; x.tapped = false; }
-          msg.textContent = "⚠️ เลขที่ " + x.no + " บันทึกไม่สำเร็จ กรุณาแตะใหม่";
+          msg.textContent = "เลขที่ " + x.no + " บันทึกไม่สำเร็จ กรุณาแตะใหม่";
         }
         x.waiting--;
         render();
@@ -3772,7 +3772,7 @@ if (document.readyState === "loading") {
           if (result && result.success === false) throw new Error(result.message);
         } catch (error) {
           if (clean(scores[col.column]) === value) scores[col.column] = before;
-          msg.textContent = "⚠️ เลขที่ " + studentNumber(st) + " บันทึกไม่สำเร็จ กรุณากรอกใหม่";
+          msg.textContent = "เลขที่ " + studentNumber(st) + " บันทึกไม่สำเร็จ กรุณากรอกใหม่";
         }
         st.tapSaving--;
         render();
@@ -3785,13 +3785,13 @@ if (document.readyState === "loading") {
       if (!picked || typed === null) return true;
       const value = typed.replace(/\.$/, "");
       if (value !== "" && !/^\d*\.?\d+$/.test(value)) {
-        msg.textContent = "⚠️ ตัวเลขไม่ถูกต้อง";
+        msg.textContent = "ตัวเลขไม่ถูกต้อง";
         return false;
       }
       const st = picked.st;
       typed = null;
       const text = value === "" ? "" : String(Number(value));
-      msg.textContent = "✓ เลขที่ " + picked.no + " " + (st.name || "") + " " + (text === "" ? "ลบคะแนนแล้ว" : "ได้ " + text);
+      msg.textContent = "เลขที่ " + picked.no + " " + (st.name || "") + " " + (text === "" ? "ลบคะแนนแล้ว" : "ได้ " + text);
       save(st, column, text);
       return true;
     }
@@ -3842,7 +3842,7 @@ if (document.readyState === "loading") {
         if (old === text) { msg.textContent = "เลขที่ " + x.no + " มีคะแนน " + text + " อยู่แล้ว"; return; }
         if (old !== "" && !confirm("เลขที่ " + x.no + " " + (st.name || "") + " มีคะแนน " + old + " อยู่แล้ว\nเปลี่ยนเป็น " + text + " ใช่ไหม")) return;
         undo[key] = { from: old, to: text };
-        msg.textContent = "✓ เลขที่ " + x.no + " " + (st.name || "") + " ได้ " + text;
+        msg.textContent = "เลขที่ " + x.no + " " + (st.name || "") + " ได้ " + text;
         save(st, column, text);
       }
       render();
@@ -3876,7 +3876,7 @@ if (document.readyState === "loading") {
         } : mode === "each" ? pick : giveSame);
       });
       if (summary) {
-        body.insertBefore(make("p", "tap-count", left.length ? "เลขที่ที่ยังไม่มีคะแนน " + left.length + " คน" : "มีคะแนนครบทุกคนแล้ว 🎉"), body.firstChild);
+        body.insertBefore(make("p", "tap-count", left.length ? "เลขที่ที่ยังไม่มีคะแนน " + left.length + " คน" : "มีคะแนนครบทุกคนแล้ว"), body.firstChild);
         body.firstChild.style.textAlign = "center";
       }
     }
@@ -4450,7 +4450,7 @@ if (document.readyState === "loading") {
           ta.remove();
         }
         const old = copy.textContent;
-        copy.textContent = ok ? "คัดลอกแล้ว ✓" : "คัดลอกไม่ได้";
+        copy.textContent = ok ? "คัดลอกแล้ว" : "คัดลอกไม่ได้";
         setTimeout(function () { copy.textContent = old; }, 1800);
       };
     }
@@ -4477,7 +4477,7 @@ if (document.readyState === "loading") {
       lines.push("• " + a.title + (due ? " (ส่งภายใน " + due + ")" : "") + " ค้าง " + list.length + " คน");
       lines.push("  เลขที่ " + list.map(function (st) { return st.number || st.id; }).join(", "));
     });
-    if (!any) lines.push("ไม่มีงานค้างส่ง 🎉");
+    if (!any) lines.push("ไม่มีงานค้างส่ง");
     return lines.join("\n");
   }
 
@@ -5047,7 +5047,7 @@ if (document.readyState === "loading") {
           "",
           scope.mode !== "room" ? [0, 2] : [1]
         ));
-      } else d.appendChild(el("p", "analytics-empty", "ทุกคนเคยเข้ามาตรวจแล้ว 🎉"));
+      } else d.appendChild(el("p", "analytics-empty", "ทุกคนเคยเข้ามาตรวจแล้ว"));
       d.appendChild(el("p", "analytics-note-block", "นับจากประวัติการเข้าดูทั้งหมดที่บันทึกไว้"));
       box.appendChild(d);
     }
@@ -5278,7 +5278,7 @@ if (document.readyState === "loading") {
         const b = make("button", "tap-card" + (on ? " is-picked" : ""));
         b.type = "button";
         b.appendChild(make("strong", "", x.no));
-        if (on) b.appendChild(make("span", "", "✓"));
+        if (on) b.appendChild(make("span", "", "เลือก"));
         b.setAttribute("aria-pressed", String(on));
         b.setAttribute("aria-label", "เลขที่ " + x.no + " " + (x.st.name || ""));
         b.onclick = function () {
@@ -5760,7 +5760,7 @@ function renderDueCalendar(assignments) {
     const done = ['done', 'late'].includes(a.status);
     const row = document.createElement('p');
     row.className = 'due-calendar-item' + (done ? ' is-done' : '');
-    row.textContent = (done ? '✓ ' : '• ') + a.name + (done ? ' (ส่งแล้ว)' : '');
+    row.textContent = (done ? '' : '• ') + a.name + (done ? ' (ส่งแล้ว)' : '');
     list.appendChild(row);
   });
 }
