@@ -2556,7 +2556,8 @@ if (document.readyState === "loading") {
         "รหัสนักเรียน",
         "ชื่อ-นามสกุล",
         "เลขที่",
-        selectedAssignment.title
+        selectedAssignment.title,
+        "สรุปทุกงาน"
       ];
 
       makeHeaderRow(head, titles);
@@ -2723,6 +2724,7 @@ if (document.readyState === "loading") {
               (student.statuses || (student.statuses = []))[selectedAssignment.column - 5] = newValue;
               if (newValue !== "submitted" && student.deltas) student.deltas[selectedAssignment.column - 5] = 0;
               refreshWorkCards();
+              refreshSummaryCells();
             } catch (error) {
               showError(error);
               select.value = current;
@@ -2743,6 +2745,10 @@ if (document.readyState === "loading") {
           if (select.value !== "submitted") { badge.textContent = ""; badge.className = "teacher-delta-badge"; }
         });
         tr.appendChild(td);
+        const sumTd = makeCell(wcSummaryText(student));
+        sumTd.classList.add("teacher-summary-cell");
+        sumTd.dataset.sumFor = String(student.id);
+        tr.appendChild(sumTd);
         body.appendChild(tr);
       });
 
@@ -3917,6 +3923,337 @@ if (document.readyState === "loading") {
     render();
   }
 
+
+  // ===================================================
+  // คำนวณคะแนนงาน: แปลงสถานะการส่งงานเป็นคะแนนเก็บ แล้วส่งเข้าตารางคะแนน
+  // ===================================================
+  function wcKey(room) { return "workCalc:" + room.subject + ":" + room.room; }
+  function wcLoad(room) { try { return JSON.parse(localStorage.getItem(wcKey(room))) || null; } catch (e) { return null; } }
+  function wcSave(room, cfg) { try { localStorage.setItem(wcKey(room), JSON.stringify(cfg)); } catch (e) {} }
+  function wcFloor(v) { return Math.floor(v * 100 + 1e-9) / 100; }
+  function wcAddedKey(room, colId) { return "workCalcAdded:" + room.subject + ":" + room.room + ":" + colId; }
+  function wcReadAdded(room, colId) { try { return JSON.parse(localStorage.getItem(wcAddedKey(room, colId))) || {}; } catch (e) { return {}; } }
+  function wcMarkAdded(room, colId, id, before) {
+    try { const m = wcReadAdded(room, colId); m[id] = before; localStorage.setItem(wcAddedKey(room, colId), JSON.stringify(m)); } catch (e) {}
+  }
+
+  function wcPicked(cfg) {
+    const all = (lastWork && lastWork.assignments) || [];
+    if (!cfg || !Array.isArray(cfg.picked)) return all;
+    const set = new Set(cfg.picked.map(String));
+    const got = all.filter(function (a) { return set.has(String(a.id)); });
+    return got;
+  }
+
+  // คืน {n, sub, late, miss, excl, per, score}  (score เป็น null เมื่อยังไม่ได้ตั้งคะแนนรวม)
+  function wcCompute(student, assigns, cfg) {
+    let sub = 0, late = 0, miss = 0, excl = 0, delta = 0;
+    assigns.forEach(function (a) {
+      const i = Number(a.column) - 5;
+      const st = (student.statuses || [])[i] || "missing";
+      if (st === "submitted") { sub++; delta += Number((student.deltas || [])[i] || 0) || 0; }
+      else if (st === "late") late++;
+      else if (st === "no_permission") excl++;
+      else if (st === "absent") { if (cfg && cfg.absentMode === "exclude") excl++; else miss++; }
+      else miss++;
+    });
+    const n = assigns.length;
+    const counted = n - excl;
+    const out = { n: n, counted: counted, sub: sub, late: late, miss: miss, excl: excl, per: 0, score: null };
+    const total = cfg ? Number(cfg.total) : 0;
+    if (!(total > 0) || !n) return out;
+    if (counted <= 0) { out.score = 0; return out; }
+    const per = total / counted;
+    out.per = per;
+    const lateVal = Number(cfg.lateVal) || 0;
+    const lateEach = cfg.lateMode === "deduct" ? Math.max(0, per - lateVal) : per * Math.min(100, Math.max(0, lateVal)) / 100;
+    let raw = sub * per + late * lateEach;
+    if (cfg.useDelta !== false) raw += delta;
+    out.score = wcFloor(Math.max(0, raw));
+    return out;
+  }
+
+  function wcSummaryText(student) {
+    if (!lastWork || !lastWork.assignments.length) return "";
+    const cfg = wcLoad(lastWork.room);
+    const r = wcCompute(student, wcPicked(cfg), cfg);
+    if (!r.n) return "";
+    let t = "ส่ง " + (r.sub + r.late) + "/" + r.counted + " ชิ้น";
+    if (r.late) t += " · ช้า " + r.late;
+    if (r.score !== null) t += " · ได้ " + r.score + "/" + Number(cfg.total);
+    return t;
+  }
+
+  const WC_CSS =
+    ".wc-layer{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;z-index:1200;background:rgba(30,20,60,.55);display:flex;align-items:center;justify-content:center;padding:10px}" +
+    "body.tap-open #contact-teacher{display:none!important}" +
+    ".wc-box{width:100%;max-width:760px;max-height:100%;display:flex;flex-direction:column;background:#fff;border-radius:1.1rem;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden}" +
+    ".wc-head{padding:.8rem 1rem .3rem;font-weight:700;color:#374151;font-size:1.05rem}" +
+    ".wc-main{flex:1;min-height:0;overflow:auto;padding:.3rem 1rem .6rem;display:flex;flex-direction:column;gap:.7rem}" +
+    ".wc-main label{display:block;font-size:.8rem;color:#4b5563}" +
+    ".wc-main input[type=number],.wc-main input[type=text],.wc-main select{width:100%;padding:.45rem .6rem;border:1px solid #d1d5db;border-radius:.5rem;font:inherit;background:#fff;min-width:0}" +
+    ".wc-row{display:flex;gap:.5rem;flex-wrap:wrap}.wc-row>*{flex:1 1 9rem;min-width:0}" +
+    ".wc-sec{border:1px solid #e5e7eb;border-radius:.7rem;padding:.55rem .7rem;display:flex;flex-direction:column;gap:.45rem}" +
+    ".wc-sec h4{font-size:.85rem;font-weight:700;color:#5b21b6}" +
+    ".wc-picks{display:flex;flex-wrap:wrap;gap:.35rem}" +
+    ".wc-picks label{display:flex;align-items:center;gap:.3rem;border:1px solid #d8d0f5;border-radius:999px;padding:.2rem .6rem;font-size:.8rem;color:#374151;background:#fff}" +
+    ".wc-picks input{width:auto}" +
+    ".wc-info{font-size:.8rem;color:#5b21b6;font-weight:600}" +
+    ".wc-tablewrap{max-height:38vh;overflow:auto;border:1px solid #e5e7eb;border-radius:.6rem}" +
+    ".wc-table{width:100%;border-collapse:collapse;font-size:.8rem}.wc-table th,.wc-table td{padding:.3rem .5rem;text-align:left;border-bottom:1px solid #f3f4f6;white-space:nowrap}" +
+    ".wc-table th{position:sticky;top:0;background:#f5f3ff;color:#4b5563}" +
+    ".wc-skip{color:#9ca3af}.wc-ok{color:#166534;font-weight:700}" +
+    ".wc-foot{padding:.5rem 1rem .8rem;border-top:1px solid #f3f4f6}" +
+    ".wc-msg{min-height:1.1rem;font-size:.8rem;color:#374151;margin-bottom:.4rem}" +
+    ".wc-actions{display:flex;gap:.6rem;justify-content:flex-end}" +
+    ".wc-actions button{border-radius:.6rem;padding:.5rem 1.1rem;font-weight:700;border:1px solid #d1d5db;background:#fff;color:#374151}" +
+    ".wc-actions button.wc-go{background:#7c3aed;border-color:#7c3aed;color:#fff}.wc-actions button:disabled{opacity:.5}" +
+    ".teacher-summary-cell{white-space:nowrap;font-size:.8rem;color:#374151}";
+
+  async function openWorkCalc(room) {
+    if (!lastWork || !lastWork.assignments.length) { alert("ห้องนี้ยังไม่มีงาน"); return; }
+    if (!document.getElementById("wc-style")) {
+      const st = document.createElement("style");
+      st.id = "wc-style"; st.textContent = WC_CSS; document.head.appendChild(st);
+    }
+    const saved = wcLoad(room) || {};
+    const students = sortByNumber(lastWork.students || []).map(function (x) { return x.st; });
+    const assigns = lastWork.assignments;
+    let table = { columns: [], students: [] };
+    let plan = [];
+
+    function el(tag, cls, text) {
+      const e = document.createElement(tag);
+      if (cls) e.className = cls;
+      if (text != null) e.textContent = text;
+      return e;
+    }
+    function field(label, input) {
+      const l = el("label"); l.appendChild(document.createTextNode(label)); l.appendChild(input); return l;
+    }
+    function sec(title) { const s = el("div", "wc-sec"); s.appendChild(el("h4", "", title)); return s; }
+
+    const layer = el("div", "wc-layer");
+    document.body.classList.add("tap-open");
+    const box = el("div", "wc-box");
+    box.appendChild(el("div", "wc-head", "คำนวณคะแนนงาน · ห้อง " + room.room));
+    const main = el("div", "wc-main");
+
+    const total = el("input"); total.type = "number"; total.min = "0"; total.step = "any"; total.inputMode = "decimal";
+    total.placeholder = "เช่น 15"; total.value = saved.total || "";
+    const s1 = sec("1) คะแนนเก็บจากงานรวมกี่คะแนน");
+    s1.appendChild(field("คะแนนรวมของงานทั้งหมดที่เลือก", total));
+
+    const s2 = sec("2) งานที่นำมานับ");
+    const picks = el("div", "wc-picks");
+    const pickSet = new Set((Array.isArray(saved.picked) ? saved.picked : assigns.map(function (a) { return a.id; })).map(String));
+    const boxes = assigns.map(function (a) {
+      const l = el("label"); const c = document.createElement("input"); c.type = "checkbox"; c.checked = pickSet.has(String(a.id)); c.value = a.id;
+      l.appendChild(c); l.appendChild(document.createTextNode(a.title)); picks.appendChild(l); return c;
+    });
+    const pickBtns = el("div", "wc-row");
+    const allBtn = el("button", "", "เลือกทั้งหมด"); allBtn.type = "button";
+    const noneBtn = el("button", "", "ล้างที่เลือก"); noneBtn.type = "button";
+    [allBtn, noneBtn].forEach(function (b) { b.style.cssText = "border:1px solid #d1d5db;border-radius:.5rem;padding:.3rem .6rem;font-size:.8rem;background:#fff"; });
+    pickBtns.style.flexWrap = "nowrap"; pickBtns.append(allBtn, noneBtn);
+    const info = el("div", "wc-info");
+    s2.append(picks, pickBtns, info);
+
+    const lateMode = el("select");
+    lateMode.append(new Option("ได้กี่ % ของชิ้นนั้น", "pct"), new Option("หักชิ้นละกี่คะแนน", "deduct"));
+    lateMode.value = saved.lateMode || "pct";
+    const lateVal = el("input"); lateVal.type = "number"; lateVal.min = "0"; lateVal.step = "any"; lateVal.inputMode = "decimal";
+    lateVal.value = saved.lateVal != null ? saved.lateVal : 50;
+    const absentMode = el("select");
+    absentMode.append(new Option("ไม่มาโรงเรียน = ได้ 0 ชิ้นนั้น", "zero"), new Option("ไม่มาโรงเรียน = ไม่นับชิ้นนั้น", "exclude"));
+    absentMode.value = saved.absentMode || "zero";
+    const useDelta = document.createElement("input"); useDelta.type = "checkbox"; useDelta.checked = saved.useDelta !== false; useDelta.style.width = "auto";
+    const deltaLabel = el("label"); deltaLabel.style.cssText = "display:flex;gap:.4rem;align-items:center";
+    deltaLabel.append(useDelta, document.createTextNode("รวมคะแนน +1/-1 ที่ให้ไว้ในแต่ละงาน"));
+    const s3 = sec("3) กติกา");
+    const r3 = el("div", "wc-row"); r3.append(field("ส่งช้า", lateMode), field("จำนวน", lateVal));
+    s3.append(r3, field("ไม่มาโรงเรียน", absentMode), deltaLabel);
+    s3.appendChild(el("div", "wc-info", "ยังไม่ส่ง = 0 · ไม่มีสิทธิ์ส่ง = ไม่นับชิ้นนั้นเสมอ"));
+
+    const dest = el("select");
+    const newName = el("input"); newName.type = "text"; newName.placeholder = "ชื่อช่องคะแนนใหม่ เช่น คะแนนเก็บ"; newName.value = saved.destTitle || "คะแนนเก็บ";
+    const mode = el("select");
+    mode.append(new Option("ข้ามคนที่มีคะแนนแล้ว", "skip"), new Option("เขียนทับคะแนนเดิม", "over"), new Option("บวกเพิ่มเข้าช่องเดิม", "add"));
+    mode.value = "skip";
+    const s4 = sec("4) ส่งเข้าช่องคะแนน");
+    const r4 = el("div", "wc-row"); r4.append(field("ช่องปลายทาง", dest), field("ถ้าช่องมีคะแนนอยู่แล้ว", mode));
+    s4.append(r4, newName);
+
+    const wrap = el("div", "wc-tablewrap");
+    main.append(s1, s2, s3, s4, wrap);
+
+    const foot = el("div", "wc-foot");
+    const msg = el("div", "wc-msg"); msg.setAttribute("aria-live", "polite");
+    const actions = el("div", "wc-actions");
+    const closeBtn = el("button", "", "ปิด"); closeBtn.type = "button";
+    const go = el("button", "wc-go", "ส่งคะแนนเข้าตาราง"); go.type = "button"; go.disabled = true;
+    actions.append(closeBtn, go); foot.append(msg, actions);
+    box.append(main, foot); layer.appendChild(box); document.body.appendChild(layer);
+
+    function close() { document.body.classList.remove("tap-open"); layer.remove(); refreshSummaryCells(); }
+    closeBtn.onclick = close;
+    layer.addEventListener("click", function (e) { if (e.target === layer) close(); });
+
+    function cfgNow() {
+      return {
+        total: Number(total.value) || 0,
+        picked: assigns.filter(function (a, i) { return boxes[i].checked; }).map(function (a) { return a.id; }),
+        lateMode: lateMode.value, lateVal: Number(lateVal.value) || 0,
+        absentMode: absentMode.value, useDelta: useDelta.checked,
+        destTitle: dest.value === "__new" ? newName.value.trim() : ((table.columns.find(function (c) { return String(c.id) === dest.value; }) || {}).title || "")
+      };
+    }
+
+    function colOf(id) { return table.columns.find(function (c) { return String(c.id) === String(id); }); }
+
+    function preview() {
+      const cfg = cfgNow();
+      const picked = wcPicked(cfg);
+      const isNew = dest.value === "__new";
+      newName.style.display = isNew ? "" : "none";
+      mode.disabled = isNew;
+      const how = isNew ? "skip" : mode.value;
+      lateVal.max = cfg.lateMode === "pct" ? "100" : "";
+      const col = isNew ? null : colOf(dest.value);
+      const added = how === "add" && col ? wcReadAdded(room, col.id) : {};
+      const oldOf = {};
+      (table.students || []).forEach(function (s) { oldOf[String(s.id)] = col ? s.scores && s.scores[col.column] : ""; });
+
+      const first = picked.length ? wcCompute({ statuses: [] }, picked, cfg) : null;
+      const sample = students.length ? wcCompute(students[0], picked, cfg) : null;
+      if (!picked.length) info.textContent = "ยังไม่ได้เลือกงาน";
+      else if (!(cfg.total > 0)) info.textContent = "เลือกแล้ว " + picked.length + " งาน · กรอกคะแนนรวมด้านบนเพื่อคำนวณ";
+      else info.textContent = "นับ " + picked.length + " งาน · ชิ้นละ " + wcFloor(cfg.total / picked.length) + " คะแนน (ส่งครบได้ " + cfg.total + ")";
+
+      plan = [];
+      const t = el("table", "wc-table");
+      const hr = el("tr");
+      ["เลขที่", "ชื่อ", "ส่ง/ช้า/ไม่ส่ง", "ได้", how === "add" ? "รวมเป็น" : "ลงช่อง"].forEach(function (x) { hr.appendChild(el("th", "", x)); });
+      t.appendChild(el("thead")).appendChild(hr);
+      const tb = t.appendChild(el("tbody"));
+      students.forEach(function (st) {
+        const r = wcCompute(st, picked, cfg);
+        const old0 = oldOf[String(st.id)];
+        const old = old0 == null ? "" : String(old0).trim();
+        let skip = "";
+        if (r.score === null) skip = "รอกรอกคะแนนรวม";
+        else if (how === "add" && old !== "" && isNaN(Number(old))) skip = "คะแนนเดิมไม่ใช่ตัวเลข";
+        else if (how === "add" && Object.prototype.hasOwnProperty.call(added, String(st.id)) && added[String(st.id)] !== old) skip = "บวกไปแล้ว";
+        else if (how !== "add" && !isNew && old !== "" && Number(old) === r.score) skip = "ตรงกันแล้ว";
+        else if (how === "skip" && !isNew && old !== "") skip = "มีคะแนนแล้ว";
+        let final = r.score;
+        if (!skip && how === "add") final = Math.round((Number(old || 0) + r.score) * 1e6) / 1e6;
+        if (!skip) plan.push({ id: String(st.id), name: st.name, score: final, before: old });
+        const tr = el("tr");
+        tr.appendChild(el("td", "", String(studentNumber(st))));
+        tr.appendChild(el("td", "", st.name || st.id));
+        tr.appendChild(el("td", "", r.n ? r.sub + " / " + r.late + " / " + r.miss + (r.excl ? " (ไม่นับ " + r.excl + ")" : "") : "-"));
+        tr.appendChild(el("td", "", r.score === null ? "-" : String(r.score)));
+        tr.appendChild(el("td", skip ? "wc-skip" : "wc-ok", skip ? "ข้าม: " + skip : (how === "add" ? (old || "0") + " + " + r.score + " = " + final : String(final))));
+        tb.appendChild(tr);
+      });
+      wrap.replaceChildren(t);
+      go.disabled = !plan.length;
+      go.textContent = plan.length ? "ส่งคะแนน " + plan.length + " คน" : "ไม่มีคะแนนที่ต้องส่ง";
+    }
+
+    function fillDest(selectId) {
+      dest.replaceChildren();
+      (table.columns || []).filter(function (c) { return !isFormulaColTitle(c.title); }).forEach(function (c) {
+        dest.appendChild(new Option(c.title, String(c.id)));
+      });
+      dest.appendChild(new Option("+ สร้างช่องคะแนนใหม่", "__new"));
+      let pick = selectId;
+      if (!pick) {
+        const same = (table.columns || []).find(function (c) { return !isFormulaColTitle(c.title) && String(c.title).trim() === String(saved.destTitle || "").trim(); });
+        pick = same ? String(same.id) : "__new";
+      }
+      dest.value = pick;
+    }
+
+    function onChange() { msg.textContent = ""; if (table) { wcSave(room, cfgNow()); preview(); } }
+    [total, lateVal].forEach(function (e) { e.addEventListener("input", onChange); });
+    [lateMode, absentMode, useDelta, mode, dest, newName].forEach(function (e) { e.addEventListener("change", onChange); });
+    newName.addEventListener("input", onChange);
+    boxes.forEach(function (c) { c.addEventListener("change", onChange); });
+    allBtn.onclick = function () { boxes.forEach(function (c) { c.checked = true; }); onChange(); };
+    noneBtn.onclick = function () { boxes.forEach(function (c) { c.checked = false; }); onChange(); };
+
+    async function loadTable() {
+      const data = await sendTeacherAction("teacher_get_room_scores", room);
+      table = { columns: data.columns || [], students: data.students || [] };
+    }
+
+    try {
+      msg.textContent = "กำลังโหลดตารางคะแนน...";
+      await loadTable(); fillDest(); msg.textContent = ""; preview();
+    } catch (e) { msg.textContent = "โหลดตารางคะแนนไม่สำเร็จ: " + (e.message || e); }
+
+    go.onclick = async function () {
+      const cfg = cfgNow();
+      const isNew = dest.value === "__new";
+      const adding = !isNew && mode.value === "add";
+      if (isNew) {
+        if (!cfg.destTitle || isFormulaColTitle(cfg.destTitle)) { msg.textContent = "กรุณาตั้งชื่อช่องคะแนน (ห้ามใช้ รวมคะแนน / เกรด)"; return; }
+        if (table.columns.some(function (c) { return String(c.title).trim() === cfg.destTitle; })) { msg.textContent = "มีช่องชื่อนี้แล้ว เลือกจากรายการด้านบน"; return; }
+      }
+      if (!isNew && mode.value === "over" && !confirm("เขียนทับคะแนนในช่อง \"" + dest.options[dest.selectedIndex].text + "\" จำนวน " + plan.length + " คน ?")) return;
+      if (adding && !confirm("บวกคะแนนเพิ่มเข้าช่อง \"" + dest.options[dest.selectedIndex].text + "\" จำนวน " + plan.length + " คน ?")) return;
+      const controls = [go, closeBtn, total, lateMode, lateVal, absentMode, useDelta, dest, newName, mode, allBtn, noneBtn].concat(boxes);
+      controls.forEach(function (c) { c.disabled = true; });
+      const failed = [];
+      try {
+        let colId = dest.value;
+        if (isNew) {
+          const r = await sendTeacherAction("teacher_add_score", { ...room, title: cfg.destTitle });
+          if (r && r.success === false) throw new Error(r.message || "สร้างช่องคะแนนไม่สำเร็จ");
+          await loadTable();
+          const made = table.columns.find(function (c) { return String(c.title).trim() === cfg.destTitle; });
+          if (!made) throw new Error("สร้างช่องคะแนนไม่สำเร็จ");
+          colId = String(made.id); fillDest(colId);
+        } else if (adding) {
+          // โหลดคะแนนล่าสุดก่อนบวก เผื่อมีการแก้ในตารางระหว่างเปิดหน้านี้ค้างไว้
+          await loadTable(); preview();
+        }
+        const jobs = plan.slice();
+        for (let i = 0; i < jobs.length; i++) {
+          msg.textContent = "กำลังส่ง " + (i + 1) + "/" + jobs.length + "...";
+          if (adding) wcMarkAdded(room, colId, jobs[i].id, jobs[i].before);
+          try {
+            const res = await sendTeacherAction("teacher_update_score", { ...room, studentId: jobs[i].id, colId: colId, score: String(jobs[i].score) });
+            if (res && res.success === false) throw new Error(res.message || "fail");
+          } catch (e) { failed.push(jobs[i].name || jobs[i].id); }
+        }
+        let syncNote = "";
+        msg.textContent = "กำลังคิดรวมคะแนนและเกรด...";
+        try { if (window.__syncScoreFormulas) await window.__syncScoreFormulas(room); }
+        catch (e) { syncNote = " · ช่องรวม/เกรดยังไม่อัปเดต ให้เปิดตารางคะแนนของห้องนี้หนึ่งครั้ง"; }
+        await loadTable(); fillDest(colId); mode.value = "skip"; wcSave(room, cfgNow());
+        try { await loadTeacherScores(); } catch (e) {}
+        preview();
+        msg.textContent = "ส่งสำเร็จ " + (jobs.length - failed.length) + " คน" + (failed.length ? " · ไม่สำเร็จ: " + failed.join(", ") : "") + syncNote;
+      } catch (e) {
+        msg.textContent = "ผิดพลาด: " + (e.message || e);
+      } finally {
+        controls.forEach(function (c) { c.disabled = false; });
+        mode.disabled = dest.value === "__new";
+        preview();
+      }
+    };
+  }
+
+  function refreshSummaryCells() {
+    document.querySelectorAll("#teacher-jobs-body td[data-sum-for]").forEach(function (td) {
+      const st = (lastWork && lastWork.students || []).find(function (s) { return String(s.id) === td.dataset.sumFor; });
+      if (st) td.textContent = wcSummaryText(st);
+    });
+  }
+
   function setupWorkTools(room, assignment, body) {
     const tools = document.getElementById("teacher-work-tools");
     if (!tools) return;
@@ -3930,6 +4267,8 @@ if (document.readyState === "loading") {
     const share = document.getElementById("teacher-share-line");
     const copyOpen = document.getElementById("teacher-copy-open");
     if (copyOpen) copyOpen.onclick = function () { openCopyDialog(room); };
+    const calcOpen = document.getElementById("teacher-calc-open");
+    if (calcOpen) calcOpen.onclick = function () { ensureTapStyle(); openWorkCalc(room); };
 
     function busy() {
       if (body.querySelector(".teacher-saving")) {
