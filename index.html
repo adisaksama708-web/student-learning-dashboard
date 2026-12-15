@@ -23,6 +23,8 @@
   .teacher-filter-bar #teacher-tap-open.hidden{display:none}
   #teacher-dashboard[data-page="room"] #teacher-viewlog-card{display:none!important}
   #teacher-room-detail{scroll-margin-top:100px}
+  .pick-cols{display:flex;flex-wrap:wrap;gap:.4rem;margin:.3rem 0 .6rem}
+  .pick-cols label{display:inline-flex;align-items:center;gap:.35rem;border:1px solid #d8d0f5;border-radius:.5rem;padding:.25rem .6rem;background:#fff;font-size:.9rem;margin:0}
   #teacher-works-vis{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.75rem}
 </style>
 </head>
@@ -409,7 +411,7 @@
   };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
-<script src="script.js?v=34" defer></script>
+<script src="script.js?v=35" defer></script>
 <script src="exam.js?v=17" defer></script>
 <script src="class.js?v=6" defer></script>
  
@@ -671,8 +673,10 @@
         <h4>ส่งถึงเฉพาะเลขที่ที่เลือก</h4>
         <label for="pick-kind">ส่งเป็น</label>
         <select id="pick-kind"><option value="announcement">ประกาศ</option><option value="popup">ป๊อปอัป (ใช้หัวข้อจากกล่องด้านบน)</option></select>
-        <label for="pick-text">ข้อความ — ใช้ {ชื่อ} แทนชื่อรายคนได้</label>
-        <textarea id="pick-text" rows="3" placeholder="พิมพ์ข้อความ แล้วกดเลือกเลขที่"></textarea>
+        <label>เลือกคะแนนที่จะแสดง (ดึงจากช่องจัดการคะแนน ข้อความของแต่ละเลขที่จะไม่เหมือนกัน)</label>
+        <div id="pick-cols" class="pick-cols" role="group" aria-label="เลือกช่องคะแนน"></div>
+        <label for="pick-text">ข้อความนำ (ไม่บังคับ) — ใช้ {ชื่อ} แทนชื่อรายคนได้</label>
+        <textarea id="pick-text" rows="2" placeholder="เช่น {ชื่อ} คะแนนของเธอตอนนี้"></textarea>
         <button type="button" id="pick-open">เลือกเลขที่แบบแตะ</button>
         <p id="pick-result" aria-live="polite"></p>
       </div>
