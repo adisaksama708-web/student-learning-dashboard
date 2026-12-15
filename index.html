@@ -411,7 +411,7 @@
   };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
-<script src="script.js?v=36" defer></script>
+<script src="script.js?v=37" defer></script>
 <script src="exam.js?v=17" defer></script>
 <script src="class.js?v=6" defer></script>
  
@@ -680,6 +680,12 @@
       </div>
 
       <h4 class="mb-2 text-sm text-gray-600">ข้อความรายคน (พิมพ์แล้วคลิกที่อื่นเพื่อบันทึก ลบข้อความทั้งหมดเพื่อยกเลิก)</h4>
+      <div class="mb-3 flex flex-wrap items-center gap-2">
+        <button type="button" class="teacher-tool-button" data-clear-msg="announcement">ล้างประกาศทั้งหมด</button>
+        <button type="button" class="teacher-tool-button" data-clear-msg="popup">ล้างป๊อปอัปทั้งหมด</button>
+        <button type="button" class="teacher-tool-button" data-clear-msg="all" style="border-color:#e0a0a0;color:#b91c1c">ล้างข้อมูลทั้งหมด</button>
+        <span id="clear-msg-result" aria-live="polite" class="text-sm text-gray-600"></span>
+      </div>
       <div class="overflow-x-auto">
         <table class="teacher-message-table">
           <thead><tr><th>เลขที่</th><th>ชื่อ-นามสกุล</th><th>ประกาศ</th><th>ป๊อปอัป</th></tr></thead>
