@@ -2557,7 +2557,7 @@ if (document.readyState === "loading") {
         "ชื่อ-นามสกุล",
         "เลขที่",
         selectedAssignment.title,
-        "สรุปทุกงาน"
+        "สรุป"
       ];
 
       makeHeaderRow(head, titles);
@@ -2747,6 +2747,7 @@ if (document.readyState === "loading") {
         tr.appendChild(td);
         const sumTd = makeCell(wcSummaryText(student));
         sumTd.classList.add("teacher-summary-cell");
+        sumTd.style.cssText = "white-space:nowrap;font-size:.72rem;line-height:1.2;padding:.2rem .45rem;color:#4b5563;width:1%";
         sumTd.dataset.sumFor = String(student.id);
         tr.appendChild(sumTd);
         body.appendChild(tr);
@@ -3546,7 +3547,7 @@ if (document.readyState === "loading") {
     const bar = make("div", "tap-bar");
     bar.appendChild(count);
     const modes = make("div", "tap-modes");
-    const modeButtons = ["submitted", "late"].map(function (key) {
+    const modeButtons = ["submitted", "late", "absent"].map(function (key) {
       const b = make("button", "", "รับเป็น " + TAP_LABELS[key]);
       b.type = "button";
       b.onclick = function () { mode = key; render(); };
@@ -3577,7 +3578,7 @@ if (document.readyState === "loading") {
       b.appendChild(make("strong", "", x.no));
       if (x.status !== "missing") b.appendChild(make("span", "", TAP_LABELS[x.status] || x.status));
       b.setAttribute("aria-label", "เลขที่ " + x.no + " " + (x.st.name || "") + " " + (TAP_LABELS[x.status] || ""));
-      b.setAttribute("aria-pressed", String(x.status === "submitted" || x.status === "late"));
+      b.setAttribute("aria-pressed", String(x.status === "submitted" || x.status === "late" || (x.tapped && x.status === "absent")));
       if (onClick && x.status !== "no_permission") b.onclick = function () { onClick(x); };
       else b.disabled = true;
       return b;
@@ -3599,7 +3600,7 @@ if (document.readyState === "loading") {
     }
 
     function tap(x) {
-      const done = x.status === "submitted" || x.status === "late";
+      const done = x.status === "submitted" || x.status === "late" || (x.tapped && x.status === "absent");
       if (done && !x.tapped && !confirm("เลขที่ " + x.no + " " + (x.st.name || "") + " บันทึกว่า" + TAP_LABELS[x.status] + "ไว้ก่อนแล้ว\nเปลี่ยนเป็นยังไม่ส่งใช่ไหม")) return;
       // แตะซ้ำ = กลับเป็นสถานะก่อนแตะ (เช่น ไม่มาโรงเรียน)
       const next = done ? (x.tapped ? x.before : "missing") : mode;
@@ -3978,10 +3979,12 @@ if (document.readyState === "loading") {
     const cfg = wcLoad(lastWork.room);
     const r = wcCompute(student, wcPicked(cfg), cfg);
     if (!r.n) return "";
-    let t = "ส่ง " + (r.sub + r.late) + "/" + r.counted + " ชิ้น";
-    if (r.late) t += " · ช้า " + r.late;
-    if (r.score !== null) t += " · ได้ " + r.score + "/" + Number(cfg.total);
-    return t;
+    const sent = r.sub + r.late;
+    const parts = ["ส่ง " + sent + "/" + r.counted];
+    if (r.miss) parts.push("ค้าง " + r.miss);
+    if (r.late) parts.push("ช้า " + r.late);
+    if (r.score !== null) parts.push(r.score + "/" + Number(cfg.total));
+    return parts.join(" · ");
   }
 
   const WC_CSS =
@@ -3991,8 +3994,8 @@ if (document.readyState === "loading") {
     ".wc-head{padding:.8rem 1rem .3rem;font-weight:700;color:#374151;font-size:1.05rem}" +
     ".wc-main{flex:1;min-height:0;overflow:auto;padding:.3rem 1rem .6rem;display:flex;flex-direction:column;gap:.7rem}" +
     ".wc-main label{display:block;font-size:.8rem;color:#4b5563}" +
-    ".wc-main input[type=number],.wc-main input[type=text],.wc-main select{width:100%;padding:.45rem .6rem;border:1px solid #d1d5db;border-radius:.5rem;font:inherit;background:#fff;min-width:0}" +
-    ".wc-row{display:flex;gap:.5rem;flex-wrap:wrap}.wc-row>*{flex:1 1 9rem;min-width:0}" +
+    ".wc-main input[type=number],.wc-main input[type=text],.wc-main select{width:100%;height:2.6rem;box-sizing:border-box;padding:0 .6rem;border:1px solid #d1d5db;border-radius:.5rem;font:inherit;background:#fff;min-width:0}" +
+    ".wc-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}.wc-row>*{min-width:0}" +
     ".wc-sec{border:1px solid #e5e7eb;border-radius:.7rem;padding:.55rem .7rem;display:flex;flex-direction:column;gap:.45rem}" +
     ".wc-sec h4{font-size:.85rem;font-weight:700;color:#5b21b6}" +
     ".wc-picks{display:flex;flex-wrap:wrap;gap:.35rem}" +
@@ -4008,7 +4011,7 @@ if (document.readyState === "loading") {
     ".wc-actions{display:flex;gap:.6rem;justify-content:flex-end}" +
     ".wc-actions button{border-radius:.6rem;padding:.5rem 1.1rem;font-weight:700;border:1px solid #d1d5db;background:#fff;color:#374151}" +
     ".wc-actions button.wc-go{background:#7c3aed;border-color:#7c3aed;color:#fff}.wc-actions button:disabled{opacity:.5}" +
-    ".teacher-summary-cell{white-space:nowrap;font-size:.8rem;color:#374151}";
+    ".teacher-jobs-table td.teacher-summary-cell{white-space:nowrap;font-size:.72rem;line-height:1.2;padding:.2rem .45rem;color:#4b5563;width:1%}";
 
   async function openWorkCalc(room) {
     if (!lastWork || !lastWork.assignments.length) { alert("ห้องนี้ยังไม่มีงาน"); return; }
@@ -4071,7 +4074,8 @@ if (document.readyState === "loading") {
     const deltaLabel = el("label"); deltaLabel.style.cssText = "display:flex;gap:.4rem;align-items:center";
     deltaLabel.append(useDelta, document.createTextNode("รวมคะแนน +1/-1 ที่ให้ไว้ในแต่ละงาน"));
     const s3 = sec("3) กติกา");
-    const r3 = el("div", "wc-row"); r3.append(field("ส่งช้า", lateMode), field("จำนวน", lateVal));
+    const lateLabel = field("เปอร์เซ็นต์ (%)", lateVal);
+    const r3 = el("div", "wc-row"); r3.append(field("ส่งช้า", lateMode), lateLabel);
     s3.append(r3, field("ไม่มาโรงเรียน", absentMode), deltaLabel);
     s3.appendChild(el("div", "wc-info", "ยังไม่ส่ง = 0 · ไม่มีสิทธิ์ส่ง = ไม่นับชิ้นนั้นเสมอ"));
 
@@ -4119,6 +4123,7 @@ if (document.readyState === "loading") {
       mode.disabled = isNew;
       const how = isNew ? "skip" : mode.value;
       lateVal.max = cfg.lateMode === "pct" ? "100" : "";
+      lateLabel.firstChild.textContent = cfg.lateMode === "pct" ? "เปอร์เซ็นต์ (%)" : "คะแนนที่หักต่อชิ้น";
       const col = isNew ? null : colOf(dest.value);
       const added = how === "add" && col ? wcReadAdded(room, col.id) : {};
       const oldOf = {};
@@ -4181,6 +4186,7 @@ if (document.readyState === "loading") {
     [lateMode, absentMode, useDelta, mode, dest, newName].forEach(function (e) { e.addEventListener("change", onChange); });
     newName.addEventListener("input", onChange);
     boxes.forEach(function (c) { c.addEventListener("change", onChange); });
+    lateMode.addEventListener("change", function () { lateVal.value = lateMode.value === "pct" ? 50 : 0.5; });
     allBtn.onclick = function () { boxes.forEach(function (c) { c.checked = true; }); onChange(); };
     noneBtn.onclick = function () { boxes.forEach(function (c) { c.checked = false; }); onChange(); };
 
@@ -4259,6 +4265,7 @@ if (document.readyState === "loading") {
     if (!tools) return;
     tools.classList.toggle("hidden", !assignment);
     document.getElementById("teacher-tap-open")?.classList.toggle("hidden", !assignment);
+    document.getElementById("teacher-calc-open")?.classList.toggle("hidden", !assignment);
     if (!assignment) return;
 
     const dueInput = document.getElementById("teacher-work-due");
@@ -4267,8 +4274,6 @@ if (document.readyState === "loading") {
     const share = document.getElementById("teacher-share-line");
     const copyOpen = document.getElementById("teacher-copy-open");
     if (copyOpen) copyOpen.onclick = function () { openCopyDialog(room); };
-    const calcOpen = document.getElementById("teacher-calc-open");
-    if (calcOpen) calcOpen.onclick = function () { ensureTapStyle(); openWorkCalc(room); };
 
     function busy() {
       if (body.querySelector(".teacher-saving")) {
@@ -4362,88 +4367,7 @@ if (document.readyState === "loading") {
       document.getElementById("teacher-delta-cancel").onclick = function () { dlg.close(); };
       dlg.showModal();
     }
-    // ----- ตั้งสถานะทีละหลายคน -----
-    let multiBtn = document.getElementById("teacher-multi-status");
-    if (!multiBtn) {
-      multiBtn = document.createElement("button");
-      multiBtn.type = "button";
-      multiBtn.id = "teacher-multi-status";
-      multiBtn.className = "teacher-tool-button";
-      multiBtn.textContent = "ตั้งสถานะหลายคน";
-      const plusBtn = document.getElementById("teacher-delta-plus");
-      if (plusBtn) plusBtn.insertAdjacentElement("beforebegin", multiBtn);
-      else tools.appendChild(multiBtn);
-    }
-    multiBtn.onclick = function () {
-      let dlg = document.getElementById("teacher-multi-dialog");
-      if (!dlg) {
-        dlg = document.createElement("dialog");
-        dlg.id = "teacher-multi-dialog";
-        dlg.className = "teacher-dialog";
-        dlg.innerHTML = '<form method="dialog"><h3>ตั้งสถานะหลายคน</h3>' +
-          '<p class="teacher-dialog-hint" data-k="work"></p>' +
-          '<label class="teacher-tool-field">สถานะ <select data-k="status"></select></label>' +
-          '<label class="teacher-dialog-hint"><input type="checkbox" data-k="all"> เลือกทั้งหมด</label>' +
-          '<div class="teacher-check-list" data-k="list" style="max-height:18rem"></div>' +
-          '<p class="teacher-dialog-message" data-k="msg" aria-live="polite"></p>' +
-          '<div class="teacher-dialog-actions"><button type="button" class="teacher-tool-button" data-k="cancel">ปิด</button>' +
-          '<button type="submit" class="teacher-tool-button is-primary" data-k="ok">บันทึก</button></div></form>';
-        document.body.appendChild(dlg);
-      }
-      const q = function (k) { return dlg.querySelector('[data-k="' + k + '"]'); };
-      const labels = { submitted: "ส่งแล้ว", late: "ส่งช้า", missing: "ยังไม่ส่ง", absent: "ไม่มาโรงเรียน", no_permission: "ไม่มีสิทธิ์ส่ง" };
-      const sel = q("status");
-      sel.replaceChildren();
-      Object.keys(labels).forEach(function (k) { sel.add(new Option(labels[k], k)); });
-      q("work").textContent = "งาน: " + assignment.title;
-      q("msg").textContent = "";
-      q("all").checked = false;
-      const list = q("list");
-      list.replaceChildren();
-      const idx = Number(assignment.column) - 5;
-      (lastWork?.students || []).forEach(function (st) {
-        const label = document.createElement("label");
-        const cb = document.createElement("input");
-        cb.type = "checkbox";
-        cb.value = st.id;
-        const cur = (st.statuses || [])[idx] || "missing";
-        const t = document.createElement("span");
-        t.textContent = (st.number ? st.number + " " : "") + (st.name || st.id) + "  (" + (labels[cur] || cur) + ")";
-        label.append(cb, t);
-        list.appendChild(label);
-      });
-      q("all").onchange = function () {
-        list.querySelectorAll("input").forEach(function (c) { c.checked = q("all").checked; });
-      };
-      q("cancel").onclick = function () { dlg.close(); };
-      dlg.querySelector("form").onsubmit = async function (e) {
-        e.preventDefault();
-        const ids = Array.from(list.querySelectorAll("input:checked")).map(function (c) { return c.value; });
-        if (!ids.length) { q("msg").textContent = "กรุณาเลือกนักเรียนอย่างน้อย 1 คน"; return; }
-        const status = sel.value;
-        q("ok").disabled = true;
-        let done = 0, failed = 0;
-        const queue = ids.slice();
-        async function worker() {
-          while (queue.length) {
-            const id = queue.shift();
-            try {
-              await sendTeacherAction("teacher_update_work_status", {
-                ...room, studentId: id, column: assignment.column, assignId: assignment.id, status: status
-              });
-            } catch (err) { failed++; }
-            done++;
-            q("msg").textContent = "กำลังบันทึก " + done + "/" + ids.length + "...";
-          }
-        }
-        await Promise.all([worker(), worker(), worker(), worker()]);
-        q("ok").disabled = false;
-        dlg.close();
-        await loadTeacherWork(assignment.column);
-        if (failed) alert("บันทึกไม่สำเร็จ " + failed + " คน กรุณาตรวจสอบแล้วลองใหม่");
-      };
-      dlg.showModal();
-    };
+    document.getElementById("teacher-multi-status")?.remove();
 
     let tapBtn = document.getElementById("teacher-tap-open");
     if (!tapBtn) {
@@ -4455,6 +4379,18 @@ if (document.readyState === "loading") {
       document.getElementById("teacher-job-search").insertAdjacentElement("beforebegin", tapBtn);
     }
     tapBtn.classList.remove("hidden");
+    let calcBtn = document.getElementById("teacher-calc-open");
+    if (!calcBtn) {
+      calcBtn = document.createElement("button");
+      calcBtn.type = "button";
+      calcBtn.id = "teacher-calc-open";
+      calcBtn.className = "teacher-tool-button is-primary";
+      calcBtn.textContent = "คำนวณคะแนนงาน";
+      calcBtn.title = "แปลงการส่งงานเป็นคะแนนเก็บ แล้วส่งเข้าตารางคะแนน";
+      tapBtn.insertAdjacentElement("beforebegin", calcBtn);
+    }
+    calcBtn.classList.remove("hidden");
+    calcBtn.onclick = function () { ensureTapStyle(); openWorkCalc(room); };
     tapBtn.onclick = function () {
       if (!busy()) openTapReceive(room, assignment);
     };
