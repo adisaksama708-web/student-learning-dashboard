@@ -409,7 +409,7 @@
   };
 </script>
 <script src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js" defer></script>
-<script src="script.js?v=33" defer></script>
+<script src="script.js?v=34" defer></script>
 <script src="exam.js?v=17" defer></script>
 <script src="class.js?v=6" defer></script>
  
@@ -668,16 +668,13 @@
       </div>
 
       <div class="teacher-message-box wg-bulk">
-        <h4>ส่งถึงเฉพาะคนที่ค้างงาน</h4>
-        <label for="pend-min">ค้างตั้งแต่ (ชิ้น)</label>
-        <input id="pend-min" type="number" min="1" value="1">
-        <label for="pend-kind">ส่งเป็น</label>
-        <select id="pend-kind"><option value="announcement">ประกาศ</option><option value="popup">ป๊อปอัป (ใช้หัวข้อจากกล่องด้านบน)</option></select>
-        <label for="pend-text">ข้อความ — ใช้ {ชื่อ} {จำนวน} {งาน} แทนค่ารายคนได้</label>
-        <textarea id="pend-text" rows="3" placeholder="{ชื่อ} ยังค้างส่งงาน {จำนวน} ชิ้น: {งาน} กรุณาส่งภายในสัปดาห์นี้"></textarea>
-        <button type="button" id="pend-preview">ดูรายชื่อที่จะได้รับ</button>
-        <button type="button" id="pend-send">ส่งข้อความ</button>
-        <p id="pend-result" aria-live="polite"></p>
+        <h4>ส่งถึงเฉพาะเลขที่ที่เลือก</h4>
+        <label for="pick-kind">ส่งเป็น</label>
+        <select id="pick-kind"><option value="announcement">ประกาศ</option><option value="popup">ป๊อปอัป (ใช้หัวข้อจากกล่องด้านบน)</option></select>
+        <label for="pick-text">ข้อความ — ใช้ {ชื่อ} แทนชื่อรายคนได้</label>
+        <textarea id="pick-text" rows="3" placeholder="พิมพ์ข้อความ แล้วกดเลือกเลขที่"></textarea>
+        <button type="button" id="pick-open">เลือกเลขที่แบบแตะ</button>
+        <p id="pick-result" aria-live="polite"></p>
       </div>
 
       <h4 class="mb-2 text-sm text-gray-600">ข้อความรายคน (พิมพ์แล้วคลิกที่อื่นเพื่อบันทึก ลบข้อความทั้งหมดเพื่อยกเลิก)</h4>
@@ -773,10 +770,6 @@
         <button type="button" id="teacher-add-score"
           class="rounded-xl bg-purple-600 px-4 py-2 text-sm font-semibold text-white hover:bg-purple-700">
           + เพิ่มหัวข้อคะแนน
-        </button>
-        <button type="button" id="teacher-tap-score"
-          class="ml-2 rounded-xl border border-purple-300 bg-white px-4 py-2 text-sm font-semibold text-purple-700 hover:bg-purple-50">
-          กรอกคะแนนแบบแตะเลขที่
         </button>
       </div>
 
