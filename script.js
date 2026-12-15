@@ -2946,37 +2946,53 @@ if (document.readyState === "loading") {
 
       function renderControlPanel() {
         if (!controlPanel) return;
+        if (!document.getElementById("sumc-style")) {
+          const st = document.createElement("style");
+          st.id = "sumc-style";
+          st.textContent =
+            "#teacher-scores-control-panel.sumc{border:1.5px solid #ddd6fe;background:#faf8ff;border-radius:1rem;padding:.9rem 1rem 1rem}" +
+            ".sumc-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .7rem;margin-bottom:.7rem}" +
+            ".sumc-title{font-weight:700;color:#4c1d95;font-size:1rem}.sumc-hint{font-size:.8rem;color:#6b7280}" +
+            ".sumc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:.5rem}" +
+            ".sumc-item{display:flex;align-items:center;gap:.6rem;min-height:2.6rem;padding:.4rem .75rem;border:1.5px solid #ddd6fe;border-radius:.75rem;background:#fff;color:#374151;font-size:.88rem;line-height:1.25;cursor:pointer;user-select:none;transition:background .12s,border-color .12s}" +
+            ".sumc-item.is-on{border-color:#7c3aed;background:#f3efff;color:#4c1d95;font-weight:600}" +
+            ".sumc-item input{width:1.15rem;height:1.15rem;flex:none;accent-color:#7c3aed;cursor:pointer;margin:0}" +
+            ".sumc-item span{min-width:0;overflow-wrap:anywhere}";
+          document.head.appendChild(st);
+        }
         controlPanel.replaceChildren();
-        controlPanel.className = "mb-4 rounded-xl border border-purple-300 bg-purple-50 p-3 text-sm text-gray-700";
+        controlPanel.className = "sumc mb-4 text-sm text-gray-700";
 
-        const row = document.createElement("div");
-        row.className = "flex flex-wrap items-center gap-2";
-
+        const headRow = document.createElement("div");
+        headRow.className = "sumc-head";
         const title = document.createElement("span");
-        title.className = "font-bold text-purple-900";
-        title.textContent = "ช่องรวมคะแนน:";
-        row.appendChild(title);
+        title.className = "sumc-title";
+        title.textContent = "ช่องรวมคะแนน";
+        headRow.appendChild(title);
+
+        const grid = document.createElement("div");
+        grid.className = "sumc-grid";
 
         if (regularCols.length === 0) {
           const none = document.createElement("span");
-          none.className = "text-gray-500";
-          none.textContent = "(ยังไม่มีหัวข้อคะแนนสำหรับรวม)";
-          row.appendChild(none);
+          none.className = "sumc-hint";
+          none.textContent = "ยังไม่มีหัวข้อคะแนนสำหรับรวม";
+          headRow.appendChild(none);
         } else {
           const hint = document.createElement("span");
-          hint.className = "text-gray-500";
+          hint.className = "sumc-hint";
           hint.textContent = "ติ๊กช่องที่จะนำมารวม";
-          row.appendChild(hint);
+          headRow.appendChild(hint);
 
           const excludedSet = new Set((sumCfg.excludedIds || []).map(String));
           regularCols.forEach(function (col, idx) {
             const lbl = document.createElement("label");
-            lbl.className = "inline-flex cursor-pointer items-center gap-1.5 rounded-md border border-purple-200 bg-white px-2 py-1 text-xs text-gray-800";
             const cb = document.createElement("input");
             cb.type = "checkbox";
-            cb.className = "h-3.5 w-3.5 rounded border-gray-300 accent-blue-600";
             cb.checked = !excludedSet.has(String(col.id));
+            lbl.className = "sumc-item" + (cb.checked ? " is-on" : "");
             cb.addEventListener("change", function () {
+              lbl.classList.toggle("is-on", cb.checked);
               const nextEx = new Set((sumCfg.excludedIds || []).map(String));
               if (cb.checked) nextEx.delete(String(col.id));
               else nextEx.add(String(col.id));
@@ -2984,8 +3000,10 @@ if (document.readyState === "loading") {
               saveSumConfig(room, sumCfg);
               recalculateAllRows(true);
             });
-            lbl.append(cb, document.createTextNode((idx + 1) + ". " + col.title));
-            row.appendChild(lbl);
+            const text = document.createElement("span");
+            text.textContent = (idx + 1) + ". " + col.title;
+            lbl.append(cb, text);
+            grid.appendChild(lbl);
           });
         }
 
@@ -2993,9 +3011,9 @@ if (document.readyState === "loading") {
         const pasteStatus = document.createElement("span");
         pasteStatus.id = "teacher-paste-status";
         pasteStatus.className = "text-xs font-semibold text-purple-700";
-        row.appendChild(pasteStatus);
+        headRow.appendChild(pasteStatus);
 
-        controlPanel.appendChild(row);
+        controlPanel.append(headRow, grid);
       }
 
       // สร้างหัวตาราง
