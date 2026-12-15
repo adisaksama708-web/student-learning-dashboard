@@ -2942,6 +2942,7 @@ if (document.readyState === "loading") {
             if (need4DbCol) queueSaveDbCell(ref.student, need4DbCol, need4, null);
           }
         });
+        if (window.ExamSplit) window.ExamSplit.refresh();
       }
 
       function renderControlPanel() {
@@ -3268,6 +3269,7 @@ if (document.readyState === "loading") {
 
       // คำนวณค่าเริ่มต้นทันทีเมื่อเปิดตาราง
       recalculateAllRows(true);
+      if (window.ExamSplit) window.ExamSplit.attach({ room: room, regularCols: regularCols, students: students, controlPanel: controlPanel, head: head, body: body });
 
 
       if (!document.getElementById("score-card-style")) {
