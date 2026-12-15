@@ -5071,6 +5071,49 @@ if (document.readyState === "loading") {
     openTapMessage(kind, col);
   });
 
+  document.addEventListener("click", async function (event) {
+    const btn = event.target.closest && event.target.closest("[data-clear-msg]");
+    if (!btn) return;
+    const what = btn.dataset.clearMsg;
+    const out = document.getElementById("clear-msg-result");
+    const kinds = what === "all" ? ["announcement", "popup"] : [what];
+    const names = { announcement: "ประกาศ", popup: "ป๊อปอัป" };
+    const rows = Array.from(document.querySelectorAll("#teacher-messages-body tr"));
+    const jobs = [];
+    rows.forEach(function (tr, i) {
+      const student = lastMessageStudents[i];
+      if (!student) return;
+      const boxes = tr.querySelectorAll("textarea");
+      kinds.forEach(function (kind) {
+        const box = boxes[kind === "popup" ? 1 : 0];
+        if (box && box.value.trim() !== "") jobs.push({ student: student, kind: kind, box: box });
+      });
+    });
+    if (!jobs.length) { out.textContent = "ไม่มี" + kinds.map(function (k) { return names[k]; }).join("/") + "ที่ต้องล้าง"; return; }
+    if (!confirm("ล้าง" + kinds.map(function (k) { return names[k]; }).join("และ") + "ของทุกคนในห้องนี้ (" + jobs.length + " ข้อความ) ใช่ไหม\nล้างแล้วกู้คืนไม่ได้")) return;
+    const room = selectedRoom();
+    document.querySelectorAll("[data-clear-msg]").forEach(function (b) { b.disabled = true; });
+    let ok = 0;
+    const failed = [];
+    try {
+      for (let i = 0; i < jobs.length; i += 8) {
+        await Promise.all(jobs.slice(i, i + 8).map(async function (j) {
+          try {
+            await sendTeacherAction("teacher_save_message", { ...room, title: j.kind, studentId: j.student.id, score: "" });
+            j.box.value = "";
+            ok++;
+          } catch (e) { failed.push(j.student.number); }
+        }));
+        out.textContent = "กำลังล้าง " + ok + "/" + jobs.length + "...";
+      }
+    } finally {
+      document.querySelectorAll("[data-clear-msg]").forEach(function (b) { b.disabled = false; });
+    }
+    out.textContent = "ล้างแล้ว " + ok + " ข้อความ" + (failed.length ? " · ไม่สำเร็จเลขที่ " + failed.join(", ") : "");
+    await loadTeacherMessages();
+    out.textContent = "ล้างแล้ว " + ok + " ข้อความ" + (failed.length ? " · ไม่สำเร็จเลขที่ " + failed.join(", ") : "");
+  });
+
   async function loadTeacherMessages() {
     const body = document.getElementById("teacher-messages-body");
     const titleInput = document.getElementById("teacher-popup-title");
