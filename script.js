@@ -4918,8 +4918,42 @@ if (document.readyState === "loading") {
   // ===================================================
 
   let lastMessageStudents = [];
+  let lastMessageCols = [];
 
-  function openTapMessage(kind, template) {
+  function renderPickCols() {
+    const host = document.getElementById("pick-cols");
+    if (!host) return;
+    const keep = new Set(Array.from(host.querySelectorAll("input:not(:checked)")).map(function (i) { return i.value; }));
+    host.replaceChildren();
+    if (!lastMessageCols.length) {
+      host.textContent = "ยังไม่มีหัวข้อคะแนนในห้องนี้";
+      return;
+    }
+    lastMessageCols.forEach(function (c) {
+      const label = document.createElement("label");
+      const input = document.createElement("input");
+      input.type = "checkbox";
+      input.value = String(c.id);
+      input.checked = !keep.has(String(c.id));
+      label.append(input, document.createTextNode(c.title));
+      host.appendChild(label);
+    });
+  }
+
+  function buildScoreText(student, cols, intro) {
+    const scores = student.scores || {};
+    const lines = [];
+    const head = intro.trim() ? intro.replace(/\{ชื่อ\}/g, student.name || "") : "คะแนนของ " + (student.name || "");
+    lines.push(head);
+    cols.forEach(function (c) {
+      const raw = scores[c.column];
+      const v = raw == null ? "" : String(raw).trim();
+      lines.push(c.title + ": " + (v === "" ? "ยังไม่มีคะแนน" : v));
+    });
+    return lines.join("\n");
+  }
+
+  function openTapMessage(kind, intro, cols) {
     ensureTapStyle();
     function make(tag, cls, text) {
       const node = document.createElement(tag);
@@ -4930,6 +4964,7 @@ if (document.readyState === "loading") {
     const room = selectedRoom();
     const list = sortByNumber(lastMessageStudents);
     const chosen = new Set();
+    let latest = null;   // คะแนนล่าสุดจากตารางคะแนน
     const label = kind === "popup" ? "ป๊อปอัป" : "ประกาศ";
     const layer = make("div", "tap-layer");
     const box = make("div", "tap-box");
@@ -4977,6 +5012,7 @@ if (document.readyState === "loading") {
         b.onclick = function () {
           const id = String(x.st.id);
           if (chosen.has(id)) chosen.delete(id); else chosen.add(id);
+          msg.textContent = chosen.has(id) ? buildScoreText(x.st, cols, intro).replace(/\n/g, " · ") : "";
           render();
         };
         return b;
@@ -4997,12 +5033,17 @@ if (document.readyState === "loading") {
         if (kind === "popup") {
           await sendTeacherAction("teacher_save_popup_title", { ...room, title: document.getElementById("teacher-popup-title").value.trim() });
         }
+        // ดึงคะแนนล่าสุดอีกครั้งก่อนส่ง เผื่อมีการแก้ในตารางระหว่างเปิดหน้านี้ค้างไว้
+        msg.textContent = "กำลังดึงคะแนนล่าสุด...";
+        latest = await sendTeacherAction("teacher_get_room_scores", room);
+        const fresh = {};
+        (latest.students || []).forEach(function (st) { fresh[String(st.id)] = st; });
         for (let i = 0; i < targets.length; i++) {
           msg.textContent = "กำลังส่ง " + (i + 1) + "/" + targets.length + "...";
           try {
             await sendTeacherAction("teacher_save_message", {
               ...room, title: kind, studentId: targets[i].st.id,
-              score: template.replace(/\{ชื่อ\}/g, targets[i].st.name || "")
+              score: buildScoreText({ name: targets[i].st.name, scores: (fresh[String(targets[i].st.id)] || targets[i].st).scores }, cols, intro)
             });
             ok++;
           } catch (err) { failed.push(targets[i].no); }
@@ -5023,15 +5064,17 @@ if (document.readyState === "loading") {
     if (!event.target.closest || !event.target.closest("#pick-open")) return;
     const out = document.getElementById("pick-result");
     const kind = document.getElementById("pick-kind").value;
-    const text = document.getElementById("pick-text").value;
-    if (!text.trim()) { out.textContent = "กรุณาพิมพ์ข้อความก่อน"; return; }
+    const intro = document.getElementById("pick-text").value;
+    const ids = new Set(Array.from(document.querySelectorAll("#pick-cols input:checked")).map(function (i) { return i.value; }));
+    const cols = lastMessageCols.filter(function (c) { return ids.has(String(c.id)); });
+    if (!cols.length) { out.textContent = "กรุณาติ๊กเลือกคะแนนที่จะแสดงอย่างน้อย 1 ช่อง"; return; }
     if (kind === "popup" && !document.getElementById("teacher-popup-title").value.trim()) {
       out.textContent = "กรุณากรอกหัวข้อป๊อปอัปในกล่องด้านบนก่อน";
       return;
     }
     if (!lastMessageStudents.length) { out.textContent = "กำลังโหลดรายชื่อ กรุณารอสักครู่"; return; }
     out.textContent = "";
-    openTapMessage(kind, text);
+    openTapMessage(kind, intro, cols);
   });
 
   async function loadTeacherMessages() {
@@ -5050,6 +5093,11 @@ if (document.readyState === "loading") {
 
       titleInput.value = data.popupTitle || "";
       lastMessageStudents = data.students || [];
+      try {
+        const sc = await sendTeacherAction("teacher_get_room_scores", room);
+        lastMessageCols = sc.columns || [];
+      } catch (e) { lastMessageCols = []; }
+      renderPickCols();
       body.replaceChildren();
 
       (data.students || []).forEach(function (student) {
