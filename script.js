@@ -1793,50 +1793,6 @@ if (document.readyState === "loading") {
       .replace(/\{งาน\}/g, names);
   }
 
-  document.addEventListener("click", async function (event) {
-    const btn = event.target.closest && event.target.closest("#pend-preview, #pend-send");
-    if (!btn) return;
-    const out = document.getElementById("pend-result");
-    try {
-      const room = selectedRoom();
-      const min = Math.max(1, Number(document.getElementById("pend-min").value) || 1);
-      const kind = document.getElementById("pend-kind").value;
-      const tpl = document.getElementById("pend-text").value;
-      btn.disabled = true;
-      out.textContent = "กำลังตรวจรายชื่อ...";
-      const list = await getPendingStudents(room, min);
-      if (!list.length) { out.textContent = "ไม่มีนักเรียนที่ค้างตั้งแต่ " + min + " ชิ้น"; return; }
-      if (btn.id === "pend-preview") {
-        out.textContent = "จะส่งถึง " + list.length + " คน: " + list.map(function (x) { return (studentNumber(x.student)) + " " + (x.student.name || "") + " (" + x.miss.length + ")"; }).join(", ");
-        return;
-      }
-      if (!tpl.trim()) { out.textContent = "กรุณาพิมพ์ข้อความก่อน"; return; }
-      const popupTitle = document.getElementById("teacher-popup-title").value.trim();
-      if (kind === "popup" && !popupTitle) { out.textContent = "กรุณากรอกหัวข้อป๊อปอัปในกล่องด้านบนก่อน"; return; }
-      if (!confirm("ส่ง" + (kind === "popup" ? "ป๊อปอัป" : "ประกาศ") + "ถึง " + list.length + " คน (ทับข้อความเดิมของคนเหล่านี้) ใช่ไหม")) { out.textContent = ""; return; }
-      if (kind === "popup") {
-        await sendTeacherAction("teacher_save_popup_title", { ...room, title: popupTitle });
-      }
-      let ok = 0;
-      const failed = [];
-      for (let i = 0; i < list.length; i++) {
-        out.textContent = "กำลังส่ง " + (i + 1) + "/" + list.length + "...";
-        try {
-          await sendTeacherAction("teacher_save_message", {
-            ...room, title: kind, studentId: list[i].student.id, score: fillPendingTemplate(tpl, list[i])
-          });
-          ok++;
-        } catch (err) { failed.push(list[i].student.name || list[i].student.id); }
-      }
-      out.textContent = "ส่งสำเร็จ " + ok + " คน" + (failed.length ? " · ไม่สำเร็จ: " + failed.join(", ") : "");
-      await loadTeacherMessages();
-    } catch (error) {
-      out.textContent = error.message || "เกิดข้อผิดพลาด";
-    } finally {
-      btn.disabled = false;
-    }
-  });
-
   function ensurePdfButton(id, afterId, onClick) {
     let btn = document.getElementById(id);
     if (!btn) {
@@ -2835,6 +2791,14 @@ if (document.readyState === "loading") {
   // LOAD SCORE DATA
   // ===================================================
 
+  function applyScoreFilter() {
+    const q = (document.getElementById("teacher-score-search")?.value || "").trim().toLowerCase();
+    document.querySelectorAll("#teacher-scores-body tr").forEach(function (tr) {
+      if (!tr.dataset.s) tr.dataset.s = Array.from(tr.cells).slice(1, 4).map(function (c) { return c.textContent; }).join(" ").toLowerCase();
+      tr.hidden = !!q && !tr.dataset.s.includes(q);
+    });
+  }
+
   async function loadTeacherScores() {
     try {
       const room = selectedRoom();
@@ -2885,6 +2849,31 @@ if (document.readyState === "loading") {
         controlPanel.id = "teacher-scores-control-panel";
         scrollWrapper.parentElement.insertBefore(controlPanel, scrollWrapper);
       }
+
+      // ปุ่มกรอกแบบแตะเลขที่ + ช่องค้นหาชื่อ อยู่ใต้ช่องรวมคะแนน
+      let scoreTools = document.getElementById("teacher-scores-tools");
+      if (!scoreTools && controlPanel) {
+        scoreTools = document.createElement("div");
+        scoreTools.id = "teacher-scores-tools";
+        scoreTools.className = "teacher-filter-bar mb-4";
+        const tapBtn = document.createElement("button");
+        tapBtn.type = "button";
+        tapBtn.id = "teacher-tap-score";
+        tapBtn.className = "teacher-tool-button is-primary";
+        tapBtn.textContent = "กรอกคะแนนแบบแตะเลขที่";
+        tapBtn.style.cssText = "min-height:2.4rem;background:#7c3aed;border-color:#7c3aed;color:#fff;font-weight:700";
+        const find = document.createElement("input");
+        find.type = "search";
+        find.id = "teacher-score-search";
+        find.placeholder = "ค้นหาชื่อ / รหัส / เลขที่";
+        find.setAttribute("aria-label", "ค้นหานักเรียน");
+        find.autocomplete = "off";
+        find.addEventListener("input", applyScoreFilter);
+        scoreTools.append(tapBtn, find);
+        controlPanel.insertAdjacentElement("afterend", scoreTools);
+      }
+      const scoreSearch = document.getElementById("teacher-score-search");
+      if (scoreSearch) scoreSearch.value = "";
 
       let sumCfg = loadSumConfig(room, regularCols);
       const rowRefs = [];
@@ -4928,6 +4917,123 @@ if (document.readyState === "loading") {
   // ANNOUNCEMENT & POPUP
   // ===================================================
 
+  let lastMessageStudents = [];
+
+  function openTapMessage(kind, template) {
+    ensureTapStyle();
+    function make(tag, cls, text) {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (text != null) node.textContent = text;
+      return node;
+    }
+    const room = selectedRoom();
+    const list = sortByNumber(lastMessageStudents);
+    const chosen = new Set();
+    const label = kind === "popup" ? "ป๊อปอัป" : "ประกาศ";
+    const layer = make("div", "tap-layer");
+    const box = make("div", "tap-box");
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", "เลือกเลขที่ที่จะส่ง" + label);
+    const head = make("div", "tap-head");
+    head.appendChild(make("h3", "", "ส่ง" + label + " ห้อง " + (room.label || room.room)));
+    head.appendChild(make("p", "tap-sub", "แตะเลขที่ที่ต้องการส่งถึง แตะซ้ำเพื่อยกเลิก"));
+    const bar = make("div", "tap-bar");
+    const count = make("p", "tap-count");
+    const modes = make("div", "tap-modes");
+    const allBtn = make("button", "", "เลือกทั้งหมด");
+    const noneBtn = make("button", "", "ล้างที่เลือก");
+    allBtn.type = noneBtn.type = "button";
+    modes.append(allBtn, noneBtn);
+    bar.append(count, modes);
+    head.appendChild(bar);
+    const body = make("div", "tap-body");
+    const foot = make("div", "tap-foot");
+    const msg = make("p", "tap-msg");
+    msg.setAttribute("aria-live", "polite");
+    const actions = make("div", "tap-actions");
+    const closeBtn = make("button", "teacher-tool-button", "ปิด");
+    const sendBtn = make("button", "teacher-tool-button is-primary");
+    closeBtn.type = sendBtn.type = "button";
+    actions.append(closeBtn, sendBtn);
+    foot.append(msg, actions);
+    box.append(head, body, foot);
+    layer.appendChild(box);
+    document.body.appendChild(layer);
+    document.body.classList.add("tap-open");
+
+    function render() {
+      count.textContent = "เลือกแล้ว " + chosen.size + " จาก " + list.length + " คน";
+      sendBtn.textContent = "ส่ง" + label + "ถึง " + chosen.size + " คน";
+      sendBtn.disabled = !chosen.size;
+      fillTapGrid(body, list, false, function (x) {
+        const on = chosen.has(String(x.st.id));
+        const b = make("button", "tap-card" + (on ? " is-picked" : ""));
+        b.type = "button";
+        b.appendChild(make("strong", "", x.no));
+        if (on) b.appendChild(make("span", "", "✓"));
+        b.setAttribute("aria-pressed", String(on));
+        b.setAttribute("aria-label", "เลขที่ " + x.no + " " + (x.st.name || ""));
+        b.onclick = function () {
+          const id = String(x.st.id);
+          if (chosen.has(id)) chosen.delete(id); else chosen.add(id);
+          render();
+        };
+        return b;
+      });
+    }
+    function close() { layer.remove(); document.body.classList.remove("tap-open"); }
+    allBtn.onclick = function () { list.forEach(function (x) { chosen.add(String(x.st.id)); }); render(); };
+    noneBtn.onclick = function () { chosen.clear(); render(); };
+    closeBtn.onclick = close;
+    sendBtn.onclick = async function () {
+      const targets = list.filter(function (x) { return chosen.has(String(x.st.id)); });
+      if (!targets.length) return;
+      if (!confirm("ส่ง" + label + "ถึง " + targets.length + " คน (ทับข้อความเดิมของคนเหล่านี้) ใช่ไหม")) return;
+      sendBtn.disabled = closeBtn.disabled = allBtn.disabled = noneBtn.disabled = true;
+      let ok = 0;
+      const failed = [];
+      try {
+        if (kind === "popup") {
+          await sendTeacherAction("teacher_save_popup_title", { ...room, title: document.getElementById("teacher-popup-title").value.trim() });
+        }
+        for (let i = 0; i < targets.length; i++) {
+          msg.textContent = "กำลังส่ง " + (i + 1) + "/" + targets.length + "...";
+          try {
+            await sendTeacherAction("teacher_save_message", {
+              ...room, title: kind, studentId: targets[i].st.id,
+              score: template.replace(/\{ชื่อ\}/g, targets[i].st.name || "")
+            });
+            ok++;
+          } catch (err) { failed.push(targets[i].no); }
+        }
+      } catch (error) {
+        showError(error);
+      }
+      const result = document.getElementById("pick-result");
+      if (result) result.textContent = "ส่ง" + label + "สำเร็จ " + ok + " คน" + (failed.length ? " · ไม่สำเร็จเลขที่ " + failed.join(", ") : "");
+      close();
+      await loadTeacherMessages();
+      if (result) result.textContent = "ส่ง" + label + "สำเร็จ " + ok + " คน" + (failed.length ? " · ไม่สำเร็จเลขที่ " + failed.join(", ") : "");
+    };
+    render();
+  }
+
+  document.addEventListener("click", function (event) {
+    if (!event.target.closest || !event.target.closest("#pick-open")) return;
+    const out = document.getElementById("pick-result");
+    const kind = document.getElementById("pick-kind").value;
+    const text = document.getElementById("pick-text").value;
+    if (!text.trim()) { out.textContent = "กรุณาพิมพ์ข้อความก่อน"; return; }
+    if (kind === "popup" && !document.getElementById("teacher-popup-title").value.trim()) {
+      out.textContent = "กรุณากรอกหัวข้อป๊อปอัปในกล่องด้านบนก่อน";
+      return;
+    }
+    if (!lastMessageStudents.length) { out.textContent = "กำลังโหลดรายชื่อ กรุณารอสักครู่"; return; }
+    out.textContent = "";
+    openTapMessage(kind, text);
+  });
+
   async function loadTeacherMessages() {
     const body = document.getElementById("teacher-messages-body");
     const titleInput = document.getElementById("teacher-popup-title");
@@ -4943,6 +5049,7 @@ if (document.readyState === "loading") {
       if (window.teacherSelectedRoom !== room) return;
 
       titleInput.value = data.popupTitle || "";
+      lastMessageStudents = data.students || [];
       body.replaceChildren();
 
       (data.students || []).forEach(function (student) {
