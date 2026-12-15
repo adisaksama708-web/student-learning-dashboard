@@ -138,7 +138,7 @@
       var reply = rejectedReply(title);
       if (mine && mine.status === "pending") box.appendChild(h("span", "class-chip class-request-wait", "รออนุมัติ"));
       else if (reply) box.appendChild(replyButton(reply));
-      else box.appendChild(button("ส่งแล้วแต่ยังค้าง กดแจ้งครู", "class-chip class-request-btn", function () { openRequest(title); }));
+      else box.appendChild(button("ส่งแล้วแต่ยังค้าง? แจ้งครู", "class-chip class-request-btn", function () { openRequest(title); }));
       card.appendChild(box);
     });
     // ป๊อปอัปงานค้าง: ป้าย "ไม่อนุมัติ" ใต้งานนั้น
@@ -274,7 +274,7 @@
         var row = h("div", "class-row");
         row.appendChild(requestInfo(q, "เหตุผล: " + (q.reply || "(ไม่ได้ระบุ)")));
         var del = button("ลบเหตุผล", "teacher-tool-button", function () {
-          if (!confirm("ลบเหตุผลนี้ นักเรียนจะไม่เห็น “ไม่อนุมัติ” อีก และแจ้งครูใหม่ได้")) return;
+          if (!confirm("ลบเหตุผลนี้? นักเรียนจะไม่เห็น “ไม่อนุมัติ” อีก และแจ้งครูใหม่ได้")) return;
           del.disabled = true;
           teacherRpc("class_teacher_delete_rejection", { p_id: q.id }).then(loadRejected)
             .catch(function (e) { del.disabled = false; toast(friendly(e), "warn"); });
@@ -387,7 +387,7 @@
     result.setAttribute("aria-live", "polite");
     var left = h("p", "teacher-dialog-hint");
     var pickRow = h("div", "class-controls");
-    pickRow.appendChild(button("🎲 สุ่มชื่อ", "teacher-tool-button is-primary", function () {
+    pickRow.appendChild(button("สุ่มชื่อ", "teacher-tool-button is-primary", function () {
       var pool = present().filter(function (s) { return picked.indexOf(s) === -1; });
       if (!pool.length) { left.textContent = present().length ? "ถูกเรียกครบแล้ว กด “เริ่มรอบใหม่”" : "ไม่มีรายชื่อให้สุ่ม"; return; }
       var s = pool[Math.floor(Math.random() * pool.length)];
