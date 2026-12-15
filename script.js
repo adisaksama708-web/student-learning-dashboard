@@ -3651,7 +3651,12 @@ if (document.readyState === "loading") {
   const TAP_SCORE_CSS =
     ".tap-col{display:block;max-width:420px;width:100%;margin:.25rem auto 0;border:2px solid #e5defa;border-radius:.6rem;padding:.2rem .6rem;font:inherit;font-size:.9rem;background:#fff}" +
     ".tap-card.is-scored{background:#93c47d;border-color:#6aa84f}" +
-    ".tap-card.is-scored span,.tap-card.is-picked span{font-size:1rem;font-weight:700}" +
+    // การ์ดคะแนน: เลขที่ฝั่งซ้าย คะแนนอยู่ในกรอบขาวฝั่งขวา
+    ".tap-card.has-score{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);grid-template-rows:minmax(0,1fr);align-items:stretch;column-gap:0;padding:3px}" +
+    ".tap-card.has-score strong{align-self:center;justify-self:center}" +
+    ".tap-card.has-score span{display:flex;align-items:center;justify-content:center;min-width:0;background:#fff;border:1px solid #c4b5fd;border-radius:.45rem;color:#5b21b6;font-size:1.45rem;font-weight:700;line-height:1}" +
+    ".tap-card.has-score span.is-empty{color:#9ca3af;background:#f9fafb;border-style:dashed}" +
+    "@media (max-width:600px){.tap-card.has-score{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:1px}.tap-card.has-score strong{font-size:.8rem}.tap-card.has-score span{font-size:1rem}}" +
     ".tap-card.is-picked{background:#ede9fe;border-color:#7c3aed;box-shadow:0 0 0 3px #7c3aed inset}" +
     ".tap-pad{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:.25rem auto;max-width:900px}" +
     "@media (min-width:700px){.tap-pad{grid-template-columns:repeat(12,1fr) 2fr}}" +
@@ -3849,11 +3854,11 @@ if (document.readyState === "loading") {
 
     function card(x, onClick) {
       const value = x === picked && typed !== null ? typed : scoreOf(x.st);
-      const cls = "tap-card" + (x === picked ? " is-picked" : scoreOf(x.st) !== "" ? " is-scored" : "") + (x.st.tapSaving ? " is-saving" : "");
+      const cls = "tap-card has-score" + (x === picked ? " is-picked" : scoreOf(x.st) !== "" ? " is-scored" : "") + (x.st.tapSaving ? " is-saving" : "");
       const b = make("button", cls);
       b.type = "button";
       b.appendChild(make("strong", "", x.no));
-      if (value !== "" || x === picked) b.appendChild(make("span", "", value === "" ? "–" : value));
+      b.appendChild(make("span", value === "" ? "is-empty" : "", value === "" ? "–" : value));
       b.setAttribute("aria-label", "เลขที่ " + x.no + " " + (x.st.name || "") + (value === "" ? " ยังไม่มีคะแนน" : " คะแนน " + value));
       b.onclick = function () { onClick(x); };
       return b;
