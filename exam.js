@@ -242,7 +242,6 @@
     wrap.setAttribute("role", "dialog");
     wrap.setAttribute("aria-modal", "true");
     var box = h("div", "oe-dialog");
-    box.appendChild(h("div", "oe-dialog-icon", "📝"));
     box.appendChild(h("h3", "oe-dialog-title", e.state === "inprogress" ? "ทำข้อสอบต่อ" : "มีข้อสอบรอคุณอยู่"));
     box.appendChild(h("p", "oe-dialog-exam", e.title));
     box.appendChild(h("p", "oe-dialog-meta", "เวลาสอบ " + (e.duration || "-") + " นาที"));
@@ -526,7 +525,6 @@
 
     var cover = h("div", "ex-cover hidden");
     var coverBox = h("div", "ex-cover-box");
-    coverBox.appendChild(h("div", "ex-cover-icon", "⚠️"));
     coverBox.appendChild(h("h3", "", "คุณออกจากหน้าสอบ"));
     var coverMsg = h("p", "ex-cover-msg");
     coverBox.appendChild(coverMsg);
@@ -564,7 +562,7 @@
     }
     function showUnsaved(failed) {
       var where = backedUp ? " (สำรองในเครื่องแล้ว)" : "";
-      if (failed) showSave("is-error", "⚠ ยังไม่บันทึก เชื่อมต่อไม่ได้" + where);
+      if (failed) showSave("is-error", "ยังไม่บันทึก เชื่อมต่อไม่ได้" + where);
       else showSave("is-pending", "● ยังไม่บันทึก" + where);
     }
     function markDirty() {
@@ -610,7 +608,7 @@
         base = sent;
         backedUp = writeDraft();
         if (s.dirty) showUnsaved(false);
-        else showSave("", "✓ บันทึกแล้ว " + fmtThaiTime(new Date().toISOString()));
+        else showSave("", "บันทึกแล้ว " + fmtThaiTime(new Date().toISOString()));
       }).catch(function () {
         s.dirty = true;
         if (!s.ended) showUnsaved(true);
@@ -825,7 +823,6 @@
       leaveFullscreen();
       page.replaceChildren();
       var end = h("div", "ex-end");
-      end.appendChild(h("div", "ex-end-icon", forced ? "⛔" : "✅"));
       end.appendChild(h("h2", "", forced ? "ระบบส่งข้อสอบให้แล้ว" : "ส่งข้อสอบเรียบร้อย"));
       end.appendChild(h("p", "", forced
         ? "คุณออกจากหน้าสอบเกินจำนวนที่กำหนด ระบบจึงส่งคำตอบที่ทำไว้ให้ครูโดยอัตโนมัติ (" + status + ")"
@@ -857,7 +854,7 @@
     if (restored) {
       toast("กู้คำตอบที่ยังไม่ได้บันทึกจากเครื่องนี้ " + restored + " ข้อ");
       saveAnswers(true);
-    } else showSave("", "✓ บันทึกแล้ว");
+    } else showSave("", "บันทึกแล้ว");
     if (reply.resumed) {
       toast("กลับเข้าหน้าสอบ ระบบบันทึกเป็นการออกจากหน้าสอบ 1 ครั้ง", "warn");
       if (s.violations > s.maxViolations) submit("violation");
@@ -1165,7 +1162,7 @@
     var asg = h("div", "tex-block");
     var ah = h("div", "tex-block-head");
     ah.appendChild(h("h3", "", "การสอบที่มอบหมายให้ห้อง"));
-    var rf = h("button", "teacher-tool-button", "↻ รีเฟรช");
+    var rf = h("button", "teacher-tool-button", "รีเฟรช");
     rf.type = "button";
     rf.addEventListener("click", function () { refreshLists().then(renderList).catch(function (e) { toast(e.message, "warn"); }); });
     ah.appendChild(rf);
@@ -1402,7 +1399,7 @@
             inp.addEventListener("input", function () { q.choices[ci] = inp.value; });
             r.appendChild(inp);
             if (q.choices.length > 2) {
-              var rm = h("button", "tex-btn", "✕"); rm.type = "button"; rm.title = "ลบตัวเลือก";
+              var rm = h("button", "tex-btn", "ลบ"); rm.type = "button"; rm.title = "ลบตัวเลือก";
               rm.addEventListener("click", function () {
                 q.choices.splice(ci, 1);
                 if (q.answer === ci) q.answer = -1; else if (q.answer > ci) q.answer--;
@@ -1745,9 +1742,9 @@
         var v = s.attempt ? s.attempt.violations : 0;
         var prev = T.lastViol[s.studentId];
         if (!first && prev !== undefined && v > prev) {
-          toast("⚠️ " + (s.name || s.studentId) + " (เลขที่ " + s.number + ") ออกจากหน้าสอบ: " + (s.attempt.last || ""), "warn");
+          toast("" + (s.name || s.studentId) + " (เลขที่ " + s.number + ") ออกจากหน้าสอบ: " + (s.attempt.last || ""), "warn");
         } else if (!first && prev === undefined && v > 0) {
-          toast("⚠️ " + (s.name || s.studentId) + " ออกจากหน้าสอบ: " + (s.attempt.last || ""), "warn");
+          toast("" + (s.name || s.studentId) + " ออกจากหน้าสอบ: " + (s.attempt.last || ""), "warn");
         }
         T.lastViol[s.studentId] = v;
       });
@@ -2627,7 +2624,7 @@
         var choices = Array.isArray(q.choices) ? q.choices : [];
         var ok = ansIdx >= 0 && ansIdx === keyIdx;
         c.appendChild(h("p", ok ? "tex-ans is-right" : "tex-ans is-wrong",
-          "นักเรียนตอบ: " + (ansIdx < 0 ? "(ไม่ได้ตอบ)" : LETTERS[ansIdx] + ". " + (choices[ansIdx] || "")) + (ok ? "  ✓" : "  ✗")));
+          "นักเรียนตอบ: " + (ansIdx < 0 ? "(ไม่ได้ตอบ)" : LETTERS[ansIdx] + ". " + (choices[ansIdx] || "")) + (ok ? "  (ถูก)" : "  (ผิด)")));
         if (!ok && keyIdx >= 0) {
           c.appendChild(h("p", "tex-ans is-key", "เฉลย: " + LETTERS[keyIdx] + ". " + (choices[keyIdx] || "")));
         }
