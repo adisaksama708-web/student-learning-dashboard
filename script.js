@@ -3475,14 +3475,52 @@ if (document.readyState === "loading") {
 
   const TAP_LABELS = { missing: "ยังไม่ส่ง", submitted: "ส่งแล้ว", late: "ส่งช้า", absent: "ไม่มาโรงเรียน", no_permission: "ไม่มีสิทธิ์" };
 
+  function ensureTapStyle() {
+    if (document.getElementById("tap-style")) return;
+    const style = document.createElement("style");
+    style.id = "tap-style";
+    style.textContent = TAP_CSS + TAP_SCORE_CSS;
+    document.head.appendChild(style);
+  }
+
+  // เลขที่แบบ "12ก": เรียงตามตัวอักษรก่อน (ก ทั้งหมด แล้ว ข) จากนั้นเรียงตามตัวเลข
+  function sortByNumber(students) {
+    return students.map(function (st, order) {
+      const no = String(studentNumber(st));
+      const m = no.match(/^\s*(\d+)\s*(.*?)\s*$/);
+      return { st: st, order: order, no: no, num: m ? Number(m[1]) : 1e9, group: m ? m[2] : "" };
+    }).sort(function (a, b) {
+      return a.group.localeCompare(b.group, "th") || a.num - b.num || a.order - b.order;
+    });
+  }
+
+  // แต่ละกลุ่ม (ก, ข) ขึ้นแถวใหม่ และแบ่งความสูงจอตามจำนวนแถว เพื่อให้เห็นครบในหน้าเดียว
+  function fillTapGrid(body, shown, summary, makeCard) {
+    body.replaceChildren();
+    const groups = [];
+    shown.forEach(function (x) {
+      const last = groups[groups.length - 1];
+      if (last && last.key === x.group) last.items.push(x);
+      else groups.push({ key: x.group, items: [x] });
+    });
+    groups.forEach(function (g) {
+      const grid = document.createElement("div");
+      grid.className = "tap-grid";
+      const rows = Math.ceil(g.items.length / 5);
+      // หน้าสรุปมีไม่กี่คน จึงใช้ความสูงคงที่ ไม่ยืดการ์ดจนเต็มจอ
+      if (summary) grid.style.gridAutoRows = "52px";
+      else {
+        grid.style.flex = rows + " 1 0";
+        grid.style.minHeight = (rows * 34 + (rows - 1) * 6) + "px";
+      }
+      g.items.forEach(function (x) { grid.appendChild(makeCard(x)); });
+      body.appendChild(grid);
+    });
+  }
+
   function openTapReceive(room, assignment) {
     if (!lastWork) return;
-    if (!document.getElementById("tap-style")) {
-      const style = document.createElement("style");
-      style.id = "tap-style";
-      style.textContent = TAP_CSS;
-      document.head.appendChild(style);
-    }
+    ensureTapStyle();
     function make(tag, cls, text) {
       const node = document.createElement(tag);
       if (cls) node.className = cls;
@@ -3490,18 +3528,13 @@ if (document.readyState === "loading") {
       return node;
     }
     const idx = Number(assignment.column) - 5;
-    const list = (lastWork.students || []).map(function (st, order) {
-      return { st: st, order: order, no: String(studentNumber(st)), status: (st.statuses || [])[idx] || "missing", saved: null, tapped: false, queue: Promise.resolve(), waiting: 0 };
-    });
-    list.forEach(function (x) { x.saved = x.status; });
-    // เลขที่แบบ "12ก": เรียงตามตัวอักษรก่อน (ก ทั้งหมด แล้ว ข) จากนั้นเรียงตามตัวเลข
+    const list = sortByNumber(lastWork.students || []);
     list.forEach(function (x) {
-      const m = x.no.match(/^\s*(\d+)\s*(.*?)\s*$/);
-      x.num = m ? Number(m[1]) : 1e9;
-      x.group = m ? m[2] : "";
-    });
-    list.sort(function (a, b) {
-      return a.group.localeCompare(b.group, "th") || a.num - b.num || a.order - b.order;
+      x.status = (x.st.statuses || [])[idx] || "missing";
+      x.saved = x.status;
+      x.tapped = false;
+      x.queue = Promise.resolve();
+      x.waiting = 0;
     });
 
     let mode = assignment.dueDate && isPastDue(assignment.dueDate) ? "late" : "submitted";
@@ -3562,30 +3595,12 @@ if (document.readyState === "loading") {
       modes.style.display = summary ? "none" : "";
       modeButtons.forEach(function (m) { m.el.setAttribute("aria-pressed", String(mode === m.key)); });
       doneBtn.textContent = summary ? "กลับไปรับงานต่อ" : "เสร็จ ดูคนที่เหลือ";
-      body.replaceChildren();
+      fillTapGrid(body, summary ? left : list, summary, function (x) { return card(x, summary ? null : tap); });
       if (summary) {
-        body.appendChild(make("p", "tap-count", left.length ? "เลขที่ที่ยังไม่ส่ง " + left.length + " คน" : "ส่งครบแล้ว 🎉"));
+        const title = make("p", "tap-count", left.length ? "เลขที่ที่ยังไม่ส่ง " + left.length + " คน" : "ส่งครบแล้ว 🎉");
+        title.style.textAlign = "center";
+        body.insertBefore(title, body.firstChild);
       }
-      // แต่ละกลุ่ม (ก, ข) ขึ้นแถวใหม่ และแบ่งความสูงจอตามจำนวนแถว เพื่อให้เห็นครบในหน้าเดียว
-      const shown = summary ? left : list;
-      const groups = [];
-      shown.forEach(function (x) {
-        const last = groups[groups.length - 1];
-        if (last && last.key === x.group) last.items.push(x);
-        else groups.push({ key: x.group, items: [x] });
-      });
-      groups.forEach(function (g) {
-        const grid = make("div", "tap-grid");
-        const rows = Math.ceil(g.items.length / 5);
-        // หน้าสรุปมีไม่กี่คน จึงใช้ความสูงคงที่ ไม่ยืดการ์ดจนเต็มจอ
-        if (summary) grid.style.gridAutoRows = "52px";
-        else {
-          grid.style.flex = rows + " 1 0";
-          grid.style.minHeight = (rows * 34 + (rows - 1) * 6) + "px";
-        }
-        g.items.forEach(function (x) { grid.appendChild(card(x, summary ? null : tap)); });
-        body.appendChild(grid);
-      });
     }
 
     function tap(x) {
@@ -3625,6 +3640,285 @@ if (document.readyState === "loading") {
       layer.remove();
       document.body.classList.remove("tap-open");
       await loadTeacherWork(assignment.column);
+    };
+    render();
+  }
+
+  // ===================================================
+  // กรอกคะแนนแบบแตะเลขที่
+  // ===================================================
+
+  const TAP_SCORE_CSS =
+    ".tap-col{display:block;max-width:420px;width:100%;margin:.25rem auto 0;border:2px solid #e5defa;border-radius:.6rem;padding:.2rem .6rem;font:inherit;font-size:.9rem;background:#fff}" +
+    ".tap-card.is-scored{background:#93c47d;border-color:#6aa84f}" +
+    ".tap-card.is-scored span,.tap-card.is-picked span{font-size:1rem;font-weight:700}" +
+    ".tap-card.is-picked{background:#ede9fe;border-color:#7c3aed;box-shadow:0 0 0 3px #7c3aed inset}" +
+    ".tap-pad{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:.25rem auto;max-width:900px}" +
+    "@media (min-width:700px){.tap-pad{grid-template-columns:repeat(12,1fr) 2fr}}" +
+    ".tap-pad button{border:1px solid #c4b5fd;border-radius:.5rem;background:#fff;color:#1f2937;font:inherit;font-size:1.15rem;font-weight:700;min-height:2.5rem;touch-action:manipulation}" +
+    ".tap-pad button.is-next{background:#7c3aed;color:#fff;border-color:#7c3aed;font-size:.95rem;grid-column:1/-1}" +
+    "@media (min-width:700px){.tap-pad button.is-next{grid-column:auto}}" +
+    ".tap-same{display:flex;justify-content:center;align-items:center;gap:.5rem;margin:.25rem 0;font-size:.95rem}" +
+    ".tap-same input{width:7rem;border:2px solid #7c3aed;border-radius:.6rem;padding:.3rem .6rem;font:inherit;font-size:1.1rem;font-weight:700;text-align:center}";
+
+  let tapScoreColumnId = null;
+
+  function openTapScore() {
+    const room = selectedRoom();
+    if (!lastScores || lastScores.room.subject !== room.subject || String(lastScores.room.room) !== String(room.room)) {
+      alert("กำลังโหลดตารางคะแนน กรุณารอสักครู่");
+      return;
+    }
+    const columns = lastScores.columns.filter(function (c) { return !isFormulaColTitle(c.title); });
+    if (!columns.length) {
+      alert("ยังไม่มีหัวข้อคะแนน กรุณากด + เพิ่มหัวข้อคะแนน ก่อน");
+      return;
+    }
+    ensureTapStyle();
+    function make(tag, cls, text) {
+      const node = document.createElement(tag);
+      if (cls) node.className = cls;
+      if (text != null) node.textContent = text;
+      return node;
+    }
+    function clean(v) { return v == null ? "" : String(v).trim(); }
+
+    let column = columns.find(function (c) { return String(c.id) === tapScoreColumnId; }) || columns[columns.length - 1];
+    const list = sortByNumber(lastScores.students || []);
+    let mode = "each";      // each = กรอกทีละคน, same = แตะให้คะแนนเท่ากัน
+    let summary = false;
+    let picked = null;      // การ์ดที่กำลังกรอก
+    let typed = null;       // ค่าที่กำลังพิมพ์ (null = ยังไม่ได้พิมพ์)
+    let undo = {};          // โหมดคะแนนเท่ากัน: ค่าก่อนแตะ
+
+    const layer = make("div", "tap-layer");
+    const box = make("div", "tap-box");
+    box.setAttribute("role", "dialog");
+    box.setAttribute("aria-label", "กรอกคะแนนแบบแตะเลขที่");
+    const head = make("div", "tap-head");
+    head.appendChild(make("h3", "", "กรอกคะแนน ห้อง " + (lastScores.room.label || lastScores.room.room)));
+    const select = make("select", "tap-col");
+    select.setAttribute("aria-label", "ช่องคะแนน");
+    columns.forEach(function (c) { select.appendChild(new Option(c.title, String(c.id))); });
+    select.value = String(column.id);
+    head.appendChild(select);
+    const bar = make("div", "tap-bar");
+    const count = make("p", "tap-count");
+    bar.appendChild(count);
+    const modes = make("div", "tap-modes");
+    const modeButtons = [["each", "กรอกทีละคน"], ["same", "แตะให้คะแนนเท่ากัน"]].map(function (m) {
+      const b = make("button", "", m[1]);
+      b.type = "button";
+      b.onclick = function () {
+        commit();
+        picked = null;
+        mode = m[0];
+        msg.textContent = "";
+        render();
+        if (mode === "same") same.focus();
+      };
+      modes.appendChild(b);
+      return { key: m[0], el: b };
+    });
+    bar.appendChild(modes);
+    head.appendChild(bar);
+    const body = make("div", "tap-body");
+    const foot = make("div", "tap-foot");
+    const msg = make("p", "tap-msg");
+    msg.setAttribute("aria-live", "polite");
+
+    const sameRow = make("label", "tap-same", "คะแนนที่จะให้ ");
+    const same = make("input");
+    same.type = "number";
+    same.step = "any";
+    same.inputMode = "decimal";
+    sameRow.appendChild(same);
+
+    const pad = make("div", "tap-pad");
+    ["1", "2", "3", "4", "5", "6", "7", "8", "9", "0", ".", "⌫", "ถัดไป"].forEach(function (k) {
+      const b = make("button", k === "ถัดไป" ? "is-next" : "", k);
+      b.type = "button";
+      b.onclick = function () { press(k); };
+      pad.appendChild(b);
+    });
+
+    const actions = make("div", "tap-actions");
+    const closeBtn = make("button", "teacher-tool-button", "ปิด");
+    const doneBtn = make("button", "teacher-tool-button is-primary");
+    closeBtn.type = doneBtn.type = "button";
+    actions.append(closeBtn, doneBtn);
+    foot.append(msg, sameRow, pad, actions);
+    box.append(head, body, foot);
+    layer.appendChild(box);
+    document.body.appendChild(layer);
+    document.body.classList.add("tap-open");
+
+    const queues = new Map();
+    function scoreOf(st) { return clean((st.scores || {})[column.column]); }
+
+    function save(st, col, value) {
+      const scores = st.scores || (st.scores = {});
+      const before = clean(scores[col.column]);
+      if (before === value) return;
+      scores[col.column] = value;
+      const key = st.id + "::" + col.id;
+      st.tapSaving = (st.tapSaving || 0) + 1;
+      const next = (queues.get(key) || Promise.resolve()).then(async function () {
+        try {
+          const result = await sendTeacherAction("teacher_update_score", {
+            ...room, studentId: st.id, column: col.column, colId: col.id, score: value
+          });
+          if (result && result.success === false) throw new Error(result.message);
+        } catch (error) {
+          if (clean(scores[col.column]) === value) scores[col.column] = before;
+          msg.textContent = "⚠️ เลขที่ " + studentNumber(st) + " บันทึกไม่สำเร็จ กรุณากรอกใหม่";
+        }
+        st.tapSaving--;
+        render();
+      });
+      queues.set(key, next);
+    }
+
+    // บันทึกค่าที่พิมพ์ค้างไว้ของการ์ดที่เลือกอยู่
+    function commit() {
+      if (!picked || typed === null) return true;
+      const value = typed.replace(/\.$/, "");
+      if (value !== "" && !/^\d*\.?\d+$/.test(value)) {
+        msg.textContent = "⚠️ ตัวเลขไม่ถูกต้อง";
+        return false;
+      }
+      const st = picked.st;
+      typed = null;
+      const text = value === "" ? "" : String(Number(value));
+      msg.textContent = "✓ เลขที่ " + picked.no + " " + (st.name || "") + " " + (text === "" ? "ลบคะแนนแล้ว" : "ได้ " + text);
+      save(st, column, text);
+      return true;
+    }
+
+    function pick(x) {
+      if (!commit()) return;
+      picked = x;
+      typed = null;
+      render();
+    }
+
+    function press(key) {
+      if (mode !== "each") return;
+      if (!picked) { msg.textContent = "แตะเลขที่ก่อน"; return; }
+      if (key === "ถัดไป") {
+        if (!commit()) return;
+        picked = list[list.indexOf(picked) + 1] || null;
+        if (!picked) msg.textContent += " · ครบคนสุดท้ายแล้ว";
+      } else if (key === "⌫") {
+        typed = (typed === null ? scoreOf(picked.st) : typed).slice(0, -1);
+      } else {
+        // พิมพ์ตัวแรกจะแทนคะแนนเดิม
+        const now = typed === null ? "" : typed;
+        if (key === "." && now.includes(".")) return;
+        if (now.length >= 6) return;
+        typed = (key === "." && now === "") ? "0." : now + key;
+      }
+      render();
+    }
+
+    function giveSame(x) {
+      const value = same.value.trim();
+      if (value === "" || !/^\d*\.?\d+$/.test(value)) {
+        msg.textContent = "ใส่คะแนนที่จะให้ก่อน แล้วจึงแตะเลขที่";
+        same.focus();
+        return;
+      }
+      const st = x.st;
+      const old = scoreOf(st);
+      const text = String(Number(value));
+      const key = String(st.id);
+      if (Object.prototype.hasOwnProperty.call(undo, key) && old === undo[key].to) {
+        const back = undo[key].from;
+        delete undo[key];
+        msg.textContent = "ยกเลิก เลขที่ " + x.no + " " + (st.name || "");
+        save(st, column, back);
+      } else {
+        if (old === text) { msg.textContent = "เลขที่ " + x.no + " มีคะแนน " + text + " อยู่แล้ว"; return; }
+        if (old !== "" && !confirm("เลขที่ " + x.no + " " + (st.name || "") + " มีคะแนน " + old + " อยู่แล้ว\nเปลี่ยนเป็น " + text + " ใช่ไหม")) return;
+        undo[key] = { from: old, to: text };
+        msg.textContent = "✓ เลขที่ " + x.no + " " + (st.name || "") + " ได้ " + text;
+        save(st, column, text);
+      }
+      render();
+    }
+
+    function card(x, onClick) {
+      const value = x === picked && typed !== null ? typed : scoreOf(x.st);
+      const cls = "tap-card" + (x === picked ? " is-picked" : scoreOf(x.st) !== "" ? " is-scored" : "") + (x.st.tapSaving ? " is-saving" : "");
+      const b = make("button", cls);
+      b.type = "button";
+      b.appendChild(make("strong", "", x.no));
+      if (value !== "" || x === picked) b.appendChild(make("span", "", value === "" ? "–" : value));
+      b.setAttribute("aria-label", "เลขที่ " + x.no + " " + (x.st.name || "") + (value === "" ? " ยังไม่มีคะแนน" : " คะแนน " + value));
+      b.onclick = function () { onClick(x); };
+      return b;
+    }
+
+    function render() {
+      const left = list.filter(function (x) { return scoreOf(x.st) === ""; });
+      count.textContent = "มีคะแนน " + (list.length - left.length) + " คน · เหลือ " + left.length + " คน";
+      modeButtons.forEach(function (m) { m.el.setAttribute("aria-pressed", String(mode === m.key)); });
+      modes.style.display = summary ? "none" : "";
+      sameRow.style.display = !summary && mode === "same" ? "" : "none";
+      pad.style.display = !summary && mode === "each" ? "" : "none";
+      doneBtn.textContent = summary ? "กลับไปกรอกต่อ" : "เสร็จ ดูคนที่เหลือ";
+      fillTapGrid(body, summary ? left : list, summary, function (x) {
+        return card(x, summary ? function (item) {
+          summary = false;
+          mode = "each";
+          pick(item);
+        } : mode === "each" ? pick : giveSame);
+      });
+      if (summary) {
+        body.insertBefore(make("p", "tap-count", left.length ? "เลขที่ที่ยังไม่มีคะแนน " + left.length + " คน" : "มีคะแนนครบทุกคนแล้ว 🎉"), body.firstChild);
+        body.firstChild.style.textAlign = "center";
+      }
+    }
+
+    function onKey(event) {
+      if (event.target === same || event.target === select || mode !== "each" || summary) return;
+      const map = { Backspace: "⌫", Enter: "ถัดไป", ",": "." };
+      const key = map[event.key] || event.key;
+      if (/^[0-9.]$/.test(key) || key === "⌫" || key === "ถัดไป") {
+        event.preventDefault();
+        press(key);
+      }
+    }
+    document.addEventListener("keydown", onKey);
+
+    select.onchange = function () {
+      commit();
+      column = columns.find(function (c) { return String(c.id) === select.value; });
+      tapScoreColumnId = String(column.id);
+      picked = null;
+      typed = null;
+      undo = {};
+      msg.textContent = "";
+      render();
+    };
+    tapScoreColumnId = String(column.id);
+    doneBtn.onclick = function () {
+      if (!commit()) return;
+      picked = null;
+      summary = !summary;
+      render();
+      body.scrollTop = 0;
+    };
+    closeBtn.onclick = async function () {
+      if (!commit()) return;
+      closeBtn.disabled = doneBtn.disabled = true;
+      msg.textContent = "กำลังบันทึก...";
+      await Promise.all(Array.from(queues.values()));
+      document.removeEventListener("keydown", onKey);
+      layer.remove();
+      document.body.classList.remove("tap-open");
+      // โหลดใหม่เพื่อคิดช่อง รวมคะแนน / เกรด ให้ตรง
+      await loadTeacherScores();
     };
     render();
   }
@@ -4757,6 +5051,7 @@ if (document.readyState === "loading") {
     if (target.closest("#teacher-open-messages")) loadTeacherMessages();
     if (target.closest("#teacher-add-job")) addTeacherWork();
     if (target.closest("#teacher-add-score")) addTeacherScore();
+    if (target.closest("#teacher-tap-score")) openTapScore();
   });
 
   console.log("ระบบจัดการงานและคะแนนครูพร้อมทำงาน (Supabase)");
