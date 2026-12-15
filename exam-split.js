@@ -1,8 +1,8 @@
 /* exam-split.js — แบ่งคะแนนกลางภาค/ปลายภาคในหน้าจัดการคะแนนของครู และแสดงให้นักเรียนเห็นอัตโนมัติ
- * วางทับไฟล์ exam-split.js เดิมได้ทันที ไม่ต้องแก้ script.js
- * - หน้าครู: แยก 2 การ์ดครึ่ง ๆ (กลางภาค / ปลายภาค), ใส่คะแนนเต็ม, เลือกช่องคะแนนห้ามซ้ำข้ามฝั่ง,
- *           เพิ่มคอลัมน์ในตารางพร้อมปุ่มติ๊ก "นักเรียนเห็น / นักเรียนไม่เห็น" และบันทึกขึ้น Supabase อัตโนมัติ
- * - หน้านักเรียน: ดัก event "student-loaded" แล้วแสดงการ์ด "รวมกลางภาค" / "รวมปลายภาค" ในหน้าผลคะแนน
+- วางทับไฟล์ exam-split.js เดิมได้ทันที ไม่ต้องแก้ script.js
+- - หน้าครู: แยก 2 การ์ดครึ่ง ๆ (กลางภาค / ปลายภาค), ใส่คะแนนเต็ม, เลือกช่องคะแนนห้ามซ้ำข้ามฝั่ง,
+-           เพิ่มคอลัมน์ในตารางพร้อมปุ่มติ๊ก "นักเรียนเห็น / นักเรียนไม่เห็น" และบันทึกขึ้น Supabase อัตโนมัติ
+- - หน้านักเรียน: ดัก event "student-loaded" แล้วแสดงการ์ด "รวมกลางภาค" / "รวมปลายภาค" ในหน้าผลคะแนน
  */
 (function () {
   "use strict";
@@ -36,7 +36,6 @@
   var pills = [];
   var ui = {};
   var visUI = {};
-  var statusEl = null;
   var attachSeq = 0;
   var dirty = false;
 
@@ -88,7 +87,6 @@
       ".es-chip{display:inline-flex;align-items:center;gap:.35rem;border:1.5px solid #e5e7eb;border-radius:.5rem;background:#fff;padding:.28rem .6rem;font-size:.8rem;line-height:1.25;user-select:none;transition:all .14s}" +
       ".es-chip input{width:.95rem;height:.95rem;margin:0;flex:none}" +
       ".es-chip-tag{font-size:.68rem;font-weight:600;opacity:.85}" +
-      ".es-status{margin-top:.45rem;font-size:.75rem;color:#6b7280;display:flex;flex-wrap:wrap;justify-content:space-between;gap:.4rem}" +
       ".es-student-bar{margin-top:.5rem;height:.45rem;width:100%;border-radius:999px;background:rgba(0,0,0,.08);overflow:hidden}" +
       ".es-student-bar>span{display:block;height:100%;border-radius:999px}";
     document.head.appendChild(st);
@@ -236,12 +234,6 @@
     } catch (e) {}
   }
 
-  function setStatus(text, color) {
-    if (!statusEl) return;
-    statusEl.textContent = text || "";
-    statusEl.style.color = color || "#6b7280";
-  }
-
   function scheduleRemoteSave(immediate) {
     if (!ctx || !cfg || typeof window.__SUPABASE_RPC !== "function") return;
     var token = "";
@@ -251,10 +243,8 @@
     var roomSnap = { subject: ctx.room.subject, room: String(ctx.room.room) };
     var rKey = storageKey(roomSnap);
     var payloadKey = PREFIX + JSON.stringify(pack(cfg));
-    var mySeq = attachSeq;
 
     clearTimeout(syncTimers[rKey]);
-    setStatus("กำลังบันทึกค่ากลางภาค/ปลายภาค...", "#6d28d9");
 
     function runSync() {
       syncQueue = syncQueue.then(async function () {
@@ -283,14 +273,8 @@
               syncedSet.delete(prevKeys[i]);
             } catch (err) {}
           }
-          if (mySeq === attachSeq) {
-            setStatus("บันทึกแล้ว · นักเรียนเห็นอัปเดตตามที่เลือก", "#059669");
-          }
         } catch (error) {
           console.error("บันทึกค่ากลางภาค/ปลายภาคไม่สำเร็จ:", error);
-          if (mySeq === attachSeq) {
-            setStatus("บันทึกขึ้นเซิร์ฟเวอร์ไม่สำเร็จ (เก็บไว้ในเครื่องนี้แล้ว)", "#dc2626");
-          }
         }
       });
     }
@@ -455,7 +439,7 @@
       if (!ctx.regularCols.length) {
         chips.appendChild(el("span", "ยังไม่มีช่องคะแนนในห้องนี้", "font-size:.78rem;color:#9ca3af"));
       } else {
-        ctx.regularCols.forEach(function (col, idx) {
+        ctx.regularCols.forEach(function (col) {
           var id = String(col.id);
           var lbl = el("label");
           lbl.className = "es-chip";
@@ -473,7 +457,7 @@
             syncCheckboxes();
             refresh();
           });
-          var text = el("span", (idx + 1) + ". " + col.title);
+          var text = el("span", col.title);
           var tag = el("span", "");
           tag.className = "es-chip-tag";
           lbl.append(cb, text, tag);
@@ -486,12 +470,6 @@
     });
 
     panel.appendChild(grid);
-
-    var statusRow = el("div");
-    statusRow.className = "es-status";
-    statusEl = el("span", "เลือกช่องคะแนนเพื่อแยกแสดงในตาราง และเปิด/ปิด \"นักเรียนเห็น\" ได้ที่หัวตาราง");
-    statusRow.appendChild(statusEl);
-    panel.appendChild(statusRow);
 
     syncInputs();
     syncCheckboxes();
@@ -551,12 +529,13 @@
       var ref = headRow.children[at] || null;
       PARTS.forEach(function (p) {
         var th = document.createElement("th");
-        th.className = "px-3 py-3 text-left text-sm font-semibold text-gray-700";
+        th.className = "px-3 py-3 text-center text-sm font-bold text-gray-700";
+        th.style.fontWeight = "700";
         th.style.textAlign = "center";
         th.style.verticalAlign = "middle";
         th.dataset.es = p.key;
 
-        var titleSpan = el("span", titleOf(p, cfg));
+        var titleSpan = el("span", titleOf(p, cfg), "font-weight:700");
         titleSpan.dataset.esTitle = p.key;
         th.appendChild(titleSpan);
 
@@ -592,18 +571,22 @@
       var ref = tr.children[at] || null;
       PARTS.forEach(function (p) {
         var td = document.createElement("td");
-        td.className = "px-3 py-3 text-gray-700";
+        td.className = "px-3 py-3 text-center text-sm font-normal text-gray-700";
+        td.style.fontWeight = "400";
+        td.style.textAlign = "center";
+        td.style.verticalAlign = "middle";
         td.dataset.es = p.key;
-        var pill = el(
-          "div",
-          "",
-          "display:inline-block;min-width:4.5rem;border-radius:.5rem;padding:.375rem .75rem;text-align:center;font-size:.875rem;font-weight:700;background:" + p.bg + ";color:" + p.fg
-        );
-        td.appendChild(pill);
         tr.insertBefore(td, ref);
-        pills.push({ part: p, student: ctx.students[i], el: pill });
+        pills.push({ part: p, student: ctx.students[i], el: td });
       });
     });
+
+    if (ctx.body && !ctx.body.dataset.esLive) {
+      ctx.body.dataset.esLive = "1";
+      ["input", "change", "paste"].forEach(function (ev) {
+        ctx.body.addEventListener(ev, function () { setTimeout(refresh, 0); });
+      });
+    }
 
     refresh();
 
@@ -634,7 +617,7 @@
       var v = computeTeacher(x.student, x.part.key);
       x.el.textContent = String(v);
       var over = cfg[x.part.key].points && v > cfg[x.part.key].points;
-      x.el.style.outline = over ? "2px solid #dc2626" : "";
+      x.el.style.color = over ? "#dc2626" : "";
       x.el.title = over ? "เกินคะแนนเต็มที่ตั้งไว้" : "";
     });
   }
