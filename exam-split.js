@@ -87,6 +87,8 @@
       ".es-chip{display:inline-flex;align-items:center;gap:.35rem;border:1.5px solid #e5e7eb;border-radius:.5rem;background:#fff;padding:.28rem .6rem;font-size:.8rem;line-height:1.25;user-select:none;transition:all .14s}" +
       ".es-chip input{width:.95rem;height:.95rem;margin:0;flex:none}" +
       ".es-chip-tag{font-size:.68rem;font-weight:600;opacity:.85}" +
+      "th[data-es],th[data-es] [data-es-title]{font-weight:800 !important}" +
+      "td[data-es]{font-weight:400 !important}" +
       ".es-student-bar{margin-top:.5rem;height:.45rem;width:100%;border-radius:999px;background:rgba(0,0,0,.08);overflow:hidden}" +
       ".es-student-bar>span{display:block;height:100%;border-radius:999px}";
     document.head.appendChild(st);
@@ -527,15 +529,24 @@
     var headRow = ctx.head && ctx.head.querySelector("tr");
     if (headRow) {
       var ref = headRow.children[at] || null;
+      var sampleTh = headRow.children[4] || ref || headRow.children[0];
+      var sampleTitle = sampleTh && (sampleTh.querySelector("span, div") || sampleTh);
+      var targetWeight = "800";
+      if (sampleTitle && window.getComputedStyle) {
+        var computedW = parseInt(window.getComputedStyle(sampleTitle).fontWeight, 10);
+        if (computedW && computedW > 800) targetWeight = String(computedW);
+      }
+
       PARTS.forEach(function (p) {
         var th = document.createElement("th");
-        th.className = "px-3 py-3 text-center text-sm font-bold text-gray-700";
-        th.style.fontWeight = "700";
+        th.className = (sampleTh && sampleTh.className) || "px-3 py-3 text-center text-sm font-extrabold text-gray-700";
+        th.style.setProperty("font-weight", targetWeight, "important");
         th.style.textAlign = "center";
         th.style.verticalAlign = "middle";
         th.dataset.es = p.key;
 
-        var titleSpan = el("span", titleOf(p, cfg), "font-weight:700");
+        var titleSpan = el("span", titleOf(p, cfg));
+        titleSpan.style.setProperty("font-weight", targetWeight, "important");
         titleSpan.dataset.esTitle = p.key;
         th.appendChild(titleSpan);
 
@@ -572,7 +583,7 @@
       PARTS.forEach(function (p) {
         var td = document.createElement("td");
         td.className = "px-3 py-3 text-center text-sm font-normal text-gray-700";
-        td.style.fontWeight = "400";
+        td.style.setProperty("font-weight", "400", "important");
         td.style.textAlign = "center";
         td.style.verticalAlign = "middle";
         td.dataset.es = p.key;
