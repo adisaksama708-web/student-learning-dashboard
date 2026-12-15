@@ -1103,6 +1103,7 @@
     clearInterval(T.pollTimer);
     T.pollTimer = null;
     T.monitorId = null;
+    if (T.scoreClose) T.scoreClose();
     if (T.monitorChannel && sb) {
       try { sb.removeChannel(T.monitorChannel); } catch (e) {}
       T.monitorChannel = null;
@@ -1854,30 +1855,29 @@
     });
     panel.appendChild(chips);
 
-    var barRow = h("div", "flex flex-wrap items-center justify-between gap-2 my-2");
-    barRow.appendChild(h("p", "tex-live", "● อัปเดตเรียลไทม์อัตโนมัติ · ล่าสุด " + fmtThaiTime(d.serverTime)));
-    var exportBtn = h("button", "teacher-tool-button", "ส่งออก Excel (.csv)");
-    exportBtn.type = "button";
-    exportBtn.addEventListener("click", function () { exportMonitorExcel(d); });
-    barRow.appendChild(exportBtn);
-    var pdfBtn = h("button", "teacher-tool-button", "ดาวน์โหลด PDF");
-    pdfBtn.type = "button";
-    pdfBtn.addEventListener("click", function () { exportMonitorPdf(d); });
-    barRow.appendChild(pdfBtn);
-    var pushBtn = h("button", "teacher-tool-button is-primary", "ส่งคะแนนสอบเข้าตารางคะแนน");
-    pushBtn.type = "button";
-    pushBtn.addEventListener("click", function () { openPushScores(d); });
-    var anBtn = h("button", "teacher-tool-button", "วิเคราะห์ข้อสอบ");
+    ensureMonitorStyle();
+    panel.appendChild(h("p", "tex-live", "● อัปเดตเรียลไทม์อัตโนมัติ · ล่าสุด " + fmtThaiTime(d.serverTime)));
+    var barRow = h("div", "mon-tools");
+    var viewBtn = h("button", "mon-btn is-solid", "ดูคะแนน");
+    viewBtn.type = "button";
+    viewBtn.addEventListener("click", function () { openScoreView(d); });
+    var anBtn = h("button", "mon-btn is-solid", "วิเคราะห์ข้อสอบ");
     anBtn.type = "button";
     anBtn.addEventListener("click", function () { openAnalysis(d); });
-    barRow.appendChild(anBtn);
-    barRow.appendChild(pushBtn);
+    var exportBtn = h("button", "mon-btn", "ส่งออก Excel (.csv)");
+    exportBtn.type = "button";
+    exportBtn.addEventListener("click", function () { exportMonitorExcel(d); });
+    var pdfBtn = h("button", "mon-btn", "ดาวน์โหลด PDF");
+    pdfBtn.type = "button";
+    pdfBtn.addEventListener("click", function () { exportMonitorPdf(d); });
+    [viewBtn, anBtn, exportBtn, pdfBtn].forEach(function (x) { barRow.appendChild(x); });
     panel.appendChild(barRow);
+    if (T.scoreRefresh) T.scoreRefresh(d);
 
     var wrap = h("div", "tex-table-wrap");
     var table = h("table", "tex-table");
     var thead = h("thead"); var hr = h("tr");
-    ["เลขที่", "ชื่อ", "สถานะ", "ออกจากหน้า", "เหตุการณ์ล่าสุด", "ข้อกา", "ข้อเขียน", "รวม", ""].forEach(function (t) { hr.appendChild(h("th", "", t)); });
+    ["เลขที่", "ชื่อ", "สถานะ", "ออกจากหน้า", "เหตุการณ์ล่าสุด", ""].forEach(function (t) { hr.appendChild(h("th", "", t)); });
     thead.appendChild(hr); table.appendChild(thead);
     var tb = h("tbody");
     d.students.slice().sort(function (x, y) { return Number(x.number) - Number(y.number); }).forEach(function (s) {
@@ -1892,9 +1892,6 @@
       tr.appendChild(h("td", at && at.violations ? "tex-viol" : "", at ? String(at.violations) : "-"));
       tr.appendChild(h("td", "tex-last", at ? at.last : ""));
       var finished = at && at.rawStatus !== "in_progress";
-      tr.appendChild(h("td", "", at ? String(at.mcq) : "-"));
-      tr.appendChild(h("td", "", finished ? (at.graded ? String(at.text) : "รอตรวจ") : "-"));
-      tr.appendChild(h("td", "tex-total", at ? at.total + "/" + at.max : "-"));
       var act = h("td", "tex-act-cell");
       var actBox = h("div", "tex-actions");
       if (at) {
@@ -1922,8 +1919,124 @@
       tb.appendChild(tr);
     });
     table.appendChild(tb); wrap.appendChild(table); panel.appendChild(wrap);
-    panel.appendChild(h("p", "tex-hint", "ข้อมูลผลสอบและประวัติสลับแท็บถูกบันทึกแบบเรียลไทม์บน Supabase กดปุ่ม “ส่งคะแนนสอบเข้าตารางคะแนน” ด้านบนเพื่อลงคะแนนในตารางได้ทันที"));
+    panel.appendChild(h("p", "tex-hint", "ข้อมูลผลสอบและประวัติสลับแท็บถูกบันทึกแบบเรียลไทม์บน Supabase คะแนนจะไม่แสดงในตารางนี้ เพื่อไม่ให้นักเรียนเห็นกัน กดปุ่ม “ดูคะแนน” เมื่อต้องการดู และส่งเข้าตารางคะแนนได้จากหน้านั้น"));
     window.scrollTo(0, scroll);
+  }
+
+  // ---------- ดูคะแนน (หน้าต่างลอยแสดงทุกเลขที่) ----------
+  var MON_CSS =
+    ".mon-tools{display:grid;grid-template-columns:repeat(auto-fit,minmax(9.5rem,1fr));gap:.6rem;margin:.4rem 0 1rem}" +
+    ".mon-btn{min-height:2.7rem;border:1.5px solid #c4b5fd;border-radius:.8rem;background:#fff;color:#6d28d9;font-weight:600;font-size:.9rem;padding:.4rem .8rem}" +
+    ".mon-btn.is-solid{background:#7c3aed;border-color:#7c3aed;color:#fff;font-weight:700}" +
+    ".mon-btn:disabled{opacity:.5}" +
+    ".tex-live{margin:.3rem 0 .2rem}" +
+    ".tex-chips{margin:.8rem 0 .6rem;gap:.6rem}" +
+    ".sv-layer{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;z-index:8000;background:rgba(30,20,60,.55);display:flex;align-items:center;justify-content:center;padding:12px}" +
+    "body.tap-open #contact-teacher{display:none!important}" +
+    ".sv-box{width:97vw;max-width:1200px;height:100%;max-height:900px;display:flex;flex-direction:column;background:#fff;border-radius:1.25rem;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden;padding:.4rem .4rem 0}" +
+    ".sv-head{padding:.4rem .75rem .2rem;text-align:center;flex:none}.sv-head h3{font-size:1rem;font-weight:700;color:#374151}" +
+    ".sv-sub{font-size:.75rem;color:#6b7280}.sv-count{font-weight:700;color:#5b21b6;font-size:.85rem}" +
+    ".sv-body{flex:1;min-height:0;overflow:auto;padding:.3rem .6rem;display:flex;flex-direction:column;gap:12px}" +
+    ".sv-grid{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));grid-auto-rows:minmax(0,1fr);gap:6px;min-height:0}" +
+    ".sv-card{min-width:0;min-height:0;overflow:hidden;border-radius:.6rem;border:2px solid #d8d0f5;background:#f5f3ff;display:flex;align-items:center;justify-content:space-between;gap:.3rem;padding:0 .35rem}" +
+    ".sv-no{font-weight:700;font-size:1.05rem;color:#4c1d95;flex:none}" +
+    ".sv-score{flex:1;min-width:0;max-width:70%;text-align:center;background:#fff;border-radius:.45rem;padding:.15rem .2rem;font-weight:700;font-size:1.1rem;color:#1f2937;white-space:nowrap}" +
+    ".sv-score small{font-size:.65rem;font-weight:400;color:#6b7280}" +
+    ".sv-card.is-none .sv-score{color:#9ca3af;font-weight:400}.sv-card.is-wait .sv-score{color:#b45309}" +
+    ".sv-foot{flex:none;padding:.3rem .6rem .6rem}.sv-note{min-height:1rem;text-align:center;font-size:.75rem;color:#6b7280}" +
+    ".sv-actions{display:flex;gap:.6rem;justify-content:center;margin-top:.3rem}" +
+    ".sv-actions .mon-btn{min-width:8rem}";
+
+  function ensureMonitorStyle() {
+    if (document.getElementById("mon-style")) return;
+    var st = document.createElement("style");
+    st.id = "mon-style"; st.textContent = MON_CSS; document.head.appendChild(st);
+  }
+
+  function openScoreView(d0) {
+    ensureMonitorStyle();
+    if (T.scoreClose) T.scoreClose();
+    var cur = d0;
+    var layer = h("div", "sv-layer");
+    var box = h("div", "sv-box");
+    var head = h("div", "sv-head");
+    var title = h("h3", "", "คะแนนสอบ");
+    var sub = h("p", "sv-sub");
+    var count = h("p", "sv-count");
+    head.append(title, sub, count);
+    var body = h("div", "sv-body");
+    var foot = h("div", "sv-foot");
+    var note = h("p", "sv-note");
+    var actions = h("div", "sv-actions");
+    var closeBtn = h("button", "mon-btn", "ปิด"); closeBtn.type = "button";
+    var pushBtn = h("button", "mon-btn is-solid", "ส่งคะแนนเข้าตารางคะแนน"); pushBtn.type = "button";
+    actions.append(closeBtn, pushBtn);
+    foot.append(note, actions);
+    box.append(head, body, foot); layer.appendChild(box);
+    document.body.appendChild(layer);
+    document.body.classList.add("tap-open");
+
+    function close() {
+      layer.remove();
+      document.body.classList.remove("tap-open");
+      if (T.scoreRefresh === render) T.scoreRefresh = null;
+      if (T.scoreClose === close) T.scoreClose = null;
+    }
+    T.scoreClose = close;
+    closeBtn.addEventListener("click", close);
+    layer.addEventListener("click", function (e) { if (e.target === layer) close(); });
+    pushBtn.addEventListener("click", function () { openPushScores(cur); });
+
+    function parseNo(v) {
+      var m = String(v == null ? "" : v).match(/^\s*(\d+)\s*(.*?)\s*$/);
+      return { num: m ? Number(m[1]) : 1e9, group: m ? m[2] : "" };
+    }
+
+    function render(d) {
+      cur = d;
+      var a = d.assignment;
+      sub.textContent = subjectLabelOf(a.subject) + " · " + roomLabelOf(a.subject, a.room);
+      var list = d.students.map(function (s, i) {
+        var n = parseNo(s.number);
+        return { s: s, i: i, num: n.num, group: n.group };
+      }).sort(function (x, y) { return x.group.localeCompare(y.group, "th") || x.num - y.num || x.i - y.i; });
+      var sent = 0, waiting = 0;
+      list.forEach(function (x) {
+        var at = x.s.attempt;
+        if (at && at.rawStatus !== "in_progress") { sent++; if (!at.graded) waiting++; }
+      });
+      count.textContent = "ส่งแล้ว " + sent + "/" + list.length + " คน · คะแนนเต็ม " + (list.filter(function (x) { return x.s.attempt; }).map(function (x) { return x.s.attempt.max; })[0] || "-");
+      note.textContent = waiting ? "* ยังมี " + waiting + " คนที่รอตรวจข้อเขียน คะแนนอาจเปลี่ยน" : "";
+      pushBtn.disabled = !sent;
+      body.replaceChildren();
+      var groups = [];
+      list.forEach(function (x) {
+        var last = groups[groups.length - 1];
+        if (last && last.key === x.group) last.items.push(x); else groups.push({ key: x.group, items: [x] });
+      });
+      groups.forEach(function (g) {
+        var grid = h("div", "sv-grid");
+        var rows = Math.ceil(g.items.length / 5);
+        grid.style.flex = rows + " 1 0";
+        grid.style.minHeight = (rows * 34 + (rows - 1) * 6) + "px";
+        g.items.forEach(function (x) {
+          var at = x.s.attempt;
+          var done = at && at.rawStatus !== "in_progress";
+          var cls = "sv-card" + (!done ? " is-none" : !at.graded ? " is-wait" : "");
+          var card = h("div", cls);
+          card.title = x.s.name || "";
+          card.appendChild(h("span", "sv-no", String(x.s.number)));
+          var sc = h("span", "sv-score");
+          if (!done) sc.textContent = at ? "กำลังสอบ" : "-";
+          else { sc.textContent = String(at.total); if (!at.graded) sc.appendChild(h("small", "", " *")); }
+          card.appendChild(sc);
+          grid.appendChild(card);
+        });
+        body.appendChild(grid);
+      });
+    }
+    T.scoreRefresh = render;
+    render(d0);
   }
 
   // ---------- บังคับส่ง (เน็ตหลุด / เครื่องดับ) ----------
