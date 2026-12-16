@@ -1627,7 +1627,7 @@ if (document.readyState === "loading") {
     if (!hasNeed4Db) headers.push({ t: "เก็บเกรด 4 เพิ่มอีก", vertical: true });
 
     const rows = lastScores.students.map(function (student) {
-      const total = calcTotalScore(student, includedCols);
+      const total = gradeAwareTotal(lastScores.gb, student, includedCols);
       const grade = calcGradeFromTotal(total);
       const need4 = calcNeed4FromTotal(total);
 
@@ -1934,6 +1934,15 @@ if (document.readyState === "loading") {
       isMidColTitle(title) || isFinalColTitle(title);
   }
 
+  // ถ้าห้องนี้ตั้งค่าหน้าตัดเกรดแล้ว ใช้คะแนนรวมจากตัวชี้วัด ไม่อย่างนั้นคิดแบบเดิม
+  function gradeAwareTotal(gb, student, includedCols) {
+    if (gb && gb.state === "ok") return gb.total(student);
+    if (gb && gb.state !== "none") {
+      throw new Error("ตอนนี้คิดคะแนนรวมไม่ได้ เปิดหน้าตัดเกรดของห้องนี้เพื่อดูสาเหตุ");
+    }
+    return calcTotalScore(student, includedCols);
+  }
+
   function calcTotalScore(student, includedCols) {
     let sum = 0;
     includedCols.forEach(function (col) {
@@ -2045,7 +2054,7 @@ if (document.readyState === "loading") {
     const rows = [header];
 
     lastScores.students.forEach(function (student, index) {
-      const total = calcTotalScore(student, includedCols);
+      const total = gradeAwareTotal(lastScores.gb, student, includedCols);
       const grade = calcGradeFromTotal(total);
       const need4 = calcNeed4FromTotal(total);
 
@@ -2089,8 +2098,14 @@ if (document.readyState === "loading") {
     if (!totalCol && !gradeCol && !need4Col) return;
     const regular = columns.filter(function (c) { return !isFormulaColTitle(c.title); });
     const included = getIncludedRegularCols(regular, loadSumConfig(room, regular));
+    let gb = { state: "none" };
+    if (window.GradeBook) {
+      gb = window.GradeBook.resolve(await supabaseRpc("dash_get_score_visibility", {
+        p_subject: room.subject, p_room: String(room.room)
+      }), regular);
+    }
     for (const student of data.students || []) {
-      const total = calcTotalScore(student, included);
+      const total = gradeAwareTotal(gb, student, included);
       const targets = [[totalCol, String(total)], [gradeCol, calcGradeFromTotal(total)], [need4Col, calcNeed4FromTotal(total)]];
       for (const [col, value] of targets) {
         if (!col) continue;
@@ -3241,7 +3256,9 @@ if (document.readyState === "loading") {
       const columns = rawColumns.map(function (c) {
         return isFormulaColTitle(c.title) ? c : regularCols[nextRegular++];
       });
-      lastScores = { room: room, columns: columns, students: students };
+      const gb = window.GradeBook ? window.GradeBook.resolve(visRes, rawRegular) : { state: "none" };
+      const gbFrozen = gb.state === "broken" || gb.state === "unknown";
+      lastScores = { room: room, columns: columns, students: students, gb: gb };
 
       // เผยแพร่ลำดับที่เคยลากไว้ก่อนอัปเดตนี้ และอัปเดตเมื่อมีการแก้ชื่อ/เพิ่ม/ลบช่อง
       let hasLocalOrder = false;
@@ -3261,8 +3278,6 @@ if (document.readyState === "loading") {
       const displayCols = regularCols.map(function (c) {
         return { kind: "regular", title: c.title, col: c };
       });
-      displayCols.push({ kind: "mid", title: midDbCol ? midDbCol.title : "รวมกลางภาค", col: midDbCol });
-      displayCols.push({ kind: "final", title: finalDbCol ? finalDbCol.title : "รวมปลายภาค", col: finalDbCol });
       displayCols.push({ kind: "total", title: totalDbCol ? totalDbCol.title : "รวมคะแนน", col: totalDbCol });
       displayCols.push({ kind: "grade", title: gradeDbCol ? gradeDbCol.title : "เกรด", col: gradeDbCol });
       displayCols.push({ kind: "need4", title: need4DbCol ? need4DbCol.title : "เก็บเกรด 4 เพิ่มอีก", col: need4DbCol });
@@ -3353,7 +3368,15 @@ if (document.readyState === "loading") {
       function recalculateAllRows(syncFormulasToDb) {
         const includedCols = getIncludedRegularCols(regularCols, sumCfg);
         rowRefs.forEach(function (ref) {
-          const total = calcTotalScore(ref.student, includedCols);
+          if (gbFrozen) {
+            // คิดเกรดไม่ได้ตอนนี้: แสดงค่าที่บันทึกไว้เดิม และไม่เขียนทับ
+            [[ref.totalEl, totalDbCol], [ref.gradeEl, gradeDbCol], [ref.need4El, need4DbCol]].forEach(function (x) {
+              const v = x[1] ? (ref.student.scores || {})[x[1].column] : null;
+              if (x[0]) x[0].textContent = v == null || v === "" ? "-" : String(v);
+            });
+            return;
+          }
+          const total = gradeAwareTotal(gb, ref.student, includedCols);
           const grade = calcGradeFromTotal(total);
           const need4 = calcNeed4FromTotal(total);
 
@@ -3438,7 +3461,8 @@ if (document.readyState === "loading") {
         const pasteStatus = document.createElement("span");
         pasteStatus.id = "teacher-paste-status";
         pasteStatus.className = "text-xs font-semibold text-purple-700";
-        controlPanel.appendChild(pasteStatus);
+        document.getElementById("teacher-paste-status")?.remove();
+        (scoreTools || controlPanel).appendChild(pasteStatus);
       }
 
       // สร้างหัวตาราง
@@ -3724,6 +3748,27 @@ if (document.readyState === "loading") {
 
       // คำนวณค่าเริ่มต้นทันทีเมื่อเปิดตาราง
       recalculateAllRows(true);
+
+      if (window.GradeBook) {
+        window.GradeBook.attach({
+          room: room,
+          calc: gb,
+          cols: regularCols,
+          students: students,
+          info: pdfHeaderInfo(room),
+          number: studentNumber,
+          grade: calcGradeFromTotal,
+          need80: calcNeed4FromTotal,
+          missingCols: [["รวมคะแนน", totalDbCol], ["เกรด", gradeDbCol], ["เก็บเกรด 4 เพิ่มอีก", need4DbCol]]
+            .filter(function (x) { return !x[1]; }).map(function (x) { return x[0]; }),
+          currentTotal: function (student) {
+            if (gb.state === "ok") return gb.total(student);
+            if (gb.state === "none") return calcTotalScore(student, getIncludedRegularCols(regularCols, sumCfg));
+            return totalDbCol ? Number((student.scores || {})[totalDbCol.column]) || 0 : 0;
+          },
+          reload: loadTeacherScores
+        });
+      }
 
 
       ensureCardActionStyle();
