@@ -2311,7 +2311,23 @@ if (document.readyState === "loading") {
       ".score-card-btn:disabled{opacity:.5}" +
       "#teacher-work-cards .score-card-actions{margin-top:0}" +
       "#teacher-work-cards .teacher-work-card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}" +
-      "#teacher-work-cards .work-card-ghost{opacity:.35;border-style:dashed!important}";
+      "#teacher-work-cards .score-card-actions{padding-top:.6rem;margin-top:auto}" +
+      "#teacher-score-cards .teacher-work-card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}" +
+      ".card-drag-source{opacity:.35!important;border-style:dashed!important}" +
+      ".card-drag-float{position:fixed!important;z-index:2000;margin:0!important;pointer-events:none;opacity:.6;background:#fff!important;box-shadow:0 12px 28px rgba(76,29,149,.28)!important;transform:rotate(2deg);display:flex;flex-direction:column;border:1.5px solid #7c3aed;border-radius:.75rem;padding:10px 12px 5px;box-sizing:border-box}" +
+      ".card-drop-line{position:fixed;z-index:2001;width:5px;border-radius:999px;background:#7c3aed;box-shadow:0 0 0 4px rgba(124,58,237,.18);pointer-events:none}" +
+      ".card-drop-line span{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#7c3aed;color:#fff;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px}" +
+      "#teacher-works-vis.sumc:not(.hidden){display:block!important}" +
+      "#teacher-works-vis.sumc{border:1.5px solid #ddd6fe;background:#faf8ff;border-radius:1rem;padding:.9rem 1rem 1rem;margin:.5rem 0 1.25rem}" +
+      "#teacher-works-vis .sumc-head{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .7rem;margin-bottom:.7rem}" +
+      "#teacher-works-vis .sumc-title{font-weight:700;color:#4c1d95;font-size:1rem}" +
+      "#teacher-works-vis .sumc-hint{font-size:.8rem;color:#6b7280}" +
+      "#teacher-works-vis .sumc-btns{display:flex;flex-wrap:wrap;gap:.4rem;margin-left:auto}" +
+      "#teacher-works-vis .sumc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(13rem,100%),1fr));gap:.5rem}" +
+      "#teacher-works-vis .sumc-item{display:flex;align-items:center;gap:.6rem;min-height:2.6rem;padding:.4rem .75rem;border:1.5px solid #ddd6fe;border-radius:.75rem;background:#fff;color:#374151;font-size:.88rem;line-height:1.25;cursor:pointer;user-select:none;transition:background .12s,border-color .12s}" +
+      "#teacher-works-vis .sumc-item.is-on{border-color:#7c3aed;background:#f3efff;color:#4c1d95;font-weight:600}" +
+      "#teacher-works-vis .sumc-item input{width:1.15rem;height:1.15rem;min-width:1.15rem;flex:none;accent-color:#7c3aed;cursor:pointer;margin:0}" +
+      "#teacher-works-vis .sumc-item span{min-width:0;overflow-wrap:anywhere}";
     document.head.appendChild(st);
   }
 
@@ -2322,9 +2338,9 @@ if (document.readyState === "loading") {
   function workOrderId(a) {
     return String(a.id != null ? a.id : "col-" + a.column);
   }
-  function orderedAssignments(room, list) {
+  function orderedAssignments(room, list, key) {
     let saved = [];
-    try { saved = JSON.parse(localStorage.getItem(workOrderKey(room)) || "[]"); } catch (e) {}
+    try { saved = JSON.parse(localStorage.getItem(key || workOrderKey(room)) || "[]"); } catch (e) {}
     if (!Array.isArray(saved) || !saved.length) return list.slice();
     const rank = new Map(saved.map(function (id, i) { return [String(id), i]; }));
     function r(a) { return rank.has(workOrderId(a)) ? rank.get(workOrderId(a)) : Infinity; }
@@ -2333,25 +2349,143 @@ if (document.readyState === "loading") {
       return x === y ? 0 : x < y ? -1 : 1;
     });
   }
-  function enableWorkCardDrag(cards) {
-    if (cards._sortable || !window.Sortable) return;
-    cards._sortable = window.Sortable.create(cards, {
-      draggable: ".teacher-work-card",
-      animation: 180,
-      delay: 250,
-      delayOnTouchOnly: true,
-      touchStartThreshold: 6,
-      filter: "button, label, input",
-      preventOnFilter: false,
-      ghostClass: "work-card-ghost",
-      onEnd: function () {
-        if (!lastWork || !lastWork.room) return;
-        const ids = Array.from(cards.querySelectorAll(".teacher-work-card"))
-          .map(function (c) { return c.dataset.orderId; });
-        try { localStorage.setItem(workOrderKey(lastWork.room), JSON.stringify(ids)); }
-        catch (e) { alert("บันทึกลำดับการ์ดไม่สำเร็จ"); }
+  // ลากสลับการ์ด พร้อมเส้นบอกตำแหน่งที่จะวาง (เมาส์: ลากได้เลย / จอสัมผัส: กดค้างก่อน)
+  function enableCardDrag(row, onReorder) {
+    if (row._cardDrag) return;
+    row._cardDrag = true;
+    let st = null;
+
+    function cardFrom(target) {
+      if (!target.closest || target.closest("button, input, label, select")) return null;
+      const c = target.closest(".teacher-work-card");
+      return c && row.contains(c) ? c : null;
+    }
+    function others() {
+      return Array.from(row.querySelectorAll(".teacher-work-card"))
+        .filter(function (c) { return c !== st.card; });
+    }
+    function place() {
+      const list = others();
+      let idx = 0;
+      list.forEach(function (c) {
+        const r = c.getBoundingClientRect();
+        if (st.x > r.left + r.width / 2) idx++;
+      });
+      st.index = idx;
+      const rr = row.getBoundingClientRect();
+      const prev = list[idx - 1], next = list[idx];
+      const ref = (prev || next || st.card).getBoundingClientRect();
+      let x = prev && next ? (ref.right + next.getBoundingClientRect().left) / 2
+        : prev ? ref.right + 5 : ref.left - 5;
+      x = Math.max(rr.left + 2, Math.min(rr.right - 3, x));
+      st.line.style.left = (x - 2.5) + "px";
+      st.line.style.top = ref.top + "px";
+      st.line.style.height = ref.height + "px";
+      st.label.textContent = prev ? "วางหลังตรงนี้" : "วางเป็นอันแรก";
+      const half = st.label.offsetWidth / 2 + 4;
+      const lx = Math.max(half, Math.min(window.innerWidth - half, x));
+      st.label.style.left = (2.5 + lx - x) + "px";
+      st.float.style.left = (st.x - st.dx) + "px";
+      st.float.style.top = (st.y - st.dy) + "px";
+    }
+    function tick() {
+      if (!st || !st.active) return;
+      const r = row.getBoundingClientRect();
+      if (st.x < r.left + 50) row.scrollLeft -= 9;
+      else if (st.x > r.right - 50) row.scrollLeft += 9;
+      place();
+      st.raf = requestAnimationFrame(tick);
+    }
+    function activate() {
+      if (!st || st.active) return;
+      if (!st.card.isConnected) { st = null; return; }
+      st.active = true;
+      const r = st.card.getBoundingClientRect();
+      st.dx = st.sx - r.left; st.dy = st.sy - r.top;
+      st.float = st.card.cloneNode(true);
+      st.float.className = "card-drag-float";
+      st.float.removeAttribute("data-column");
+      st.float.querySelectorAll("[data-column]").forEach(function (e) { e.removeAttribute("data-column"); });
+      st.float.style.width = r.width + "px";
+      st.float.style.height = r.height + "px";
+      st.line = document.createElement("div");
+      st.line.className = "card-drop-line";
+      st.label = document.createElement("span");
+      st.line.appendChild(st.label);
+      (document.getElementById("teacher-dashboard") || document.body).append(st.float, st.line);
+      st.card.classList.add("card-drag-source");
+      tick();
+    }
+    function finish(commit) {
+      if (!st) return;
+      const s = st;
+      clearTimeout(s.timer);
+      if (s.active) {
+        cancelAnimationFrame(s.raf);
+        s.float.remove(); s.line.remove();
+        s.card.classList.remove("card-drag-source");
+        if (commit && s.card.isConnected) {
+          const list = others();
+          row.insertBefore(s.card, list[s.index] || null);
+          onReorder(Array.from(row.querySelectorAll(".teacher-work-card"))
+            .map(function (c) { return c.dataset.orderId; }));
+        }
+        // กันไม่ให้การปล่อยเมาส์หลังลาก กลายเป็นการกดเลือกการ์ด
+        const block = function (e) { e.stopPropagation(); e.preventDefault(); };
+        window.addEventListener("click", block, true);
+        setTimeout(function () { window.removeEventListener("click", block, true); }, 80);
       }
+      st = null;
+      document.removeEventListener("mousemove", onMouseMove);
+      document.removeEventListener("mouseup", onMouseUp);
+      document.removeEventListener("keydown", onKey);
+    }
+    function onMouseMove(e) {
+      if (!st) return;
+      st.x = e.clientX; st.y = e.clientY;
+      if (!st.active && Math.hypot(st.x - st.sx, st.y - st.sy) > 6) activate();
+      if (st && st.active) e.preventDefault();
+    }
+    function onMouseUp() { finish(true); }
+    function onKey(e) { if (e.key === "Escape") finish(false); }
+
+    row.addEventListener("mousedown", function (e) {
+      const card = e.button === 0 && cardFrom(e.target);
+      if (!card || st) return;
+      st = { card: card, sx: e.clientX, sy: e.clientY, x: e.clientX, y: e.clientY, active: false };
+      document.addEventListener("mousemove", onMouseMove);
+      document.addEventListener("mouseup", onMouseUp);
+      document.addEventListener("keydown", onKey);
     });
+    row.addEventListener("touchstart", function (e) {
+      if (e.touches.length !== 1) { finish(false); return; }
+      const card = cardFrom(e.target);
+      if (!card || st) return;
+      const t = e.touches[0];
+      st = { card: card, sx: t.clientX, sy: t.clientY, x: t.clientX, y: t.clientY, active: false };
+      st.timer = setTimeout(activate, 300);
+    }, { passive: true });
+    row.addEventListener("touchmove", function (e) {
+      if (!st) return;
+      const t = e.touches[0];
+      st.x = t.clientX; st.y = t.clientY;
+      if (st.active) e.preventDefault();
+      else if (Math.hypot(st.x - st.sx, st.y - st.sy) > 8) finish(false);
+    }, { passive: false });
+    row.addEventListener("touchend", function (e) {
+      if (st && st.active && e.cancelable) e.preventDefault();
+      finish(true);
+    });
+    row.addEventListener("touchcancel", function () { finish(false); });
+    row.addEventListener("contextmenu", function (e) { if (st && st.active) e.preventDefault(); });
+  }
+
+  function saveCardOrder(key, ids) {
+    try { localStorage.setItem(key, JSON.stringify(ids)); }
+    catch (e) { alert("บันทึกลำดับการ์ดไม่สำเร็จ"); }
+  }
+  function scoreOrderKey(room) {
+    return "teacherScoreOrder:" + room.subject + ":" + room.room;
   }
 
   async function renameTeacherWork(room, assignment, button) {
@@ -2423,6 +2557,10 @@ if (document.readyState === "loading") {
         workVisControls.forEach(function (item) {
           const isVisible = !hiddenWorkSet.has(item.title.trim());
           item.checkbox.checked = isVisible;
+          if (item.chip) {
+            item.labelEl.classList.toggle("is-on", isVisible);
+            return;
+          }
           item.textEl.textContent = isVisible ? "นักเรียนเห็น" : "นักเรียนไม่เห็น";
           item.labelEl.className = isVisible
             ? "inline-flex cursor-pointer items-center rounded border border-blue-200 bg-blue-50 select-none"
@@ -2456,6 +2594,26 @@ if (document.readyState === "loading") {
         titles.forEach(function (title) {
           if (hide) hiddenWorkSet.add(title.trim());
           else hiddenWorkSet.delete(title.trim());
+        });
+        updateWorkVisibilityControls();
+      }
+
+      function renderWorkVisChips() {
+        const grid = document.getElementById("teacher-works-vis-grid");
+        if (!grid) return;
+        for (let i = workVisControls.length - 1; i >= 0; i--) {
+          if (workVisControls[i].chip) workVisControls.splice(i, 1);
+        }
+        grid.replaceChildren();
+        orderedAssignments(room, assignments).forEach(function (a, idx) {
+          const label = createWorkVisCheckbox(a.title);
+          const item = workVisControls[workVisControls.length - 1];
+          item.chip = true;
+          label.className = "sumc-item";
+          item.checkbox.className = "";
+          item.checkbox.removeAttribute("style");
+          item.textEl.textContent = (idx + 1) + ". " + a.title;
+          grid.appendChild(label);
         });
         updateWorkVisibilityControls();
       }
@@ -2500,8 +2658,16 @@ if (document.readyState === "loading") {
         if (!visBar) {
           visBar = document.createElement("div");
           visBar.id = "teacher-works-vis";
-          workCards.insertAdjacentElement("beforebegin", visBar);
+          visBar.className = "sumc";
+          visBar.innerHTML =
+            '<div class="sumc-head"><span class="sumc-title">งานที่นักเรียนเห็น</span>' +
+            '<span class="sumc-hint">ติ๊กงานที่จะให้นักเรียนเห็น</span>' +
+            '<div class="sumc-btns"></div></div>' +
+            '<div class="sumc-grid" id="teacher-works-vis-grid"></div>';
+          workCards.insertAdjacentElement("afterend", visBar);
         }
+        visBar.classList.toggle("hidden", assignments.length === 0);
+        const visBtns = visBar.querySelector(".sumc-btns");
         let showAllWorksBtn = document.getElementById("teacher-show-all-works");
         if (!showAllWorksBtn) {
           showAllWorksBtn = document.createElement("button");
@@ -2509,7 +2675,7 @@ if (document.readyState === "loading") {
           showAllWorksBtn.id = "teacher-show-all-works";
           showAllWorksBtn.className = "rounded-lg border border-blue-300 bg-blue-50 px-3 py-1.5 text-xs font-semibold text-blue-800 hover:bg-blue-100 disabled:opacity-50";
           showAllWorksBtn.textContent = "ให้นักเรียนเห็นทุกงาน";
-          visBar.appendChild(showAllWorksBtn);
+          visBtns.appendChild(showAllWorksBtn);
         }
 
         let hideAllWorksBtn = document.getElementById("teacher-hide-all-works");
@@ -2519,7 +2685,7 @@ if (document.readyState === "loading") {
           hideAllWorksBtn.id = "teacher-hide-all-works";
           hideAllWorksBtn.className = "rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 hover:bg-gray-100 disabled:opacity-50";
           hideAllWorksBtn.textContent = "ซ่อนทุกงานจากนักเรียน";
-          visBar.appendChild(hideAllWorksBtn);
+          visBtns.appendChild(hideAllWorksBtn);
         }
 
         showAllWorksBtn.disabled = assignments.length === 0;
@@ -2549,7 +2715,11 @@ if (document.readyState === "loading") {
 
       const displayAssignments = orderedAssignments(room, assignments);
       ensureCardActionStyle();
-      enableWorkCardDrag(cards);
+      enableCardDrag(cards, function (ids) {
+        if (!lastWork || !lastWork.room) return;
+        saveCardOrder(workOrderKey(lastWork.room), ids);
+        renderWorkVisChips();
+      });
 
       let selectedAssignment = assignments.find(function (item) {
         return Number(item.column) === Number(selectedTeacherWorkColumn);
@@ -2609,14 +2779,6 @@ if (document.readyState === "loading") {
         due.dataset.column = assignment.column;
         card.appendChild(due);
 
-        const visWrap = document.createElement("div");
-        visWrap.className = "mt-auto";
-        visWrap.style.setProperty("margin-top", "auto", "important");
-        visWrap.style.setProperty("padding-top", "6px", "important");
-        visWrap.style.setProperty("margin-bottom", "0", "important");
-        visWrap.appendChild(createWorkVisCheckbox(assignment.title));
-        card.appendChild(visWrap);
-
         const cardActions = document.createElement("div");
         cardActions.className = "score-card-actions";
         const delBtn = document.createElement("button");
@@ -2660,6 +2822,7 @@ if (document.readyState === "loading") {
         cards.appendChild(card);
       });
 
+      renderWorkVisChips();
       refreshWorkCards();
       setupWorkTools(room, selectedAssignment, body);
 
@@ -3460,6 +3623,7 @@ if (document.readyState === "loading") {
         wrap.append(h4, row);
 
         const cardEls = [];
+        enableCardDrag(row, function (ids) { saveCardOrder(scoreOrderKey(room), ids); });
         function applySel(sel) {
           cardEls.forEach(function (c, i) {
             const on = i === sel;
@@ -3481,6 +3645,7 @@ if (document.readyState === "loading") {
           const card = document.createElement("div");
           card.setAttribute("role", "button");
           card.tabIndex = 0;
+          card.dataset.orderId = workOrderId(col);
           card.className = "teacher-work-card teacher-score-card flex flex-col min-w-[180px] max-w-[260px] flex-1 cursor-pointer rounded-xl border text-left shadow-sm transition";
           card.style.setProperty("display", "flex", "important");
           card.style.setProperty("flex-direction", "column", "important");
@@ -3553,9 +3718,10 @@ if (document.readyState === "loading") {
             if (e.target === card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); go(); }
           });
           cardEls.push({ card: card, label: label });
-          row.appendChild(card);
         });
-        applySel(0);
+        const shownCols = orderedAssignments(room, regularCols, scoreOrderKey(room));
+        shownCols.forEach(function (col) { row.appendChild(cardEls[regularCols.indexOf(col)].card); });
+        applySel(regularCols.indexOf(shownCols[0]));
         updateVisibilityButtons();
       })();
 
