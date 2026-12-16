@@ -9,7 +9,7 @@
  * แนวคิด (ต่อกลางภาค/ปลายภาค):
  *   คะแนนเต็มกลางภาค (เช่น 50) − คะแนนสอบกลางภาค (เช่น 20) = คะแนนเก็บที่เหลือ (30)
  *   ช่องที่ติ๊ก = ช่องคะแนนของภาคนั้น รวมกันเป็น "รวมกลางภาค" (คะแนนดิบ ไม่แปลงสัดส่วน)
- *   ตัวชี้วัดคิดจากคะแนนเก็บเท่านั้น ช่องคะแนนสอบ (เลือกในป๊อปอัป หรือชื่อมีคำว่า กลางภาค/ปลายภาค) ไม่นับ
+ *   ตัวชี้วัดคิดจากคะแนนเก็บเท่านั้น = รวมทุกช่องที่ติ๊ก ยกเว้นช่องที่ครูเลือกเป็น "ช่องคะแนนสอบ" ในป๊อปอัป
  *   ปุ่ม ดึงคะแนนสอบ เพิ่มคอลัมน์คะแนนสอบและคะแนนรวมต่อท้ายตารางตัวชี้วัด
  * ค่าที่ตั้งเก็บในเบราว์เซอร์ (localStorage) ต่อห้อง
  */
@@ -20,6 +20,7 @@
     { key: "mid", label: "กลางภาค", cls: "es-mid", colTitle: "รวมกลางภาค", examRe: /กลางภาค|midterm/i },
     { key: "final", label: "ปลายภาค", cls: "es-final", colTitle: "รวมปลายภาค", examRe: /ปลายภาค|final/i }
   ];
+  var NOT_EXAM_RE = /ก่อน|หลัง|งาน|เก็บ/; // ชื่อช่องที่เป็นคะแนนเก็บ ไม่ใช่ช่องสอบ
   var ctx = null;
   var cfg = null;
   var ui = {};
@@ -53,8 +54,16 @@
           return { name: String((x && x.name) || ""), pts: posInt(x && x.pts) || 1 };
         })
       };
-      if (!out[p.key].examCol) { // เดาช่องคะแนนสอบจากชื่อ
-        var guess = regularCols.filter(function (c) { return p.examRe.test(String(c.title || "")); })[0];
+      // ช่องที่ชื่อบอกว่าเป็นงาน/คะแนนเก็บ (เช่น "งานก่อนกลางภาค 15 คะแนน") ห้ามเป็นช่องคะแนนสอบ
+      if (out[p.key].examCol) {
+        var chosen = regularCols.filter(function (c) { return String(c.id) === out[p.key].examCol; })[0];
+        if (chosen && NOT_EXAM_RE.test(String(chosen.title || ""))) out[p.key].examCol = "";
+      }
+      if (!out[p.key].examCol) { // เดาช่องคะแนนสอบจากชื่อ (เฉพาะชื่อที่ไม่ใช่งานก่อน/หลังสอบ)
+        var guess = regularCols.filter(function (c) {
+          var t = String(c.title || "");
+          return p.examRe.test(t) && !NOT_EXAM_RE.test(t);
+        })[0];
         if (guess) out[p.key].examCol = String(guess.id);
       }
     });
@@ -96,7 +105,8 @@
   function collectRaw(student, pk) {
     var c = cfg[pk], sum = 0;
     ctx.regularCols.forEach(function (col) {
-      var isExam = String(col.id) === c.examCol || isExamTitle(col.title);
+      // รวมทุกช่องที่ติ๊ก ยกเว้นช่องที่ครูเลือกเองเป็น "ช่องคะแนนสอบ" (ไม่ตัดตามชื่อช่องอีกต่อไป)
+      var isExam = !!c.examCol && String(col.id) === c.examCol;
       if (c.ids.indexOf(String(col.id)) !== -1 && !isExam) sum += rawOf(student, col);
     });
     return sum;
