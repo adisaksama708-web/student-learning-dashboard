@@ -415,7 +415,8 @@
 <script src="exam-split.js?v=5" defer></script>
 <script src="script.js?v=49" defer></script>
 <script src="exam.js?v=19" defer></script>
-<script src="class.js?v=8" defer></script>
+<script src="class.js?v=10" defer></script>
+<script src="teacher-tools.js?v=2" defer></script>
  
 
 
@@ -534,12 +535,15 @@
    <!-- ROOM SELECTION -->
 <section id="teacher-exam-panel" class="hidden teacher-card"></section>
 
-<section id="teacher-requests-card" class="teacher-card">
+<section id="teacher-review-card" class="teacher-card tt-card">
+<h2 class="text-lg font-bold text-gray-800">ตรวจสอบสำหรับครู</h2>
+<section id="teacher-requests-card" class="tt-part">
   <div class="teacher-card-head">
     <h2 class="text-lg font-bold text-gray-800">คำขอตรวจสอบจากนักเรียน <span id="teacher-requests-count" class="menu-badge hidden"></span></h2>
     <button type="button" id="teacher-requests-refresh" class="teacher-tool-button">รีเฟรช</button>
   </div>
   <div id="teacher-requests-list" style="max-height:22rem;overflow-y:auto"></div>
+</section>
 </section>
 
 <section id="teacher-room-selection" class="teacher-card">
