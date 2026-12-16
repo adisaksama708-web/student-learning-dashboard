@@ -2565,8 +2565,7 @@ if (document.readyState === "loading") {
         "รหัสนักเรียน",
         "ชื่อ-นามสกุล",
         "เลขที่",
-        selectedAssignment.title,
-        "สรุป"
+        selectedAssignment.title
       ];
 
       makeHeaderRow(head, titles);
@@ -2733,7 +2732,6 @@ if (document.readyState === "loading") {
               (student.statuses || (student.statuses = []))[selectedAssignment.column - 5] = newValue;
               if (newValue !== "submitted" && student.deltas) student.deltas[selectedAssignment.column - 5] = 0;
               refreshWorkCards();
-              refreshSummaryCells();
             } catch (error) {
               showError(error);
               select.value = current;
@@ -2754,11 +2752,6 @@ if (document.readyState === "loading") {
           if (select.value !== "submitted") { badge.textContent = ""; badge.className = "teacher-delta-badge"; }
         });
         tr.appendChild(td);
-        const sumTd = makeCell(wcSummaryText(student));
-        sumTd.classList.add("teacher-summary-cell");
-        sumTd.style.cssText = "white-space:nowrap;font-size:.72rem;line-height:1.2;padding:.2rem .45rem;color:#4b5563;width:1%";
-        sumTd.dataset.sumFor = String(student.id);
-        tr.appendChild(sumTd);
         body.appendChild(tr);
       });
 
@@ -4059,19 +4052,6 @@ if (document.readyState === "loading") {
     return out;
   }
 
-  function wcSummaryText(student) {
-    if (!lastWork || !lastWork.assignments.length) return "";
-    const cfg = wcLoad(lastWork.room);
-    const r = wcCompute(student, wcPicked(cfg), cfg);
-    if (!r.n) return "";
-    const sent = r.sub + r.late;
-    const parts = ["ส่ง " + sent + "/" + r.counted];
-    if (r.miss) parts.push("ค้าง " + r.miss);
-    if (r.late) parts.push("ช้า " + r.late);
-    if (r.score !== null) parts.push(r.score + "/" + Number(cfg.total));
-    return parts.join(" · ");
-  }
-
   const WC_CSS = [
     /* ---------- โครง ---------- */
     ".wc-layer{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;z-index:1200;background:rgba(34,27,58,.5);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:12px;animation:wcFade .2s ease}",
@@ -4081,43 +4061,42 @@ if (document.readyState === "loading") {
     ".wc-head-ico{flex:none;width:2.8rem;height:2.8rem;display:grid;place-items:center;border-radius:.95rem;background:#f1edff;color:#5b3fd6}",
     ".wc-head-ico svg{width:1.45rem;height:1.45rem}",
     ".wc-head-text{flex:1;min-width:0}",
-    ".wc-title{font-size:1.2rem;font-weight:600;line-height:1.35;color:#432ba8}",
-    ".wc-sub{font-size:.8rem;color:#8b86a3;margin-top:.05rem}",
+    ".wc-title{font-size:1.05rem;font-weight:600;line-height:1.35;color:#432ba8}",
+    ".wc-sub{font-size:.74rem;color:#8b86a3;margin-top:.05rem}",
     ".wc-x{flex:none;width:2.4rem;height:2.4rem;display:grid;place-items:center;border:0;border-radius:999px;background:#f4f1fb;color:#6b6685;font-size:1.35rem;line-height:1;cursor:pointer;transition:background .15s,color .15s}",
     ".wc-x:hover{background:#e9e2fb;color:#432ba8}",
     ".wc-main{flex:1;min-height:0;overflow:auto;padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.85rem;background:#faf9fd}",
     ".wc-sec{background:#fff;border:1px solid #e6e1f5;border-radius:1.15rem;padding:.9rem 1rem 1rem;display:flex;flex-direction:column;gap:.7rem;box-shadow:0 1px 2px rgba(34,27,58,.04)}",
     ".wc-sec-head{display:flex;align-items:center;gap:.65rem}",
-    ".wc-step{flex:none;width:1.8rem;height:1.8rem;display:grid;place-items:center;border-radius:999px;background:#5b3fd6;color:#fff;font-size:.84rem;font-weight:600}",
-    ".wc-sec h4{flex:1;margin:0;font-size:1.02rem;font-weight:600;color:#221b3a;line-height:1.4}",
-    ".wc-hint{margin:0;font-size:.82rem;line-height:1.65;color:#8b86a3}",
-    ".wc-lab{display:block;margin-bottom:.35rem;font-size:.84rem;font-weight:500;color:#4b4768}",
+    ".wc-sec h4{flex:1;margin:0;font-size:.95rem;font-weight:600;color:#221b3a;line-height:1.4}",
+    ".wc-hint{margin:0;font-size:.76rem;line-height:1.65;color:#8b86a3}",
+    ".wc-lab{display:block;margin-bottom:.3rem;font-size:.78rem;font-weight:500;color:#4b4768}",
     ".wc-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}.wc-row>*{min-width:0}",
 
     /* ---------- ช่องกรอก ---------- */
-    ".wc-input{width:100%;height:2.9rem;box-sizing:border-box;padding:0 .95rem;border:1.5px solid #e6e1f5;border-radius:.9rem;font:inherit;font-size:1rem;color:#221b3a;background:#fbfaff;min-width:0;transition:border-color .15s,box-shadow .15s,background .15s}",
+    ".wc-input{width:100%;height:2.6rem;box-sizing:border-box;padding:0 .9rem;border:1.5px solid #e6e1f5;border-radius:.85rem;font:inherit;font-size:.9rem;color:#221b3a;background:#fbfaff;min-width:0;transition:border-color .15s,box-shadow .15s,background .15s}",
     ".wc-input:hover{border-color:#cfc6ee}",
     ".wc-input:focus{outline:none;border-color:#5b3fd6;background:#fff;box-shadow:0 0 0 4px rgba(91,63,214,.15)}",
     ".wc-input::placeholder{color:#b3aecb}",
     ".wc-input-wrap{position:relative}",
     ".wc-input-wrap .wc-input{padding-right:4.4rem}",
-    ".wc-unit{position:absolute;right:1rem;top:50%;transform:translateY(-50%);font-size:.85rem;color:#8b86a3;pointer-events:none}",
-    ".wc-total{height:3.5rem;font-size:1.6rem;font-weight:600;color:#432ba8}",
+    ".wc-unit{position:absolute;right:1rem;top:50%;transform:translateY(-50%);font-size:.78rem;color:#8b86a3;pointer-events:none}",
+    ".wc-total{height:2.8rem;font-size:1.1rem;font-weight:600;color:#432ba8}",
     ".wc-select{-webkit-appearance:none;appearance:none;padding-right:2.5rem;background:#fbfaff url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2712%27%20height=%278%27%20fill=%27none%27%20stroke=%27%23221b3a%27%20stroke-width=%272%27%3E%3Cpath%20d=%27M1%201l5%205%205-5%27/%3E%3C/svg%3E) no-repeat right 1rem center}",
     ".wc-quick{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}",
-    ".wc-quick-lab{font-size:.8rem;color:#8b86a3;margin-right:.2rem}",
-    ".wc-chip{min-width:2.8rem;height:2.1rem;padding:0 .85rem;border:1.5px solid #e6e1f5;border-radius:999px;background:#fff;color:#5b3fd6;font:inherit;font-size:.88rem;cursor:pointer;transition:background .15s,border-color .15s,color .15s}",
+    ".wc-quick-lab{font-size:.74rem;color:#8b86a3;margin-right:.2rem}",
+    ".wc-chip{min-width:2.6rem;height:1.9rem;padding:0 .75rem;border:1.5px solid #e6e1f5;border-radius:999px;background:#fff;color:#5b3fd6;font:inherit;font-size:.8rem;cursor:pointer;transition:background .15s,border-color .15s,color .15s}",
     ".wc-chip:hover{background:#f1edff}",
     ".wc-chip.on{background:#5b3fd6;border-color:#5b3fd6;color:#fff}",
     ".wc-chip:disabled{opacity:.5;cursor:not-allowed}",
 
     /* ---------- เลือกงาน ---------- */
-    ".wc-link{flex:none;border:0;background:none;padding:.25rem .5rem;border-radius:.6rem;color:#5b3fd6;font:inherit;font-size:.84rem;cursor:pointer}",
+    ".wc-link{flex:none;border:0;background:none;padding:.25rem .5rem;border-radius:.6rem;color:#5b3fd6;font:inherit;font-size:.78rem;cursor:pointer}",
     ".wc-link:hover{background:#f1edff}.wc-link:disabled{opacity:.5;cursor:not-allowed}",
     ".wc-pickbar{display:flex;gap:.2rem;margin:-.25rem 0 -.1rem -.5rem}",
-    ".wc-count{flex:none;padding:.1rem .65rem;border-radius:999px;background:#f1edff;color:#432ba8;font-size:.8rem;font-weight:500}",
+    ".wc-count{flex:none;padding:.1rem .65rem;border-radius:999px;background:#f1edff;color:#432ba8;font-size:.74rem;font-weight:500}",
     ".wc-picks{display:flex;flex-wrap:wrap;gap:.45rem}",
-    ".wc-pill{position:relative;display:inline-flex;align-items:center;gap:.45rem;padding:.4rem .85rem .4rem .65rem;border:1.5px solid #e6e1f5;border-radius:999px;background:#fff;color:#4b4768;font-size:.86rem;line-height:1.3;cursor:pointer;user-select:none;transition:border-color .15s,background .15s,color .15s}",
+    ".wc-pill{position:relative;display:inline-flex;align-items:center;gap:.45rem;padding:.4rem .85rem .4rem .65rem;border:1.5px solid #e6e1f5;border-radius:999px;background:#fff;color:#4b4768;font-size:.8rem;line-height:1.3;cursor:pointer;user-select:none;transition:border-color .15s,background .15s,color .15s}",
     ".wc-pill:hover{border-color:#cfc6ee}",
     ".wc-pill input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}",
     ".wc-pill i{flex:none;width:1.1rem;height:1.1rem;display:grid;place-items:center;border:1.5px solid #cfc6ee;border-radius:.35rem;background:#fff}",
@@ -4125,23 +4104,23 @@ if (document.readyState === "loading") {
     ".wc-pill.on i{background:#5b3fd6;border-color:#5b3fd6}",
     ".wc-pill.on i::after{content:'';width:.3rem;height:.55rem;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}",
     ".wc-pill:focus-within{box-shadow:0 0 0 3px rgba(91,63,214,.22)}",
-    ".wc-callout{display:flex;flex-direction:column;gap:.1rem;padding:.65rem .9rem;border-radius:.95rem;background:#f1edff;color:#432ba8;font-size:.9rem}",
-    ".wc-callout b{font-weight:600}.wc-callout span{font-size:.8rem;color:#6b5bb5}",
+    ".wc-callout{display:flex;flex-direction:column;gap:.1rem;padding:.65rem .9rem;border-radius:.95rem;background:#f1edff;color:#432ba8;font-size:.82rem}",
+    ".wc-callout b{font-weight:600}.wc-callout span{font-size:.74rem;color:#6b5bb5}",
     ".wc-callout.warn{background:#fff4e0;color:#92400e}.wc-callout.warn span{color:#b45309}",
 
     /* ---------- กติกา (พับได้) ---------- */
     ".wc-fold .wc-sec-head{cursor:pointer}",
     ".wc-chev{flex:none;width:.6rem;height:.6rem;margin:0 .35rem .2rem 0;border:solid #8b86a3;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}",
     ".wc-fold.open .wc-chev{transform:rotate(225deg);margin-bottom:-.2rem}",
-    ".wc-rule-sum{font-size:.84rem;line-height:1.6;color:#6b6685;padding-left:2.45rem}",
+    ".wc-rule-sum{font-size:.78rem;line-height:1.6;color:#6b6685;padding-left:0}",
     ".wc-fold.open .wc-rule-sum{display:none}",
     ".wc-fold-body{display:none;flex-direction:column;gap:.85rem}",
     ".wc-fold.open .wc-fold-body{display:flex}",
     ".wc-seg{display:flex;gap:.25rem;padding:.25rem;background:#f4f1fb;border-radius:.95rem}",
-    ".wc-seg button{flex:1 1 0;min-height:2.5rem;padding:.2rem .45rem;border:0;border-radius:.75rem;background:transparent;color:#6b6685;font:inherit;font-size:.86rem;line-height:1.3;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}",
+    ".wc-seg button{flex:1 1 0;min-height:2.5rem;padding:.2rem .45rem;border:0;border-radius:.75rem;background:transparent;color:#6b6685;font:inherit;font-size:.8rem;line-height:1.3;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}",
     ".wc-seg button.on{background:#fff;color:#432ba8;font-weight:600;box-shadow:0 1px 4px rgba(34,27,58,.16)}",
     ".wc-seg button:disabled{opacity:.45;cursor:not-allowed}",
-    ".wc-switch{position:relative;display:flex;align-items:center;gap:.75rem;font-size:.9rem;color:#374151;cursor:pointer}",
+    ".wc-switch{position:relative;display:flex;align-items:center;gap:.75rem;font-size:.82rem;color:#374151;cursor:pointer}",
     ".wc-switch input{position:absolute;opacity:0;width:1px;height:1px}",
     ".wc-switch i{flex:none;position:relative;width:2.7rem;height:1.55rem;border-radius:999px;background:#d9d4ec;transition:background .2s}",
     ".wc-switch i::after{content:'';position:absolute;top:.2rem;left:.2rem;width:1.15rem;height:1.15rem;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}",
@@ -4151,10 +4130,13 @@ if (document.readyState === "loading") {
 
     /* ---------- ตัวอย่างผล ---------- */
     ".wc-stats{display:flex;flex-wrap:wrap;gap:.4rem}",
-    ".wc-stat{display:inline-flex;align-items:center;padding:.25rem .8rem;border-radius:999px;font-size:.82rem;font-weight:500}",
+    ".wc-exp{display:flex;gap:.4rem;flex:none}",
+    ".wc-exp button{height:1.9rem;padding:0 .8rem;border:1.5px solid #d9d4ec;border-radius:999px;background:#fff;color:#5b3fd6;font:inherit;font-size:.76rem;font-weight:500;cursor:pointer;transition:background .15s}",
+    ".wc-exp button:hover{background:#f1edff}.wc-exp button:disabled{opacity:.5;cursor:not-allowed}",
+    ".wc-stat{display:inline-flex;align-items:center;padding:.25rem .8rem;border-radius:999px;font-size:.76rem;font-weight:500}",
     ".wc-stat.ok{background:#e8f8ee;color:#15803d}.wc-stat.skip{background:#fff4e0;color:#b45309}",
     ".wc-tablewrap{max-height:36vh;overflow:auto;border:1px solid #eee9fb;border-radius:.95rem}",
-    ".wc-table{width:100%;border-collapse:separate;border-spacing:0;font-size:.84rem}",
+    ".wc-table{width:100%;border-collapse:separate;border-spacing:0;font-size:.78rem}",
     ".wc-table th,.wc-table td{padding:.5rem .7rem;text-align:left;border-bottom:1px solid #f1eef9;white-space:nowrap}",
     ".wc-table th{position:sticky;top:0;z-index:1;background:#f1edff;color:#432ba8;font-weight:600}",
     ".wc-table tbody tr:nth-child(even) td{background:#faf9fd}",
@@ -4165,10 +4147,10 @@ if (document.readyState === "loading") {
 
     /* ---------- ส่วนท้าย ---------- */
     ".wc-foot{flex:none;padding:.8rem 1.1rem calc(.9rem + env(safe-area-inset-bottom));border-top:1px solid #eee9fb;background:#fff}",
-    ".wc-msg{margin-bottom:.55rem;font-size:.86rem;line-height:1.55;color:#4b4768}",
+    ".wc-msg{margin-bottom:.55rem;font-size:.8rem;line-height:1.55;color:#4b4768}",
     ".wc-msg:empty{display:none}",
     ".wc-actions{display:flex;gap:.6rem;justify-content:flex-end}",
-    ".wc-actions button{min-height:2.9rem;padding:.4rem 1.5rem;border:1.5px solid #d9d4ec;border-radius:999px;background:#fff;color:#4b4768;font:inherit;font-weight:500;cursor:pointer;transition:background .15s,opacity .15s}",
+    ".wc-actions button{min-height:2.6rem;padding:.4rem 1.4rem;border:1.5px solid #d9d4ec;border-radius:999px;background:#fff;color:#4b4768;font:inherit;font-size:.88rem;font-weight:500;cursor:pointer;transition:background .15s,opacity .15s}",
     ".wc-actions button:hover{background:#f7f5fc}",
     ".wc-actions button:disabled{opacity:.55;cursor:not-allowed}",
     ".wc-actions button.wc-go{flex:1 1 auto;max-width:22rem;background:#5b3fd6;border-color:#5b3fd6;color:#fff;box-shadow:0 6px 16px rgba(91,63,214,.3)}",
@@ -4187,14 +4169,14 @@ if (document.readyState === "loading") {
     ".wc-sec{padding:.8rem .85rem .9rem;border-radius:1rem}",
     ".wc-row{grid-template-columns:1fr}",
     ".wc-input,.wc-select{font-size:16px}",
-    ".wc-total{font-size:1.5rem}",
+    ".wc-total{font-size:16px}",
+    ".wc-total{font-size:1.1rem}",
     ".wc-rule-sum{padding-left:0}",
     ".wc-foot{padding:.7rem .85rem calc(.8rem + env(safe-area-inset-bottom))}",
     ".wc-actions button{padding:.4rem 1.1rem}",
     ".wc-actions button.wc-go{max-width:none}",
-    ".wc-table th,.wc-table td{padding:.45rem .55rem;font-size:.8rem}",
-    "}",
-    ".teacher-jobs-table td.teacher-summary-cell{white-space:nowrap;font-size:.72rem;line-height:1.2;padding:.2rem .45rem;color:#4b5563;width:1%}"
+    ".wc-table th,.wc-table td{padding:.4rem .5rem;font-size:.74rem}",
+    "}"
   ].join("");
 
   async function openWorkCalc(room) {
@@ -4210,6 +4192,7 @@ if (document.readyState === "loading") {
     const assigns = lastWork.assignments;
     let table = { columns: [], students: [] };
     let plan = [];
+    let expRows = [];
     let busy = false;
 
     function el(tag, cls, text) {
@@ -4232,7 +4215,7 @@ if (document.readyState === "loading") {
     function section(step, title, hint) {
       const root = el("section", "wc-sec");
       const head = el("div", "wc-sec-head");
-      head.append(el("span", "wc-step", String(step)), el("h4", "", title));
+      head.append(el("h4", "", title));
       root.appendChild(head);
       if (hint) root.appendChild(el("p", "wc-hint", hint));
       return { root: root, head: head };
@@ -4372,6 +4355,10 @@ if (document.readyState === "loading") {
     const stats = el("div", "wc-stats");
     const wrap = el("div", "wc-tablewrap");
     const s5 = section(5, "ตัวอย่างผลก่อนส่ง");
+    const exp = el("div", "wc-exp");
+    const pdfBtn = el("button", "", "PDF"); pdfBtn.type = "button"; pdfBtn.title = "ส่งออกตารางตัวอย่างเป็น PDF";
+    const xlsBtn = el("button", "", "Excel"); xlsBtn.type = "button"; xlsBtn.title = "ส่งออกตารางตัวอย่างเป็น Excel";
+    exp.append(pdfBtn, xlsBtn); s5.head.appendChild(exp);
     s5.root.append(stats, wrap);
 
     main.append(s1.root, s2.root, s3.root, s4.root, s5.root);
@@ -4389,7 +4376,7 @@ if (document.readyState === "loading") {
     function close() {
       if (busy) return;
       document.removeEventListener("keydown", onKey);
-      document.body.classList.remove("tap-open"); layer.remove(); refreshSummaryCells();
+      document.body.classList.remove("tap-open"); layer.remove();
     }
     document.addEventListener("keydown", onKey);
     closeBtn.onclick = close;
@@ -4449,6 +4436,7 @@ if (document.readyState === "loading") {
         : "บวกเข้ากับคะแนนเดิมในช่อง (ระบบจะถามยืนยันก่อนส่ง)";
 
       plan = [];
+      expRows = [];
       const reasons = {};
       const t = el("table", "wc-table");
       const hr = el("tr");
@@ -4476,8 +4464,14 @@ if (document.readyState === "loading") {
         tr.appendChild(el("td", skip ? "wc-skip" : "wc-ok", skip ? "ข้าม: " + skip : (how === "add" ? (old || "0") + " + " + r.score + " = " + final : String(final))));
         tr.appendChild(el("td", "", r.n ? "ส่ง " + r.sub + " · ช้า " + r.late + " · ค้าง " + r.miss + (r.excl ? " · ไม่นับ " + r.excl : "") : "-"));
         tb.appendChild(tr);
+        expRows.push({
+          no: studentNumber(st), id: st.id || "", name: st.name || "",
+          sub: r.n ? r.sub : "", late: r.n ? r.late : "", miss: r.n ? r.miss : "", excl: r.n ? r.excl : "",
+          score: r.score === null ? "" : r.score
+        });
       });
       wrap.replaceChildren(t);
+      pdfBtn.disabled = xlsBtn.disabled = !students.length;
 
       stats.replaceChildren();
       stats.appendChild(el("span", "wc-stat ok", "จะส่ง " + plan.length + " คน"));
@@ -4490,6 +4484,60 @@ if (document.readyState === "loading") {
         : "ไม่มีคะแนนที่ต้องส่ง";
       syncSegs();
     }
+
+    // ---------- ส่งออกตารางตัวอย่าง ----------
+    function expInfo() {
+      const subj = window.teacherSubjectLabel ? window.teacherSubjectLabel(room.subject) : room.subject;
+      const roomLabel = typeof getRoomDisplayLabel === "function" ? getRoomDisplayLabel(room) : room.room;
+      const cfg = cfgNow();
+      const picked = wcPicked(cfg);
+      const full = Number(cfg.total) > 0 ? Number(cfg.total) : "";
+      const destName = dest.value === "__new" ? (newName.value.trim() || "ช่องใหม่") : dest.options[dest.selectedIndex] ? dest.options[dest.selectedIndex].text : "";
+      return { subj: subj, roomLabel: roomLabel, full: full, nPicked: picked.length, destName: destName };
+    }
+    function stampName(ext) {
+      const i = expInfo();
+      return ("คะแนนงาน_" + i.subj + "_ห้อง" + i.roomLabel + "_" + new Date().toISOString().slice(0, 10) + "." + ext).replace(/[\\/:*?"<>|]/g, "-").replace(/\s+/g, "_");
+    }
+    function exportPdf() {
+      if (!expRows.length) return;
+      if (!window.__printPdf) { msg.textContent = "ส่งออก PDF ไม่ได้ในหน้านี้"; return; }
+      const i = expInfo();
+      window.__printPdf({
+        title: "คะแนนงาน " + i.subj + " ห้อง " + i.roomLabel,
+        subtitle: "นักเรียน " + expRows.length + " คน · นับ " + i.nPicked + " งาน" + (i.full !== "" ? " · คะแนนเต็ม " + i.full : ""),
+        legend: [],
+        landscape: false,
+        headers: [{ t: "เลขที่" }, { t: "ชื่อ-นามสกุล" }, { t: "ส่งแล้ว" }, { t: "ส่งช้า" }, { t: "ค้างส่ง" }, { t: "ไม่นับ" }, { t: "คะแนนที่ได้" }],
+        rows: expRows.map(function (x) {
+          return [{ t: x.no }, { t: x.name, left: true }, { t: x.sub }, { t: x.late }, { t: x.miss }, { t: x.excl }, { t: x.score, fg: "#432ba8" }];
+        })
+      });
+    }
+    function exportXlsx() {
+      if (!expRows.length) return;
+      const i = expInfo();
+      const rows = [["คะแนนงาน " + i.subj + " ห้อง " + i.roomLabel], ["นับ " + i.nPicked + " งาน" + (i.full !== "" ? " · คะแนนเต็ม " + i.full : "")], [],
+        ["เลขที่", "รหัส", "ชื่อ-นามสกุล", "ส่งแล้ว", "ส่งช้า", "ค้างส่ง", "ไม่นับ", "คะแนนที่ได้"]];
+      expRows.forEach(function (x) { rows.push([x.no, x.id, x.name, x.sub, x.late, x.miss, x.excl, x.score]); });
+      if (window.XLSX) {
+        const ws = XLSX.utils.aoa_to_sheet(rows);
+        ws["!cols"] = [{ wch: 8 }, { wch: 14 }, { wch: 30 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 13 }];
+        const wb = XLSX.utils.book_new();
+        XLSX.utils.book_append_sheet(wb, ws, "คะแนนงาน");
+        XLSX.writeFile(wb, stampName("xlsx"));
+        return;
+      }
+      const csv = "\uFEFF" + rows.map(function (r) {
+        return r.map(function (v) { return '"' + String(v == null ? "" : v).replace(/"/g, '""') + '"'; }).join(",");
+      }).join("\r\n");
+      const url = URL.createObjectURL(new Blob([csv], { type: "text/csv;charset=utf-8;" }));
+      const a = document.createElement("a"); a.href = url; a.download = stampName("csv");
+      document.body.appendChild(a); a.click(); a.remove();
+      setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
+    }
+    pdfBtn.onclick = exportPdf;
+    xlsBtn.onclick = exportXlsx;
 
     function fillDest(selectId) {
       dest.replaceChildren();
@@ -4581,13 +4629,6 @@ if (document.readyState === "loading") {
         preview();
       }
     };
-  }
-
-  function refreshSummaryCells() {
-    document.querySelectorAll("#teacher-jobs-body td[data-sum-for]").forEach(function (td) {
-      const st = (lastWork && lastWork.students || []).find(function (s) { return String(s.id) === td.dataset.sumFor; });
-      if (st) td.textContent = wcSummaryText(st);
-    });
   }
 
   function setupWorkTools(room, assignment, body) {
