@@ -2295,6 +2295,94 @@ if (document.readyState === "loading") {
   let selectedTeacherWorkColumn = null;
   const WORK_VIS_PREFIX = "__work__:";
 
+  // สไตล์ปุ่ม ลบ / แก้ชื่อ ใช้ร่วมกันทั้งการ์ดงานและการ์ดคะแนน
+  function ensureCardActionStyle() {
+    if (document.getElementById("score-card-style")) return;
+    const st = document.createElement("style");
+    st.id = "score-card-style";
+    st.textContent =
+      ".score-card-actions{display:flex;justify-content:flex-end;align-items:center;gap:.4rem;margin-top:auto;padding-top:.6rem}" +
+      ".score-card-btn{min-height:1.9rem;padding:.15rem .8rem;border-radius:999px;font:inherit;font-size:.78rem;font-weight:600;line-height:1;background:#fff;cursor:pointer;touch-action:manipulation;transition:background .12s,transform .08s}" +
+      ".score-card-btn:active{transform:scale(.96)}" +
+      ".score-card-btn.is-delete{border:1.5px solid #f1a5a5;color:#b91c1c}" +
+      ".score-card-btn.is-delete:hover{background:#fef2f2}" +
+      ".score-card-btn.is-rename{border:1.5px solid #c4b5fd;color:#6d28d9}" +
+      ".score-card-btn.is-rename:hover{background:#f5f3ff}" +
+      ".score-card-btn:disabled{opacity:.5}" +
+      "#teacher-work-cards .score-card-actions{margin-top:0}" +
+      "#teacher-work-cards .teacher-work-card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}" +
+      "#teacher-work-cards .work-card-ghost{opacity:.35;border-style:dashed!important}";
+    document.head.appendChild(st);
+  }
+
+  // ลำดับการ์ดงาน (เปลี่ยนเฉพาะการแสดงผล เก็บแยกตามวิชา+ห้องในเบราว์เซอร์นี้)
+  function workOrderKey(room) {
+    return "teacherWorkOrder:" + room.subject + ":" + room.room;
+  }
+  function workOrderId(a) {
+    return String(a.id != null ? a.id : "col-" + a.column);
+  }
+  function orderedAssignments(room, list) {
+    let saved = [];
+    try { saved = JSON.parse(localStorage.getItem(workOrderKey(room)) || "[]"); } catch (e) {}
+    if (!Array.isArray(saved) || !saved.length) return list.slice();
+    const rank = new Map(saved.map(function (id, i) { return [String(id), i]; }));
+    function r(a) { return rank.has(workOrderId(a)) ? rank.get(workOrderId(a)) : Infinity; }
+    return list.slice().sort(function (a, b) {
+      const x = r(a), y = r(b);
+      return x === y ? 0 : x < y ? -1 : 1;
+    });
+  }
+  function enableWorkCardDrag(cards) {
+    if (cards._sortable || !window.Sortable) return;
+    cards._sortable = window.Sortable.create(cards, {
+      draggable: ".teacher-work-card",
+      animation: 180,
+      delay: 250,
+      delayOnTouchOnly: true,
+      touchStartThreshold: 6,
+      filter: "button, label, input",
+      preventOnFilter: false,
+      ghostClass: "work-card-ghost",
+      onEnd: function () {
+        if (!lastWork || !lastWork.room) return;
+        const ids = Array.from(cards.querySelectorAll(".teacher-work-card"))
+          .map(function (c) { return c.dataset.orderId; });
+        try { localStorage.setItem(workOrderKey(lastWork.room), JSON.stringify(ids)); }
+        catch (e) { alert("บันทึกลำดับการ์ดไม่สำเร็จ"); }
+      }
+    });
+  }
+
+  async function renameTeacherWork(room, assignment, button) {
+    const name = prompt("ชื่อหัวข้องานใหม่", assignment.title);
+    if (name === null || !name.trim() || name.trim() === assignment.title) return;
+    const newTitle = name.trim();
+    const wasHidden = !!lastWork?.hiddenWorkSet?.has(assignment.title.trim());
+    button.disabled = true;
+    try {
+      await sendTeacherAction("teacher_rename_work", {
+        ...room, column: assignment.column, assignId: assignment.id, title: assignment.title, newTitle: newTitle
+      });
+      if (wasHidden) {
+        await Promise.all([[assignment.title, false], [newTitle, true]].map(function (p) {
+          return supabaseRpc("dash_teacher_set_score_visibility", {
+            p_token: sessionStorage.getItem("teacherToken") || "",
+            p_subject: room.subject,
+            p_room: String(room.room),
+            p_col_title: WORK_VIS_PREFIX + p[0],
+            p_is_hidden: p[1]
+          }).catch(function () {});
+        }));
+      }
+      await loadTeacherWork();
+    } catch (error) {
+      showError(error);
+    } finally {
+      button.disabled = false;
+    }
+  }
+
   async function loadTeacherWork(selectedColumn) {
     try {
       const room = selectedRoom();
@@ -2459,18 +2547,22 @@ if (document.readyState === "loading") {
         selectedTeacherWorkColumn = Number(selectedColumn);
       }
 
+      const displayAssignments = orderedAssignments(room, assignments);
+      ensureCardActionStyle();
+      enableWorkCardDrag(cards);
+
       let selectedAssignment = assignments.find(function (item) {
         return Number(item.column) === Number(selectedTeacherWorkColumn);
       });
 
       if (!selectedAssignment && assignments.length > 0) {
-        selectedAssignment = assignments[0];
+        selectedAssignment = displayAssignments[0];
         selectedTeacherWorkColumn = Number(selectedAssignment.column);
       }
 
       cards.replaceChildren();
 
-      assignments.forEach(function (assignment) {
+      displayAssignments.forEach(function (assignment) {
         const card = document.createElement("div");
         card.setAttribute("role", "button");
         card.tabIndex = 0;
@@ -2480,6 +2572,7 @@ if (document.readyState === "loading") {
         card.style.setProperty("flex-direction", "column", "important");
         card.style.setProperty("padding", "10px 12px 5px 12px", "important");
         card.dataset.column = assignment.column;
+        card.dataset.orderId = workOrderId(assignment);
         card.addEventListener("keydown", function (e) {
           if (e.target === card && (e.key === "Enter" || e.key === " ")) {
             e.preventDefault();
@@ -2524,24 +2617,51 @@ if (document.readyState === "loading") {
         visWrap.appendChild(createWorkVisCheckbox(assignment.title));
         card.appendChild(visWrap);
 
+        const cardActions = document.createElement("div");
+        cardActions.className = "score-card-actions";
+        const delBtn = document.createElement("button");
+        delBtn.type = "button";
+        delBtn.className = "score-card-btn is-delete";
+        delBtn.textContent = "ลบ";
+        delBtn.setAttribute("aria-label", "ลบงาน " + assignment.title);
+        const renBtn = document.createElement("button");
+        renBtn.type = "button";
+        renBtn.className = "score-card-btn is-rename";
+        renBtn.textContent = "แก้ชื่อ";
+        renBtn.setAttribute("aria-label", "เปลี่ยนชื่อ " + assignment.title);
+        [delBtn, renBtn].forEach(function (b) {
+          b.addEventListener("click", function (e) { e.stopPropagation(); });
+          b.addEventListener("keydown", function (e) { e.stopPropagation(); });
+        });
+        delBtn.addEventListener("click", async function () {
+          if (body.querySelector(".teacher-saving")) return alert("กำลังบันทึกอยู่ กรุณารอสักครู่");
+          const wasSelected = Number(assignment.column) === Number(selectedTeacherWorkColumn);
+          const keep = assignments.find(function (a) { return Number(a.column) === Number(selectedTeacherWorkColumn); });
+          if (await deleteTeacherColumn("teacher_delete_work", room, assignment, "งาน", delBtn)) {
+            // เลขคอลัมน์ของงานอื่นอาจเลื่อนหลังลบ จึงหาใหม่จาก id
+            selectedTeacherWorkColumn = null;
+            if (!wasSelected && keep) {
+              try {
+                const fresh = await sendTeacherAction("teacher_get_room_work", room);
+                const same = (fresh.assignments || []).find(function (a) { return workOrderId(a) === workOrderId(keep); });
+                if (same) selectedTeacherWorkColumn = Number(same.column);
+              } catch (e) {}
+            }
+            await loadTeacherWork();
+          }
+        });
+        renBtn.addEventListener("click", function () {
+          if (body.querySelector(".teacher-saving")) return alert("กำลังบันทึกอยู่ กรุณารอสักครู่");
+          renameTeacherWork(room, assignment, renBtn);
+        });
+        cardActions.append(delBtn, renBtn);
+        card.appendChild(cardActions);
+
         cards.appendChild(card);
       });
 
       refreshWorkCards();
       setupWorkTools(room, selectedAssignment, body);
-
-      const deleteJob = document.getElementById("teacher-delete-job");
-      if (deleteJob) {
-        deleteJob.classList.toggle("hidden", !selectedAssignment);
-        deleteJob.onclick = selectedAssignment ? async function () {
-          if (body.querySelector(".teacher-saving")) return alert("กำลังบันทึกอยู่ กรุณารอสักครู่");
-          const done = await deleteTeacherColumn("teacher_delete_work", room, selectedAssignment, "งาน", deleteJob);
-          if (done) {
-            selectedTeacherWorkColumn = null;
-            await loadTeacherWork();
-          }
-        } : null;
-      }
 
       if (!selectedAssignment) {
         selectedTeacherWorkColumn = null;
@@ -3317,20 +3437,7 @@ if (document.readyState === "loading") {
       recalculateAllRows(true);
 
 
-      if (!document.getElementById("score-card-style")) {
-        const st = document.createElement("style");
-        st.id = "score-card-style";
-        st.textContent =
-          ".score-card-actions{display:flex;justify-content:flex-end;align-items:center;gap:.4rem;margin-top:auto;padding-top:.6rem}" +
-          ".score-card-btn{min-height:1.9rem;padding:.15rem .8rem;border-radius:999px;font:inherit;font-size:.78rem;font-weight:600;line-height:1;background:#fff;cursor:pointer;touch-action:manipulation;transition:background .12s,transform .08s}" +
-          ".score-card-btn:active{transform:scale(.96)}" +
-          ".score-card-btn.is-delete{border:1.5px solid #f1a5a5;color:#b91c1c}" +
-          ".score-card-btn.is-delete:hover{background:#fef2f2}" +
-          ".score-card-btn.is-rename{border:1.5px solid #c4b5fd;color:#6d28d9}" +
-          ".score-card-btn.is-rename:hover{background:#f5f3ff}" +
-          ".score-card-btn:disabled{opacity:.5}";
-        document.head.appendChild(st);
-      }
+      ensureCardActionStyle();
       // การ์ดหัวข้อคะแนน: หน้าตาและขนาดตัวอักษรเหมือนการ์ดในหน้าจัดการงาน
       (function renderScoreCards() {
         const host = controlPanel && controlPanel.parentElement;
@@ -4640,7 +4747,6 @@ if (document.readyState === "loading") {
     if (!assignment) return;
 
     const dueInput = document.getElementById("teacher-work-due");
-    const rename = document.getElementById("teacher-rename-job");
     const copy = document.getElementById("teacher-copy-line");
     const share = document.getElementById("teacher-share-line");
     const copyOpen = document.getElementById("teacher-copy-open");
@@ -4770,40 +4876,6 @@ if (document.readyState === "loading") {
     const dMinus = document.getElementById("teacher-delta-minus");
     if (dPlus) dPlus.onclick = function () { openDeltaDialog(1); };
     if (dMinus) dMinus.onclick = function () { openDeltaDialog(-1); };
-
-    if (rename) {
-      rename.onclick = async function () {
-        if (busy()) return;
-        const name = prompt("ชื่อหัวข้องานใหม่", assignment.title);
-        if (name === null || !name.trim() || name.trim() === assignment.title) return;
-        const newTitle = name.trim();
-        const wasHidden = !!lastWork?.hiddenWorkSet?.has(assignment.title.trim());
-        try {
-          await sendTeacherAction("teacher_rename_work", {
-            ...room, column: assignment.column, assignId: assignment.id, title: assignment.title, newTitle: newTitle
-          });
-          if (wasHidden) {
-            await Promise.all([
-              supabaseRpc("dash_teacher_set_score_visibility", {
-                p_token: sessionStorage.getItem("teacherToken") || "",
-                p_subject: room.subject,
-                p_room: String(room.room),
-                p_col_title: WORK_VIS_PREFIX + assignment.title,
-                p_is_hidden: false
-              }).catch(function () {}),
-              supabaseRpc("dash_teacher_set_score_visibility", {
-                p_token: sessionStorage.getItem("teacherToken") || "",
-                p_subject: room.subject,
-                p_room: String(room.room),
-                p_col_title: WORK_VIS_PREFIX + newTitle,
-                p_is_hidden: true
-              }).catch(function () {})
-            ]);
-          }
-          await loadTeacherWork(assignment.column);
-        } catch (error) { showError(error); }
-      };
-    }
 
     if (copy) {
       copy.onclick = async function () {
@@ -5937,7 +6009,7 @@ function resetApp() {
   setActiveMenu(null);
   byId("stats-room-toggle")?.setAttribute("aria-expanded", "false");
 
-  hide("teacher-dashboard", "teacher-room-detail", "teacher-messages-view", "teacher-delete-job", "teacher-jobs-view", "teacher-scores-view");
+  hide("teacher-dashboard", "teacher-room-detail", "teacher-messages-view", "teacher-jobs-view", "teacher-scores-view");
   show("teacher-room-selection", "teacher-management-menu", "teacher-login-open");
   clear("teacher-work-cards", "teacher-jobs-head", "teacher-jobs-body",
     "teacher-scores-head", "teacher-scores-body", "teacher-student-list", "teacher-messages-body");
