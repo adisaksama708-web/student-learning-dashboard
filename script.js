@@ -2317,13 +2317,7 @@ if (document.readyState === "loading") {
       ".card-drag-float{position:fixed!important;z-index:2000;margin:0!important;pointer-events:none;opacity:.6;background:#fff!important;box-shadow:0 12px 28px rgba(76,29,149,.28)!important;transform:rotate(2deg);display:flex;flex-direction:column;border:1.5px solid #7c3aed;border-radius:.75rem;padding:10px 12px 5px;box-sizing:border-box}" +
       ".card-drop-line{position:fixed;z-index:2001;width:5px;border-radius:999px;background:#7c3aed;box-shadow:0 0 0 4px rgba(124,58,237,.18);pointer-events:none}" +
       ".card-drop-line span{position:absolute;bottom:calc(100% + 6px);left:50%;transform:translateX(-50%);white-space:nowrap;background:#7c3aed;color:#fff;font-size:11px;font-weight:600;padding:3px 9px;border-radius:999px}" +
-      "#teacher-works-vis.sumc:not(.hidden){display:block!important}" +
-      "#teacher-works-vis.sumc{border:1.5px solid #ddd6fe;background:#faf8ff;border-radius:1rem;padding:.9rem 1rem 1rem;margin:.5rem 0 1.25rem}" +
-      "#teacher-works-vis .sumc-head{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem .7rem;margin-bottom:.7rem}" +
-      "#teacher-works-vis .sumc-title{font-weight:700;color:#4c1d95;font-size:1rem}" +
-      "#teacher-works-vis .sumc-hint{font-size:.8rem;color:#6b7280}" +
-      "#teacher-works-vis .sumc-btns{display:flex;flex-wrap:wrap;gap:.4rem;margin-left:auto}" +
-      "#teacher-works-vis .sumc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(13rem,100%),1fr));gap:.5rem}" +
+      "#teacher-works-vis{margin:.5rem 0 1.25rem}" +
       "#teacher-works-vis .sumc-item{display:flex;align-items:center;gap:.6rem;min-height:2.6rem;padding:.4rem .75rem;border:1.5px solid #ddd6fe;border-radius:.75rem;background:#fff;color:#374151;font-size:.88rem;line-height:1.25;cursor:pointer;user-select:none;transition:background .12s,border-color .12s}" +
       "#teacher-works-vis .sumc-item.is-on{border-color:#7c3aed;background:#f3efff;color:#4c1d95;font-weight:600}" +
       "#teacher-works-vis .sumc-item input{width:1.15rem;height:1.15rem;min-width:1.15rem;flex:none;accent-color:#7c3aed;cursor:pointer;margin:0}" +
@@ -2488,6 +2482,60 @@ if (document.readyState === "loading") {
     return "teacherScoreOrder:" + room.subject + ":" + room.room;
   }
 
+  // การ์ดพับได้ (ช่องรวมคะแนน / งานที่นักเรียนเห็น) หน้าตาแบบเดียวกับกลางภาค/ปลายภาค
+  const foldOpen = {};
+  function buildFold(container, key, titleText, hintText) {
+    if (!document.getElementById("fold-style")) {
+      const st = document.createElement("style");
+      st.id = "fold-style";
+      st.textContent =
+        ".fold:not(.hidden){display:block!important}" +
+        ".fold{box-sizing:border-box;border:1.5px solid #ddd6fe;background:#faf8ff;border-radius:1.1rem;overflow:hidden;box-shadow:0 1px 2px rgba(34,27,58,.04)}" +
+        "#teacher-dashboard .fold .fold-toggle,.fold .fold-toggle{width:100%;display:flex;align-items:center;gap:.7rem;padding:.8rem 1rem;background:none;border:0;border-radius:0;box-shadow:none;cursor:pointer;text-align:left;font:inherit;color:inherit}" +
+        ".fold .fold-toggle:focus-visible{outline:2px solid #6d28d9;outline-offset:-3px}" +
+        ".fold-text{flex:1;min-width:0}" +
+        ".fold-title{display:block;font-size:1.05rem;font-weight:600;color:#4c1d95}" +
+        ".fold-hint{display:block;margin-top:.1rem;font-size:.8rem;font-weight:400;color:#6b7280}" +
+        ".fold-badge{flex:none;background:#ede9fe;color:#4c1d95;border-radius:999px;padding:.2rem .75rem;font-size:.75rem;font-weight:500;white-space:nowrap}" +
+        ".fold-chev{flex:none;width:1.15rem;height:1.15rem;color:#4c1d95;transition:transform .25s ease}" +
+        ".fold.open .fold-chev{transform:rotate(180deg)}" +
+        ".fold-collapse{display:grid;grid-template-rows:0fr;transition:grid-template-rows .28s ease}" +
+        ".fold.open .fold-collapse{grid-template-rows:1fr}" +
+        ".fold-inner{min-height:0;overflow:hidden;visibility:hidden;transition:visibility 0s linear .28s}" +
+        ".fold.open .fold-inner{visibility:visible;transition-delay:0s}" +
+        ".fold-body{padding:.75rem 1rem 1rem;border-top:1px solid rgba(0,0,0,.07)}" +
+        ".fold-btns{display:flex;flex-wrap:wrap;gap:.4rem;margin-bottom:.7rem}" +
+        ".fold-btns:empty{display:none}" +
+        ".fold .sumc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(13rem,100%),1fr));gap:.5rem}";
+      document.head.appendChild(st);
+    }
+    container.replaceChildren();
+    container.classList.add("fold");
+    container.classList.toggle("open", !!foldOpen[key]);
+    function make(tag, cls, parent, text) {
+      const n = document.createElement(tag);
+      n.className = cls;
+      if (text != null) n.textContent = text;
+      parent.appendChild(n);
+      return n;
+    }
+    const toggle = make("button", "fold-toggle", container);
+    toggle.type = "button";
+    toggle.setAttribute("aria-expanded", String(!!foldOpen[key]));
+    const text = make("span", "fold-text", toggle);
+    make("span", "fold-title", text, titleText);
+    make("span", "fold-hint", text, hintText);
+    const badge = make("span", "fold-badge", toggle);
+    toggle.insertAdjacentHTML("beforeend", '<svg class="fold-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
+    toggle.addEventListener("click", function () {
+      foldOpen[key] = !foldOpen[key];
+      container.classList.toggle("open", foldOpen[key]);
+      toggle.setAttribute("aria-expanded", String(foldOpen[key]));
+    });
+    const body = make("div", "fold-body", make("div", "fold-inner", make("div", "fold-collapse", container)));
+    return { body: body, badge: badge, btns: make("div", "fold-btns", body) };
+  }
+
   async function renameTeacherWork(room, assignment, button) {
     const name = prompt("ชื่อหัวข้องานใหม่", assignment.title);
     if (name === null || !name.trim() || name.trim() === assignment.title) return;
@@ -2554,6 +2602,11 @@ if (document.readyState === "loading") {
 
       const workVisControls = [];
       function updateWorkVisibilityControls() {
+        const badge = document.getElementById("teacher-works-vis-badge");
+        if (badge) {
+          const shown = assignments.filter(function (a) { return !hiddenWorkSet.has(String(a.title).trim()); }).length;
+          badge.textContent = "เห็น " + shown + "/" + assignments.length + " งาน";
+        }
         workVisControls.forEach(function (item) {
           const isVisible = !hiddenWorkSet.has(item.title.trim());
           item.checkbox.checked = isVisible;
@@ -2659,11 +2712,13 @@ if (document.readyState === "loading") {
           visBar = document.createElement("div");
           visBar.id = "teacher-works-vis";
           visBar.className = "sumc";
-          visBar.innerHTML =
-            '<div class="sumc-head"><span class="sumc-title">งานที่นักเรียนเห็น</span>' +
-            '<span class="sumc-hint">ติ๊กงานที่จะให้นักเรียนเห็น</span>' +
-            '<div class="sumc-btns"></div></div>' +
-            '<div class="sumc-grid" id="teacher-works-vis-grid"></div>';
+          const fold = buildFold(visBar, "workVis", "งานที่นักเรียนเห็น", "ติ๊กงานที่จะให้นักเรียนเห็น");
+          fold.badge.id = "teacher-works-vis-badge";
+          fold.btns.classList.add("sumc-btns");
+          const grid = document.createElement("div");
+          grid.className = "sumc-grid";
+          grid.id = "teacher-works-vis-grid";
+          fold.body.appendChild(grid);
           workCards.insertAdjacentElement("afterend", visBar);
         }
         visBar.classList.toggle("hidden", assignments.length === 0);
@@ -3110,11 +3165,16 @@ if (document.readyState === "loading") {
       }
 
       const hiddenSet = new Set(((visRes && visRes.hidden) || []).map(function (t) { return String(t).trim(); }));
-      const columns = data.columns || [];
+      const rawColumns = data.columns || [];
       const students = data.students || [];
+      const rawRegular = rawColumns.filter(function (c) { return !isFormulaColTitle(c.title); });
+      // เรียงช่องคะแนนตามลำดับการ์ดที่ครูลากไว้ (หัวตาราง ช่องรวมคะแนน และไฟล์ส่งออกใช้ลำดับนี้)
+      const regularCols = orderedAssignments(room, rawRegular, scoreOrderKey(room));
+      let nextRegular = 0;
+      const columns = rawColumns.map(function (c) {
+        return isFormulaColTitle(c.title) ? c : regularCols[nextRegular++];
+      });
       lastScores = { room: room, columns: columns, students: students };
-
-      const regularCols = columns.filter(function (c) { return !isFormulaColTitle(c.title); });
       const totalDbCol = columns.find(function (c) { return isTotalColTitle(c.title); }) || null;
       const gradeDbCol = columns.find(function (c) { return isGradeColTitle(c.title); }) || null;
       const need4DbCol = columns.find(function (c) { return isNeed4ColTitle(c.title); }) || null;
@@ -3171,7 +3231,7 @@ if (document.readyState === "loading") {
       const scoreSearch = document.getElementById("teacher-score-search");
       if (scoreSearch) scoreSearch.value = "";
 
-      let sumCfg = loadSumConfig(room, regularCols);
+      let sumCfg = loadSumConfig(room, rawRegular);
       const rowRefs = [];
       const syncQueues = new Map();
 
@@ -3249,7 +3309,7 @@ if (document.readyState === "loading") {
           const st = document.createElement("style");
           st.id = "sumc-style";
           st.textContent =
-            "#teacher-scores-control-panel.sumc{border:1.5px solid #ddd6fe;background:#faf8ff;border-radius:1rem;padding:.9rem 1rem 1rem}" +
+            "#teacher-scores-control-panel.sumc #teacher-paste-status:not(:empty){display:block;padding:0 1rem .7rem}" +
             ".sumc-head{display:flex;flex-wrap:wrap;align-items:baseline;gap:.2rem .7rem;margin-bottom:.7rem}" +
             ".sumc-title{font-weight:700;color:#4c1d95;font-size:1rem}.sumc-hint{font-size:.8rem;color:#6b7280}" +
             ".sumc-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(13rem,1fr));gap:.5rem}" +
@@ -3259,30 +3319,21 @@ if (document.readyState === "loading") {
             ".sumc-item span{min-width:0;overflow-wrap:anywhere}";
           document.head.appendChild(st);
         }
-        controlPanel.replaceChildren();
         controlPanel.className = "sumc mb-4 text-sm text-gray-700";
-
-        const headRow = document.createElement("div");
-        headRow.className = "sumc-head";
-        const title = document.createElement("span");
-        title.className = "sumc-title";
-        title.textContent = "ช่องรวมคะแนน";
-        headRow.appendChild(title);
+        const fold = buildFold(controlPanel, "scoreSum", "ช่องรวมคะแนน",
+          regularCols.length ? "ติ๊กช่องที่จะนำมารวม" : "ยังไม่มีหัวข้อคะแนนสำหรับรวม");
+        function updateBadge() {
+          const ex = new Set((sumCfg.excludedIds || []).map(String));
+          const n = regularCols.filter(function (c) { return !ex.has(String(c.id)); }).length;
+          fold.badge.textContent = "เลือกแล้ว " + n + " ช่อง";
+        }
+        updateBadge();
 
         const grid = document.createElement("div");
         grid.className = "sumc-grid";
+        fold.body.appendChild(grid);
 
-        if (regularCols.length === 0) {
-          const none = document.createElement("span");
-          none.className = "sumc-hint";
-          none.textContent = "ยังไม่มีหัวข้อคะแนนสำหรับรวม";
-          headRow.appendChild(none);
-        } else {
-          const hint = document.createElement("span");
-          hint.className = "sumc-hint";
-          hint.textContent = "ติ๊กช่องที่จะนำมารวม";
-          headRow.appendChild(hint);
-
+        if (regularCols.length) {
           const excludedSet = new Set((sumCfg.excludedIds || []).map(String));
           regularCols.forEach(function (col, idx) {
             const lbl = document.createElement("label");
@@ -3297,6 +3348,7 @@ if (document.readyState === "loading") {
               else nextEx.add(String(col.id));
               sumCfg.excludedIds = Array.from(nextEx);
               saveSumConfig(room, sumCfg);
+              updateBadge();
               recalculateAllRows(true);
             });
             const text = document.createElement("span");
@@ -3310,9 +3362,7 @@ if (document.readyState === "loading") {
         const pasteStatus = document.createElement("span");
         pasteStatus.id = "teacher-paste-status";
         pasteStatus.className = "text-xs font-semibold text-purple-700";
-        headRow.appendChild(pasteStatus);
-
-        controlPanel.append(headRow, grid);
+        controlPanel.appendChild(pasteStatus);
       }
 
       // สร้างหัวตาราง
@@ -3623,7 +3673,14 @@ if (document.readyState === "loading") {
         wrap.append(h4, row);
 
         const cardEls = [];
-        enableCardDrag(row, function (ids) { saveCardOrder(scoreOrderKey(room), ids); });
+        enableCardDrag(row, async function (ids) {
+          saveCardOrder(scoreOrderKey(room), ids);
+          // รอให้คะแนนที่กำลังบันทึกเสร็จก่อน แล้วค่อยวาดตารางใหม่ตามลำดับใหม่
+          for (let t = 0; t < 100 && body.querySelector(".teacher-saving"); t++) {
+            await new Promise(function (r) { setTimeout(r, 100); });
+          }
+          await loadTeacherScores();
+        });
         function applySel(sel) {
           cardEls.forEach(function (c, i) {
             const on = i === sel;
@@ -3719,9 +3776,8 @@ if (document.readyState === "loading") {
           });
           cardEls.push({ card: card, label: label });
         });
-        const shownCols = orderedAssignments(room, regularCols, scoreOrderKey(room));
-        shownCols.forEach(function (col) { row.appendChild(cardEls[regularCols.indexOf(col)].card); });
-        applySel(regularCols.indexOf(shownCols[0]));
+        cardEls.forEach(function (c) { row.appendChild(c.card); });
+        applySel(0);
         updateVisibilityButtons();
       })();
 
