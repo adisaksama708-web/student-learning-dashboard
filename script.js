@@ -1890,8 +1890,17 @@ if (document.readyState === "loading") {
     return /เก็บเกรด\s*4/i.test(String(title || "").trim());
   }
 
+  function isMidColTitle(title) {
+    return /^รวมกลางภาค$/i.test(String(title || "").trim());
+  }
+
+  function isFinalColTitle(title) {
+    return /^รวมปลายภาค$/i.test(String(title || "").trim());
+  }
+
   function isFormulaColTitle(title) {
-    return isTotalColTitle(title) || isGradeColTitle(title) || isNeed4ColTitle(title);
+    return isTotalColTitle(title) || isGradeColTitle(title) || isNeed4ColTitle(title) ||
+      isMidColTitle(title) || isFinalColTitle(title);
   }
 
   function calcTotalScore(student, includedCols) {
@@ -2833,11 +2842,15 @@ if (document.readyState === "loading") {
       const totalDbCol = columns.find(function (c) { return isTotalColTitle(c.title); }) || null;
       const gradeDbCol = columns.find(function (c) { return isGradeColTitle(c.title); }) || null;
       const need4DbCol = columns.find(function (c) { return isNeed4ColTitle(c.title); }) || null;
+      const midDbCol = columns.find(function (c) { return isMidColTitle(c.title); }) || null;
+      const finalDbCol = columns.find(function (c) { return isFinalColTitle(c.title); }) || null;
 
       // จัดลำดับคอลัมน์แสดงผล: ช่องคะแนนทั่วไป -> รวมคะแนน -> เกรด -> เก็บเกรด 4 เพิ่มอีก
       const displayCols = regularCols.map(function (c) {
         return { kind: "regular", title: c.title, col: c };
       });
+      displayCols.push({ kind: "mid", title: midDbCol ? midDbCol.title : "รวมกลางภาค", col: midDbCol });
+      displayCols.push({ kind: "final", title: finalDbCol ? finalDbCol.title : "รวมปลายภาค", col: finalDbCol });
       displayCols.push({ kind: "total", title: totalDbCol ? totalDbCol.title : "รวมคะแนน", col: totalDbCol });
       displayCols.push({ kind: "grade", title: gradeDbCol ? gradeDbCol.title : "เกรด", col: gradeDbCol });
       displayCols.push({ kind: "need4", title: need4DbCol ? need4DbCol.title : "เก็บเกรด 4 เพิ่มอีก", col: need4DbCol });
@@ -2935,6 +2948,15 @@ if (document.readyState === "loading") {
           if (ref.totalEl) ref.totalEl.textContent = String(total);
           if (ref.gradeEl) ref.gradeEl.textContent = grade;
           if (ref.need4El) ref.need4El.textContent = need4;
+
+          // รวมกลางภาค / รวมปลายภาค (คำนวณจาก exam-split.js) — บันทึกลงช่องจริงเพื่อให้นักเรียนเห็นได้
+          if (window.ExamSplit) {
+            [["mid", ref.midEl, midDbCol], ["final", ref.finalEl, finalDbCol]].forEach(function (x) {
+              const v = window.ExamSplit.value(ref.student, x[0]);
+              if (x[1]) x[1].textContent = v == null ? "-" : String(v);
+              if (syncFormulasToDb && v != null && x[2]) queueSaveDbCell(ref.student, x[2], String(v), null);
+            });
+          }
 
           if (syncFormulasToDb) {
             if (totalDbCol) queueSaveDbCell(ref.student, totalDbCol, String(total), null);
@@ -3105,6 +3127,8 @@ if (document.readyState === "loading") {
         let totalEl = null;
         let gradeEl = null;
         let need4El = null;
+        let midEl = null;
+        let finalEl = null;
 
         displayCols.forEach(function (dCol) {
           if (dCol.kind === "regular") {
@@ -3173,9 +3197,16 @@ if (document.readyState === "loading") {
               : dCol.kind === "grade"
                 ? "inline-block min-w-[4.5rem] rounded-lg bg-emerald-100 px-3 py-1.5 text-center text-sm font-bold text-emerald-900"
                 : "inline-block min-w-[4.5rem] rounded-lg bg-amber-100 px-3 py-1.5 text-center text-sm font-bold text-amber-900";
+            if (dCol.kind === "mid" || dCol.kind === "final") {
+              pill.className = "inline-block min-w-[4.5rem] rounded-lg px-3 py-1.5 text-center text-sm font-bold";
+              pill.style.cssText = dCol.kind === "mid" ? "background:#e0f2fe;color:#075985" : "background:#fce7f3;color:#9d174d";
+              pill.textContent = "-";
+            }
             td.appendChild(pill);
             tr.appendChild(td);
 
+            if (dCol.kind === "mid") midEl = pill;
+            if (dCol.kind === "final") finalEl = pill;
             if (dCol.kind === "total") totalEl = pill;
             if (dCol.kind === "grade") gradeEl = pill;
             if (dCol.kind === "need4") need4El = pill;
@@ -3183,7 +3214,7 @@ if (document.readyState === "loading") {
         });
 
         editableInputGrid.push(rowInputs);
-        rowRefs.push({ student: student, totalEl: totalEl, gradeEl: gradeEl, need4El: need4El });
+        rowRefs.push({ student: student, totalEl: totalEl, gradeEl: gradeEl, need4El: need4El, midEl: midEl, finalEl: finalEl });
         body.appendChild(tr);
       });
 
@@ -3267,9 +3298,29 @@ if (document.readyState === "loading") {
         }
       };
 
+      // ตั้งค่า กลางภาค/ปลายภาค (ต้องทำก่อนคำนวณรอบแรก)
+      if (window.ExamSplit) {
+        window.ExamSplit.attach({
+          room: room,
+          regularCols: regularCols,
+          students: students,
+          controlPanel: controlPanel,
+          hasDb: { mid: !!midDbCol, final: !!finalDbCol },
+          onChange: function () { recalculateAllRows(true); },
+          createColumn: async function (title) {
+            try {
+              await sendTeacherAction("teacher_add_score", { ...room, title: title });
+              await loadTeacherScores();
+            } catch (error) {
+              showError(error);
+              throw error;
+            }
+          }
+        });
+      }
+
       // คำนวณค่าเริ่มต้นทันทีเมื่อเปิดตาราง
       recalculateAllRows(true);
-      if (window.ExamSplit) window.ExamSplit.attach({ room: room, regularCols: regularCols, students: students, controlPanel: controlPanel, head: head, body: body });
 
 
       if (!document.getElementById("score-card-style")) {
