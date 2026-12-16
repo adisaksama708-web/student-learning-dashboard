@@ -548,18 +548,57 @@
     return true;
   }
 
-  function scrollToCard(id, tries) {
-    var card = $(id);
-    if (card && card.offsetParent !== null) { card.scrollIntoView({ behavior: "smooth", block: "start" }); return; }
-    if (tries < 15) setTimeout(function () { scrollToCard(id, tries + 1); }, 150);
-    else toast("ส่วนนี้ยังไม่มีข้อมูล", "warn");
+  // โหมดแสดงทีละหัวข้อ: "ภาพรวม" = แสดงทุกหัวข้อ, ปุ่มอื่น = แสดงเฉพาะหัวข้อนั้น
+  var FOCUS_KEY = "teacherMenuFocus";
+  var SHOW_ALL = "teacher-overview-card";
+  var FOCUS_CARDS = {
+    "teacher-analytics-card": "teacher-analytics-card",
+    "exam": "teacher-exam-entry",
+    "teacher-requests-card": "teacher-requests-card",
+    "teacher-room-selection": "teacher-room-selection",
+    "teacher-viewlog-card": "teacher-viewlog-card"
+  };
+
+  function installFocusStyle() {
+    var cards = ["teacher-overview-card", "teacher-analytics-card", "teacher-exam-entry",
+      "teacher-requests-card", "teacher-room-selection", "teacher-viewlog-card"];
+    var rules = [];
+    Object.keys(FOCUS_CARDS).forEach(function (key) {
+      var base = '#teacher-dashboard[data-focus="' + key + '"]:not([data-page="room"]):not([data-page="exam"]) #';
+      cards.forEach(function (id) {
+        if (id !== FOCUS_CARDS[key]) rules.push(base + id + "{display:none!important}");
+      });
+    });
+    // script.js ซ่อนการ์ดประวัติเมื่อการ์ดเลือกห้องไม่แสดง จึงต้องบังคับให้แสดงในโหมดนี้
+    rules.push('#teacher-dashboard[data-focus="teacher-viewlog-card"]:not([data-page="room"]):not([data-page="exam"]) #teacher-viewlog-card{display:block!important}');
+    rules.push('.class-nav button[aria-current="page"]{background:#f3e8ff;border-color:#a855f7;box-shadow:0 0 0 2px #c084fc}');
+    var st = document.createElement("style");
+    st.textContent = rules.join("\n");
+    document.head.appendChild(st);
+  }
+
+  function setFocus(target) {
+    var dash = $("teacher-dashboard");
+    if (!dash) return;
+    var key = FOCUS_CARDS[target] ? target : "";
+    if (key) dash.dataset.focus = key; else delete dash.dataset.focus;
+    try {
+      if (key) sessionStorage.setItem(FOCUS_KEY, key);
+      else sessionStorage.removeItem(FOCUS_KEY);
+    } catch (e) {}
+    document.querySelectorAll(".class-nav button").forEach(function (b, i) {
+      if (MENU[i][1] === (key || SHOW_ALL)) b.setAttribute("aria-current", "page");
+      else b.removeAttribute("aria-current");
+    });
   }
 
   function goTo(target) {
     if (!goHome()) return;
+    setFocus(target);
+    window.scrollTo(0, 0);
     setTimeout(function () {
-      if (target === "exam") { if ($("teacher-exam-open")) $("teacher-exam-open").click(); }
-      else scrollToCard(target, 0);
+      if (target === "exam" && $("teacher-exam-open")) $("teacher-exam-open").click();
+      window.scrollTo(0, 0);
     }, 60);
   }
 
@@ -589,6 +628,18 @@
     window.addEventListener("resize", stick);
   }
   buildTeacherMenu();
+  installFocusStyle();
+  var savedFocus = "";
+  try { savedFocus = sessionStorage.getItem(FOCUS_KEY) || ""; } catch (e) {}
+  setFocus(savedFocus);
+  window.addEventListener("teacherLoginSuccess", function () { setFocus(""); });
+  document.addEventListener("click", function (event) {
+    var b = event.target.closest ? event.target.closest("button") : null;
+    if (!b) return;
+    // ออกจากระบบ หรือกด "กลับหน้าหลัก" ในหน้าข้อสอบ = กลับมาแสดงทุกหัวข้อ
+    if (b.id === "teacher-dashboard-logout" ||
+        (b.closest("#teacher-exam-panel") && b.textContent.indexOf("กลับหน้าหลัก") !== -1)) setFocus("");
+  }, true);
 
   var dash = $("teacher-dashboard");
   if (dash) {
