@@ -4129,10 +4129,10 @@ if (document.readyState === "loading") {
 
     const total = el("input"); total.type = "number"; total.min = "0"; total.step = "any"; total.inputMode = "decimal";
     total.placeholder = "เช่น 15"; total.value = saved.total || "";
-    const s1 = sec("1) คะแนนเก็บจากงานรวมกี่คะแนน");
+    const s1 = sec("คะแนนเก็บจากงานรวมกี่คะแนน");
     s1.appendChild(field("คะแนนรวมของงานทั้งหมดที่เลือก", total));
 
-    const s2 = sec("2) งานที่นำมานับ");
+    const s2 = sec("งานที่นำมานับ");
     const picks = el("div", "wc-picks");
     const pickSet = new Set((Array.isArray(saved.picked) ? saved.picked : assigns.map(function (a) { return a.id; })).map(String));
     const boxes = assigns.map(function (a) {
@@ -4158,7 +4158,7 @@ if (document.readyState === "loading") {
     const useDelta = document.createElement("input"); useDelta.type = "checkbox"; useDelta.checked = saved.useDelta !== false; useDelta.style.width = "auto";
     const deltaLabel = el("label"); deltaLabel.style.cssText = "display:flex;gap:.4rem;align-items:center";
     deltaLabel.append(useDelta, document.createTextNode("รวมคะแนน +1/-1 ที่ให้ไว้ในแต่ละงาน"));
-    const s3 = sec("3) กติกา");
+    const s3 = sec("กติกา");
     const lateLabel = field("เปอร์เซ็นต์ (%)", lateVal);
     const r3 = el("div", "wc-row"); r3.append(field("ส่งช้า", lateMode), lateLabel);
     s3.append(r3, field("ไม่มาโรงเรียน", absentMode), deltaLabel);
@@ -4169,7 +4169,7 @@ if (document.readyState === "loading") {
     const mode = el("select");
     mode.append(new Option("ข้ามคนที่มีคะแนนแล้ว", "skip"), new Option("เขียนทับคะแนนเดิม", "over"), new Option("บวกเพิ่มเข้าช่องเดิม", "add"));
     mode.value = "skip";
-    const s4 = sec("4) ส่งเข้าช่องคะแนน");
+    const s4 = sec("ส่งเข้าช่องคะแนน");
     const r4 = el("div", "wc-row"); r4.append(field("ช่องปลายทาง", dest), field("ถ้าช่องมีคะแนนอยู่แล้ว", mode));
     s4.append(r4, newName);
 
