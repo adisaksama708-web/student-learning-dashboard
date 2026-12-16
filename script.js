@@ -3734,6 +3734,7 @@ if (document.readyState === "loading") {
           hasDb: { mid: !!midDbCol, final: !!finalDbCol },
           pdfInfo: pdfHeaderInfo(room),
           onChange: function () { recalculateAllRows(true); },
+          onCfg: function () { window.GradeBook?.refresh(); },
           createColumn: async function (title) {
             try {
               await sendTeacherAction("teacher_add_score", { ...room, title: title });
@@ -3766,6 +3767,7 @@ if (document.readyState === "loading") {
             if (gb.state === "none") return calcTotalScore(student, getIncludedRegularCols(regularCols, sumCfg));
             return totalDbCol ? Number((student.scores || {})[totalDbCol.column]) || 0 : 0;
           },
+          sumTotal: function (student) { return calcTotalScore(student, getIncludedRegularCols(regularCols, sumCfg)); },
           reload: loadTeacherScores
         });
       }
