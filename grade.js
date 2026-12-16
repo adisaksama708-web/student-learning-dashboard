@@ -13,9 +13,12 @@
     { key: "post", label: "3. หลังกลางภาค", short: "หลังกลางภาค", many: true, bg: "#fef3c7" },
     { key: "fin", label: "4. ปลายภาค", short: "ปลายภาค", many: false, bg: "#fce7f3" }
   ];
-  var ctx = null;      // ข้อมูลห้องที่เปิดอยู่
-  var draft = null;    // ค่าที่ครูกำลังแก้ในฟอร์มตั้งค่า
-  var draftRoom = "";
+  var PARTS = [
+    { key: "mid", label: "กลางภาค", ind: "pre", exam: "mid" },
+    { key: "final", label: "ปลายภาค", ind: "post", exam: "fin" }
+  ];
+  var ctx = null;       // ข้อมูลห้องที่เปิดอยู่
+  var formOpen = false; // กำลังเปิดฟอร์มเลือกช่องสอบ
 
   function h(tag, cls, text) {
     var n = document.createElement(tag);
@@ -30,6 +33,7 @@
     return b;
   }
   function roomKey(room) { return room.subject + ":" + room.room; }
+  function secOf(key) { return SECTIONS.filter(function (s) { return s.key === key; })[0]; }
 
   // ---------- ค่าตั้ง ----------
   function read(hidden) {
@@ -47,7 +51,14 @@
   }
 
   function valid(cfg) {
-    return !!cfg && !!cfg.s && !!cfg.f && SECTIONS.every(function (sec) {
+    if (!cfg || !cfg.f) return false;
+    if (cfg.v === 2) {
+      return !!cfg.p && Object.keys(cfg.p).every(function (k) {
+        var x = cfg.p[k];
+        return x && Array.isArray(x.ids) && Array.isArray(x.pts) && x.pts.length > 0 && Number(x.full) > Number(x.exam) && Number(x.exam) > 0;
+      });
+    }
+    return !!cfg.s && SECTIONS.every(function (sec) {
       return Array.isArray(cfg.s[sec.key]) && cfg.s[sec.key].every(function (it) {
         return it && Array.isArray(it.c) && Number(it.m) >= 0;
       });
@@ -60,41 +71,68 @@
     return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : 0;
   }
 
-  function itemScore(student, item, cfg, byId) {
-    if (!item.c.length) return null;
+  // ปรับคะแนนดิบของช่องที่เลือกให้เป็นคะแนนเต็ม max (จำนวนเต็ม)
+  function scaled(student, ids, max, f, byId) {
     var raw = 0, full = 0;
-    item.c.forEach(function (id) {
-      raw += numberIn(student, byId[id]);
-      full += Number(cfg.f[id]);
-    });
+    ids.forEach(function (id) { raw += numberIn(student, byId[id]); full += Number(f[id]); });
     // บวก epsilon กันเศษทศนิยมของคอมพิวเตอร์ทำให้ .5 ปัดลง
-    return Math.min(item.m, Math.max(0, Math.round(raw * item.m / full + 1e-9)));
+    return Math.min(max, Math.max(0, Math.round(raw * max / full + 1e-9)));
   }
 
+  // กระจายเป็นจำนวนเต็มตามสัดส่วน (วิธีเศษมากสุด) ผลรวมเท่ากับ total เสมอ
+  function allocate(total, pts) {
+    var sum = pts.reduce(function (a, b) { return a + b; }, 0);
+    var raw = pts.map(function (p) { return total * p / sum; });
+    var base = raw.map(Math.floor);
+    var left = total - base.reduce(function (a, b) { return a + b; }, 0);
+    raw.map(function (r, i) { return { i: i, f: r - Math.floor(r) }; })
+      .sort(function (a, b) { return b.f - a.f || a.i - b.i; })
+      .slice(0, Math.max(0, left))
+      .forEach(function (o) { base[o.i]++; });
+    return base;
+  }
+
+  // คืน { items: [{sec, name, m}], scores(student) -> [..], total(student) }
   function makeCalc(cfg, cols) {
     var byId = {};
     cols.forEach(function (c) { byId[String(c.id)] = c; });
-    var ok = SECTIONS.every(function (sec) {
-      return cfg.s[sec.key].every(function (it) {
-        return it.c.every(function (id) { return byId[id] && Number(cfg.f[id]) > 0; });
-      });
-    });
-    if (!ok) return { state: "broken", cfg: cfg };
-    return {
-      state: "ok",
-      cfg: cfg,
-      score: function (student, item) { return itemScore(student, item, cfg, byId); },
-      total: function (student) {
-        var sum = 0;
-        SECTIONS.forEach(function (sec) {
-          cfg.s[sec.key].forEach(function (it) { sum += itemScore(student, it, cfg, byId) || 0; });
+    function usable(ids) { return ids.every(function (id) { return byId[id] && Number(cfg.f[id]) > 0; }); }
+    var items = [], fns = [], ok = true;
+    if (cfg.v === 2) {
+      PARTS.forEach(function (part) {
+        var x = cfg.p[part.key];
+        if (!x) return;
+        if (!usable(x.ids.concat(x.ex ? [x.ex] : []))) { ok = false; return; }
+        var collectFull = x.full - x.exam;
+        x.pts.forEach(function (p, i) {
+          items.push({ sec: part.ind, name: "ตัวชี้วัด " + (i + 1), m: p });
         });
-        return sum;
-      }
+        fns.push(function (st) {
+          return x.ids.length ? allocate(scaled(st, x.ids, collectFull, cfg.f, byId), x.pts) : x.pts.map(function () { return null; });
+        });
+        items.push({ sec: part.exam, name: "สอบ", m: x.exam });
+        fns.push(function (st) { return [x.ex ? scaled(st, [x.ex], x.exam, cfg.f, byId) : null]; });
+      });
+    } else {
+      SECTIONS.forEach(function (sec) {
+        cfg.s[sec.key].forEach(function (it, i) {
+          if (!usable(it.c)) { ok = false; return; }
+          items.push({ sec: sec.key, name: sec.many ? "ตัวชี้วัด " + (i + 1) : "สอบ", m: it.m });
+          fns.push(function (st) { return [it.c.length ? scaled(st, it.c, it.m, cfg.f, byId) : null]; });
+        });
+      });
+    }
+    if (!ok) return { state: "broken", cfg: cfg };
+    function scores(st) {
+      return fns.reduce(function (all, fn) { return all.concat(fn(st)); }, []);
+    }
+    return {
+      state: "ok", cfg: cfg, items: items, scores: scores,
+      total: function (st) { return scores(st).reduce(function (a, b) { return a + (b || 0); }, 0); }
     };
   }
 
-  // state: none = ยังไม่เคยตั้ง (คิดแบบเดิม), ok, broken = ช่องที่ใช้ถูกลบ, unknown = โหลดค่าตั้งไม่ได้
+  // state: none = รวม/เกรดคิดจากช่องรวมคะแนน, ok = คิดจากตารางตัดเกรด, broken = ช่องที่ใช้ถูกลบ, unknown = โหลดค่าตั้งไม่ได้
   function resolve(visRes, cols) {
     if (!visRes || visRes.failed || !Array.isArray(visRes.hidden)) return { state: "unknown" };
     var best = read(visRes.hidden);
@@ -131,20 +169,80 @@
     var m = s.match(/(\d+(?:\.\d+)?)\s*คะแนน/) || s.match(/คะแนน\s*(\d+(?:\.\d+)?)/);
     return m ? Number(m[1]) : null;
   }
-  function itemName(sec, i) { return sec.many ? "ตัวชี้วัด " + (i + 1) : "สอบ" + sec.short; }
-  function defaultDraft() {
-    function it(m) { return { m: m, c: [] }; }
-    return { s: { pre: [it(10), it(10), it(10)], mid: [it(20)], post: [it(7), it(7), it(6)], fin: [it(30)] }, f: {} };
+  function fullKey() { return "teacherGradeFull:" + roomKey(ctx.room); }
+  function fulls() {
+    var f = {}, saved = {};
+    ctx.cols.forEach(function (c) { var g = guessFull(c.title); if (g) f[String(c.id)] = g; });
+    if (ctx.calc.cfg) Object.keys(ctx.calc.cfg.f).forEach(function (id) { f[id] = ctx.calc.cfg.f[id]; });
+    try { saved = JSON.parse(localStorage.getItem(fullKey()) || "{}") || {}; } catch (e) {}
+    Object.keys(saved).forEach(function (id) { if (Number(saved[id]) > 0) f[id] = Number(saved[id]); });
+    return f;
+  }
+  function setFull(id, v) {
+    var saved = {};
+    try { saved = JSON.parse(localStorage.getItem(fullKey()) || "{}") || {}; } catch (e) {}
+    if (Number(v) > 0) saved[id] = Number(v); else delete saved[id];
+    try { localStorage.setItem(fullKey(), JSON.stringify(saved)); } catch (e) {}
+  }
+  function colTitle(id) {
+    var c = ctx.cols.filter(function (x) { return String(x.id) === id; })[0];
+    return c ? c.title : id;
   }
   function grade(total) { return ctx.grade(total); }
   function need80(total) { return ctx.need80(total); }
 
+  // อ่านสิ่งที่ครูติ๊กไว้ในการ์ดกลางภาค/ปลายภาค แล้วแปลงเป็นค่าตั้งของตารางตัดเกรด
+  function fromCards() {
+    var cards = window.ExamSplit && window.ExamSplit.config();
+    var out = { cfg: null, problems: [], f: fulls(), parts: {} };
+    if (!cards) return out;
+    var p = {}, f = {}, any = false;
+    PARTS.forEach(function (part) {
+      var c = cards[part.key], L = part.label;
+      if (!c.ids.length) { out.problems.push(L + ": ติ๊กช่องคะแนนที่อยู่ใน" + L); return; }
+      if (!c.full || !c.exam || c.exam >= c.full) { out.problems.push(L + ": ใส่คะแนนเต็มและคะแนนสอบให้ถูกต้อง"); return; }
+      var cf = c.full - c.exam, pts;
+      if (c.ind.length) {
+        pts = c.ind.map(function (x) { return x.pts; });
+        var s = pts.reduce(function (a, b) { return a + b; }, 0);
+        if (s !== cf) { out.problems.push(L + ": ตัวชี้วัดรวมได้ " + s + " แต่คะแนนเก็บคือ " + cf + " แก้ที่ปุ่มตัวชี้วัดในการ์ด"); return; }
+      } else {
+        var n = Math.min(3, cf), each = Math.floor(cf / n), extra = cf - each * n;
+        pts = [];
+        for (var i = 0; i < n; i++) pts.push(each + (i < extra ? 1 : 0));
+      }
+      var noFull = c.ids.filter(function (id) { return !(out.f[id] > 0); });
+      if (noFull.length) { out.problems.push(L + ": กด “ตั้งค่าช่องคะแนน” แล้วใส่คะแนนเต็มของ " + noFull.map(colTitle).join(", ")); return; }
+      var ex = c.examCol || "";
+      if (!ex) out.problems.push(L + ": ยังไม่ได้เลือกช่องคะแนนสอบ (กด “ตั้งค่าช่องคะแนน”) ตอนนี้คะแนนสอบยังว่าง");
+      else if (!(out.f[ex] > 0)) { out.problems.push(L + ": ใส่คะแนนเต็มของช่อง " + colTitle(ex)); ex = ""; }
+      c.ids.concat(ex ? [ex] : []).forEach(function (id) { f[id] = out.f[id]; });
+      p[part.key] = { full: c.full, exam: c.exam, ids: c.ids.slice(), ex: ex, pts: pts };
+      out.parts[part.key] = p[part.key];
+      any = true;
+    });
+    if (any) out.cfg = { v: 2, p: p, f: f };
+    return out;
+  }
+
+  // ให้ป๊อปอัปตัวชี้วัดของเครื่องมือเดิมได้ตัวเลขเดียวกับตารางนี้
+  function indicatorScores(student, pk) {
+    if (!ctx) return null;
+    var x = fromCards().parts[pk];
+    if (!x) return null;
+    var byId = {}, f = fulls();
+    ctx.cols.forEach(function (c) { byId[String(c.id)] = c; });
+    return allocate(scaled(student, x.ids, x.full - x.exam, f, byId), x.pts);
+  }
+
   // ---------- หน้าตา ----------
   var css = [
-    "#teacher-room-detail:not([data-mode=grade]) #teacher-grade-panel{display:none!important}",
-    "#teacher-room-detail:not([data-mode=grade]) #teacher-scores-control-panel,#teacher-room-detail:not([data-mode=grade]) #teacher-exam-split-panel{display:none!important}",
-    "#teacher-room-detail[data-mode=grade]:not([data-gb-old]) #teacher-scores-control-panel,#teacher-room-detail[data-mode=grade]:not([data-gb-old]) #teacher-exam-split-panel{display:none!important}",
-    "#teacher-room-detail[data-mode=grade][data-gb-calc] #teacher-scores-control-panel{display:none!important}",
+    "#teacher-room-detail:not([data-mode=grade]) #teacher-grade-panel,#teacher-room-detail:not([data-mode=grade]) #teacher-exam-split-panel{display:none!important}",
+    "#teacher-room-detail[data-gb-calc] #teacher-scores-control-panel::after{content:'ห้องนี้ใช้คะแนนรวมจากหน้าตัดเกรดอยู่ ช่องรวมคะแนนจึงยังไม่มีผล เปลี่ยนกลับได้ในหน้าตัดเกรด';display:block;padding:0 1rem .75rem;font-size:.78rem;color:#92400e}",
+    "#teacher-room-detail[data-mode=grade] #teacher-scores-view:not(.hidden){display:flex!important;flex-direction:column}",
+    "#teacher-room-detail[data-mode=grade] #teacher-scores-view>:first-child{order:-3}",
+    "#teacher-room-detail[data-mode=grade] #teacher-exam-split-panel{order:-2}",
+    "#teacher-room-detail[data-mode=grade] #teacher-scores-control-panel{order:-1}",
     "#teacher-room-detail[data-mode=grade] #teacher-scores-view>*:not(:first-child):not(#teacher-grade-panel):not(#teacher-scores-control-panel):not(#teacher-exam-split-panel){display:none!important}",
     "#teacher-grade-panel{margin-bottom:1rem;color:#1f2937;font-size:.88rem}",
     ".gb-bar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-bottom:.8rem}",
@@ -193,47 +291,51 @@
   }
   function detail() { return document.getElementById("teacher-room-detail"); }
 
+  function shownCalc() {
+    var live = fromCards();
+    if (live.cfg) return { calc: makeCalc(live.cfg, ctx.cols), live: live };
+    return { calc: ctx.calc.state === "ok" ? ctx.calc : null, live: live };
+  }
+
   function render() {
-    var p = panel(), calc = ctx.calc;
+    var p = panel(), saved = ctx.calc;
     p.replaceChildren();
-    detail().toggleAttribute("data-gb-calc", calc.state !== "none");
-    if (draft) { renderForm(p); return; }
+    detail().toggleAttribute("data-gb-calc", saved.state === "ok");
+    var cur = shownCalc(), calc = cur.calc;
 
     var bar = p.appendChild(h("div", "gb-bar"));
-    bar.appendChild(btn("ตั้งค่าช่องคะแนน", "gb-btn pri", openForm)).disabled = calc.state === "unknown";
+    bar.appendChild(btn(formOpen ? "ปิดการตั้งค่า" : "ตั้งค่าช่องคะแนน", "gb-btn pri", function () { formOpen = !formOpen; render(); }));
     bar.appendChild(h("span", "gb-sp"));
-    if (calc.state === "ok") {
+    if (calc) {
       bar.appendChild(btn("ดาวน์โหลด PDF", "gb-btn", exportPdf));
       bar.appendChild(btn("ดาวน์โหลด Excel (.csv)", "gb-btn", exportCsv));
     }
+    if (formOpen) renderForm(p, cur.live);
 
-    if (calc.state === "unknown") {
+    if (saved.state === "unknown") {
       p.appendChild(h("p", "gb-msg err", "โหลดการตั้งค่าตัดเกรดไม่ได้ ระบบจะไม่แก้คะแนนรวมและเกรดจนกว่าจะโหลดได้ ลองกลับไปเมนูแล้วเข้าใหม่"));
-    } else if (calc.state === "broken") {
-      p.appendChild(h("p", "gb-msg err", "มีช่องคะแนนที่ใช้ตัดเกรดถูกลบไป ระหว่างนี้ระบบจะไม่แก้คะแนนรวมและเกรด กด “ตั้งค่าช่องคะแนน” แล้วบันทึกใหม่"));
-    } else if (calc.state === "none") {
-      p.appendChild(h("p", "gb-msg", "ห้องนี้ยังไม่ได้ตั้งค่าตัดเกรด คะแนนรวมและเกรดยังคิดแบบเดิม กด “ตั้งค่าช่องคะแนน” เพื่อเลือกว่าช่องไหนเข้าตัวชี้วัดไหน"));
-    } else {
-      var full = 0, unused = [];
-      var used = {};
-      SECTIONS.forEach(function (sec) {
-        calc.cfg.s[sec.key].forEach(function (it) {
-          full += Number(it.m);
-          it.c.forEach(function (id) { used[id] = true; });
-        });
-      });
-      ctx.cols.forEach(function (c) { if (!used[String(c.id)]) unused.push(c.title); });
-      if (full !== 100) p.appendChild(h("p", "gb-msg warn", "คะแนนเต็มทุกช่วงรวมกันได้ " + full + " (เกรดคิดจากเต็ม 100)"));
-      if (unused.length) p.appendChild(h("p", "gb-msg warn", "ช่องที่ยังไม่ได้นับในเกรด: " + unused.join(", ")));
-      if (ctx.missingCols.length) p.appendChild(h("p", "gb-msg warn", "ห้องนี้ยังไม่มีช่อง " + ctx.missingCols.join(", ") + " ในหน้าจัดการคะแนน นักเรียนจึงยังไม่เห็นค่านั้น ถ้าอยากให้เห็น กด “+ เพิ่มหัวข้อคะแนน” ในหน้าจัดการคะแนนแล้วตั้งชื่อตามนี้"));
-      p.appendChild(buildTable(calc));
+    } else if (saved.state === "broken") {
+      p.appendChild(h("p", "gb-msg err", "มีช่องคะแนนที่ใช้ตัดเกรดถูกลบไป ระหว่างนี้ระบบจะไม่แก้คะแนนรวมและเกรด บันทึกตารางใหม่ หรือกลับไปใช้ช่องรวมคะแนน"));
     }
+    cur.live.problems.forEach(function (t) {
+      if (cur.live.cfg || saved.state !== "ok") p.appendChild(h("p", "gb-msg warn", t));
+    });
+    if (calc) p.appendChild(buildTable(calc));
 
-    var d = detail(), open = d.hasAttribute("data-gb-old");
-    p.appendChild(btn(open ? "ซ่อนเครื่องมือกลางภาค/ปลายภาคแบบเดิม" : "เปิดเครื่องมือกลางภาค/ปลายภาคแบบเดิม", "gb-btn link", function () {
-      d.toggleAttribute("data-gb-old");
-      render();
-    })).style.marginTop = ".6rem";
+    var row = p.appendChild(h("div", "gb-bar"));
+    row.style.marginTop = ".8rem";
+    var same = saved.state === "ok" && cur.live.cfg && JSON.stringify(cur.live.cfg) === JSON.stringify(saved.cfg);
+    if (saved.state === "none") {
+      row.appendChild(h("span", "gb-none", "ตอนนี้รวมและเกรดที่นักเรียนเห็น ยังคิดจากช่องรวมคะแนน"));
+    } else if (saved.state === "ok") {
+      row.appendChild(h("span", "gb-none", same || !cur.live.cfg ? "ตอนนี้รวมและเกรดที่นักเรียนเห็น คิดจากตารางนี้" : "ตารางนี้ต่างจากที่บันทึกไว้ นักเรียนยังเห็นเกรดชุดเดิม"));
+    }
+    if (cur.live.cfg && !same && saved.state !== "unknown") {
+      var sb = row.appendChild(btn("ใช้ตารางนี้เป็นเกรดที่นักเรียนเห็น", "gb-btn", function () { save(sb, cur.live.cfg); }));
+    }
+    if (saved.state === "ok" || saved.state === "broken") {
+      var rb = row.appendChild(btn("กลับไปใช้ช่องรวมคะแนน", "gb-btn", function () { revert(rb); }));
+    }
   }
 
   function buildTable(calc) {
@@ -247,18 +349,16 @@
     }
     th(r1, "เลขที่", 2);
     th(r1, "ชื่อ-นามสกุล", 2, 0, "nm");
-    var items = [];
     SECTIONS.forEach(function (sec) {
-      var list = calc.cfg.s[sec.key];
+      var list = calc.items.filter(function (it) { return it.sec === sec.key; });
       if (!list.length) return;
       th(r1, sec.label, 0, list.length).style.background = sec.bg;
-      list.forEach(function (it, i) {
+      list.forEach(function (it) {
         var c = th(r2, "");
         c.style.background = sec.bg;
-        c.appendChild(document.createTextNode(sec.many ? itemName(sec, i) : "สอบ"));
+        c.appendChild(document.createTextNode(it.name));
         c.appendChild(h("br"));
         c.appendChild(document.createTextNode(String(it.m)));
-        items.push(it);
       });
     });
     th(r1, "รวม", 2, 0, "sum");
@@ -269,8 +369,7 @@
       var tr = b.appendChild(h("tr")), total = calc.total(st);
       tr.appendChild(h("td", "", String(ctx.number(st) || i + 1)));
       tr.appendChild(h("td", "nm", st.name || st.id));
-      items.forEach(function (it) {
-        var v = calc.score(st, it);
+      calc.scores(st).forEach(function (v) {
         tr.appendChild(h("td", v === null ? "na" : "", v === null ? "–" : String(v)));
       });
       tr.appendChild(h("td", "sum", String(total)));
@@ -280,132 +379,111 @@
     return wrap;
   }
 
-  // ---------- ฟอร์มตั้งค่า ----------
-  function openForm() {
-    var cur = ctx.calc.cfg ? JSON.parse(JSON.stringify(ctx.calc.cfg)) : defaultDraft();
-    var exists = {};
-    ctx.cols.forEach(function (c) { exists[String(c.id)] = true; });
-    SECTIONS.forEach(function (sec) {
-      cur.s[sec.key].forEach(function (it) { it.c = it.c.filter(function (id) { return exists[id]; }); });
-    });
-    Object.keys(cur.f).forEach(function (id) { if (!exists[id]) delete cur.f[id]; });
-    ctx.cols.forEach(function (c) {
-      var id = String(c.id), g = guessFull(c.title);
-      if (cur.f[id] == null && g) cur.f[id] = g;
-    });
-    draft = cur;
-    draftRoom = roomKey(ctx.room);
-    render();
-  }
-
-  function renderForm(p) {
-    p.appendChild(h("p", "gb-msg", "ติ๊กว่าช่องคะแนนไหนเข้าตัวชี้วัดไหน ตัวเลขข้างชื่อช่องคือคะแนนเต็มของช่องนั้น ระบบจะปรับให้เป็นคะแนนเต็มของตัวชี้วัดเอง เช่น ได้ 15 จาก 20 ในตัวชี้วัดเต็ม 10 = 8 คะแนน"));
-    var owner = {};
-    SECTIONS.forEach(function (sec) {
-      draft.s[sec.key].forEach(function (it) { it.c.forEach(function (id) { owner[id] = it; }); });
-    });
-    var sum = 0;
-    SECTIONS.forEach(function (sec) {
+  // ---------- เลือกช่องคะแนนสอบ + คะแนนเต็มของแต่ละช่อง ----------
+  function renderForm(p, live) {
+    var cards = window.ExamSplit && window.ExamSplit.config();
+    if (!cards) return;
+    var taken = {};
+    PARTS.forEach(function (part) { cards[part.key].ids.forEach(function (id) { taken[id] = true; }); });
+    function fullInput(parent, id) {
+      var f = parent.appendChild(h("input", "gb-num"));
+      f.type = "number"; f.min = "0"; f.step = "any"; f.placeholder = "เต็ม";
+      f.value = live.f[id] == null ? "" : live.f[id];
+      f.setAttribute("aria-label", "คะแนนเต็มของ " + colTitle(id));
+      f.addEventListener("change", function () { setFull(id, f.value); render(); });
+    }
+    PARTS.forEach(function (part) {
+      var c = cards[part.key], sec = secOf(part.exam);
       var box = p.appendChild(h("div", "gb-sec"));
       box.style.background = sec.bg;
-      box.appendChild(h("h4", "", sec.label));
-      draft.s[sec.key].forEach(function (it, i) {
-        sum += Number(it.m) || 0;
-        var card = box.appendChild(h("div", "gb-item")), ih = card.appendChild(h("div", "gb-ih"));
-        ih.appendChild(h("b", "", itemName(sec, i)));
-        ih.appendChild(h("span", "", "เต็ม"));
-        var m = ih.appendChild(h("input", "gb-num"));
-        m.type = "number"; m.min = "0"; m.step = "1"; m.value = it.m;
-        m.setAttribute("aria-label", "คะแนนเต็ม " + sec.short + " " + itemName(sec, i));
-        m.addEventListener("change", function () { it.m = Math.max(0, Math.round(Number(m.value) || 0)); render(); });
-        if (sec.many) ih.appendChild(btn("ลบ", "gb-btn", function () { draft.s[sec.key].splice(i, 1); render(); }));
-        var grid = card.appendChild(h("div", "gb-cols")), shown = 0;
-        ctx.cols.forEach(function (c) {
-          var id = String(c.id);
-          if (owner[id] && owner[id] !== it) return;   // ช่องหนึ่งนับได้ที่เดียว
-          shown++;
-          var on = owner[id] === it;
-          var lab = grid.appendChild(h("label", "gb-col" + (on ? " on" : "")));
-          var cb = lab.appendChild(h("input"));
-          cb.type = "checkbox"; cb.checked = on;
-          cb.addEventListener("change", function () {
-            if (cb.checked) it.c.push(id);
-            else it.c = it.c.filter(function (x) { return x !== id; });
-            render();
-          });
-          lab.appendChild(h("span", "", c.title));
-          if (on) {
-            var f = lab.appendChild(h("input", "gb-num"));
-            f.type = "number"; f.min = "0"; f.step = "any"; f.placeholder = "เต็ม";
-            f.value = draft.f[id] == null ? "" : draft.f[id];
-            f.setAttribute("aria-label", "คะแนนเต็มของ " + c.title);
-            f.addEventListener("change", function () {
-              if (Number(f.value) > 0) draft.f[id] = Number(f.value); else delete draft.f[id];
-            });
-          }
-        });
-        if (!shown) grid.appendChild(h("span", "gb-none", "ช่องคะแนนทั้งหมดถูกเลือกไปที่อื่นแล้ว"));
+      box.appendChild(h("h4", "", "ช่องคะแนนสอบ" + part.label));
+      var grid = box.appendChild(h("div", "gb-cols")), shown = 0;
+      ctx.cols.forEach(function (col) {
+        var id = String(col.id);
+        var other = cards[part.key === "mid" ? "final" : "mid"].examCol;
+        if (taken[id] || other === id) return;
+        shown++;
+        var on = c.examCol === id;
+        var lab = grid.appendChild(h("label", "gb-col" + (on ? " on" : "")));
+        var cb = lab.appendChild(h("input"));
+        cb.type = "checkbox"; cb.checked = on;
+        cb.addEventListener("change", function () { window.ExamSplit.setExamCol(part.key, cb.checked ? id : ""); });
+        lab.appendChild(h("span", "", col.title));
+        if (on) fullInput(lab, id);
       });
-      if (sec.many) box.appendChild(btn("+ เพิ่มตัวชี้วัด", "gb-btn", function () { draft.s[sec.key].push({ m: 10, c: [] }); render(); }));
+      if (!shown) grid.appendChild(h("span", "gb-none", "ไม่เหลือช่องให้เลือก (ช่องที่ติ๊กเป็นคะแนนเก็บแล้วจะไม่ขึ้นตรงนี้)"));
+      if (c.ids.length) {
+        box.appendChild(h("h4", "", "คะแนนเต็มของช่องเก็บที่ติ๊กไว้")).style.marginTop = ".8rem";
+        var g2 = box.appendChild(h("div", "gb-cols"));
+        c.ids.forEach(function (id) {
+          var lab = g2.appendChild(h("label", "gb-col"));
+          lab.appendChild(h("span", "", colTitle(id)));
+          fullInput(lab, id);
+        });
+      }
     });
-    p.appendChild(h("p", "gb-msg" + (sum === 100 ? "" : " warn"), "คะแนนเต็มรวมทุกช่วง: " + sum + " / 100"));
-    var bar = p.appendChild(h("div", "gb-bar"));
-    var saveBtn = bar.appendChild(btn("บันทึก", "gb-btn pri", function () { save(saveBtn); }));
-    bar.appendChild(btn("ยกเลิก", "gb-btn", function () { draft = null; render(); }));
   }
 
-  function save(button) {
-    var cfg = { v: 1, s: {}, f: {} }, used = 0, problem = "";
-    SECTIONS.forEach(function (sec) {
-      cfg.s[sec.key] = draft.s[sec.key].map(function (it, i) {
-        it.c.forEach(function (id) {
-          used++;
-          if (!(Number(draft.f[id]) > 0) && !problem) {
-            var col = ctx.cols.filter(function (c) { return String(c.id) === id; })[0];
-            problem = "ใส่คะแนนเต็มของช่อง “" + col.title + "” ก่อน";
-          }
-          cfg.f[id] = Number(draft.f[id]);
-        });
-        if (it.c.length && !(Number(it.m) > 0) && !problem) problem = sec.short + " " + itemName(sec, i) + " ต้องมีคะแนนเต็มมากกว่า 0";
-        return { m: Number(it.m) || 0, c: it.c.slice() };
-      });
-    });
-    if (!used) problem = "ติ๊กช่องคะแนนอย่างน้อย 1 ช่องก่อน";
-    if (problem) { alert(problem); return; }
-
-    var next = makeCalc(cfg, ctx.cols), changed = 0;
+  function confirmChange(totalOf, lead, notes) {
+    var changed = 0;
     ctx.students.forEach(function (st) {
-      if (grade(next.total(st)) !== grade(ctx.currentTotal(st))) changed++;
+      if (grade(totalOf(st)) !== grade(ctx.currentTotal(st))) changed++;
     });
-    if (!confirm("บันทึกแล้วคะแนนรวมและเกรดของห้องนี้จะคิดตามการตั้งค่านี้ และนักเรียนจะเห็นทันที\n\n" +
-        (changed ? "เกรดจะเปลี่ยนจากตอนนี้ " + changed + " คน จาก " + ctx.students.length + " คน" : "เกรดของทุกคนเท่าเดิม") +
-        "\n\nบันทึกเลยไหม")) return;
-    var room = ctx.room;
+    return confirm(lead + " และนักเรียนจะเห็นทันที\n\n" +
+      (notes && notes.length ? "ยังไม่ครบ:\n- " + notes.join("\n- ") + "\n\n" : "") +
+      (changed ? "เกรดจะเปลี่ยนจากตอนนี้ " + changed + " คน จาก " + ctx.students.length + " คน" : "เกรดของทุกคนเท่าเดิม") +
+      "\n\nทำเลยไหม");
+  }
+
+  function save(button, cfg) {
+    var next = makeCalc(cfg, ctx.cols);
+    if (next.state !== "ok") { alert("ยังบันทึกไม่ได้ ตรวจช่องคะแนนที่เลือกอีกครั้ง"); return; }
+    if (!confirmChange(next.total, "คะแนนรวมและเกรดของห้องนี้จะคิดจากตารางนี้แทนช่องรวมคะแนน", fromCards().problems)) return;
     button.disabled = true;
     button.textContent = "กำลังบันทึก...";
-    publish(room, cfg).then(function () {
-      draft = null;
+    publish(ctx.room, cfg).then(function () {
       return ctx.reload();
     }).catch(function (e) {
       button.disabled = false;
-      button.textContent = "บันทึก";
       alert("บันทึกไม่สำเร็จ: " + (e.message || e));
+      render();
+    });
+  }
+
+  function revert(button) {
+    if (!confirmChange(ctx.sumTotal, "คะแนนรวมและเกรดของห้องนี้จะกลับไปคิดจากช่องรวมคะแนน")) return;
+    var room = ctx.room;
+    button.disabled = true;
+    supabaseRpc("dash_get_score_visibility", { p_subject: room.subject, p_room: String(room.room) }).then(function (vis) {
+      return Promise.all(((vis && vis.hidden) || []).map(String).filter(function (t) {
+        return t.indexOf(PREFIX) === 0;
+      }).map(function (t) {
+        return supabaseRpc("dash_teacher_set_score_visibility", {
+          p_token: sessionStorage.getItem("teacherToken") || "",
+          p_subject: room.subject, p_room: String(room.room), p_col_title: t, p_is_hidden: false
+        }).then(function (res) {
+          if (res && res.success === false) throw new Error(res.message || "บันทึกไม่สำเร็จ");
+        });
+      }));
+    }).then(function () {
+      return ctx.reload();
+    }).catch(function (e) {
+      button.disabled = false;
+      alert("เปลี่ยนไม่สำเร็จ: " + (e.message || e));
     });
   }
 
   // ---------- ส่งออก ----------
   function exportData() {
-    var calc = ctx.calc, heads = [], items = [];
-    SECTIONS.forEach(function (sec) {
-      calc.cfg.s[sec.key].forEach(function (it, i) {
-        heads.push(sec.short + (sec.many ? " " + itemName(sec, i) : " (สอบ)") + " [" + it.m + "]");
-        items.push(it);
-      });
+    var calc = shownCalc().calc;
+    var heads = calc.items.map(function (it) {
+      var sec = secOf(it.sec);
+      return sec.short + (sec.many ? " " + it.name : " (สอบ)") + " [" + it.m + "]";
     });
     var rows = ctx.students.map(function (st, i) {
       var total = calc.total(st);
       return [ctx.number(st) || i + 1, st.id || "", st.name || ""]
-        .concat(items.map(function (it) { var v = calc.score(st, it); return v === null ? "" : v; }))
+        .concat(calc.scores(st).map(function (v) { return v === null ? "" : v; }))
         .concat([total, grade(total), need80(total)]);
     });
     return { headers: ["เลขที่", "รหัส", "ชื่อ-นามสกุล"].concat(heads, ["รวม", "เกรด", "อีกกี่คะแนนได้ 80"]), rows: rows };
@@ -439,9 +517,9 @@
 
   function attach(context) {
     ctx = context;
-    if (draft && draftRoom !== roomKey(ctx.room)) draft = null;
     render();
   }
+  function refresh() { if (ctx) render(); }
 
   // ---------- ปุ่ม "ตัดเกรด" ในเมนูห้อง ----------
   var switching = false;
@@ -449,7 +527,7 @@
     var d = detail();
     if (!d) return;
     if (mode === "grade") d.dataset.mode = "grade";
-    else { delete d.dataset.mode; d.removeAttribute("data-gb-old"); draft = null; }
+    else { delete d.dataset.mode; formOpen = false; }
     var title = document.querySelector("#teacher-scores-view h3");
     if (title) title.textContent = mode === "grade" ? "ตัดเกรด" : "ตารางจัดการคะแนน";
   }
@@ -480,5 +558,5 @@
     scoresBtn.insertAdjacentElement("afterend", b);
   }
 
-  window.GradeBook = { resolve: resolve, attach: attach };
+  window.GradeBook = { resolve: resolve, attach: attach, refresh: refresh, indicatorScores: indicatorScores };
 })();
