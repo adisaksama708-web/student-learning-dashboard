@@ -529,7 +529,6 @@
     ["ข้อสอบออนไลน์", "exam"],
     ["ตรวจสอบสำหรับครู", "teacher-review-card"],
     ["เลือกห้องเรียนจัดการ", "teacher-room-selection"],
-    ["เช็กก่อนส่งเกรด", "teacher-precheck-card"],
     ["ประวัติการเข้าดูของนักเรียน", "teacher-viewlog-card"]
   ];
 
@@ -553,7 +552,6 @@
   var FOCUS_KEY = "teacherMenuFocus";
   var SHOW_ALL = "teacher-overview-card";
   var FOCUS_CARDS = {
-    "teacher-precheck-card": "teacher-precheck-card",
     "teacher-analytics-card": "teacher-analytics-card",
     "exam": "teacher-exam-entry",
     "teacher-review-card": "teacher-review-card",
@@ -562,7 +560,7 @@
   };
 
   function installFocusStyle() {
-    var cards = ["teacher-overview-card", "teacher-precheck-card", "teacher-analytics-card", "teacher-exam-entry",
+    var cards = ["teacher-overview-card", "teacher-analytics-card", "teacher-exam-entry",
       "teacher-review-card", "teacher-room-selection", "teacher-viewlog-card"];
     var rules = [];
     Object.keys(FOCUS_CARDS).forEach(function (key) {
