@@ -53,17 +53,18 @@
         full: posInt(s.full),
         exam: posInt(s.exam),
         examCol: s.examCol && valid[String(s.examCol)] ? String(s.examCol) : "",
+        picked: !!s.picked,
         ids: (Array.isArray(s.ids) ? s.ids.map(String) : []).filter(function (id) { return valid[id]; }),
         ind: (Array.isArray(s.ind) ? s.ind : []).map(function (x) {
           return { name: String((x && x.name) || ""), pts: posInt(x && x.pts) || 1 };
         })
       };
       // ช่องที่ชื่อบอกว่าเป็นงาน/คะแนนเก็บ (เช่น "งานก่อนกลางภาค 15 คะแนน") ห้ามเป็นช่องคะแนนสอบ
-      if (out[p.key].examCol) {
+      if (out[p.key].examCol && !out[p.key].picked) {
         var chosen = regularCols.filter(function (c) { return String(c.id) === out[p.key].examCol; })[0];
         if (chosen && NOT_EXAM_RE.test(String(chosen.title || ""))) out[p.key].examCol = "";
       }
-      if (!out[p.key].examCol) { // เดาช่องคะแนนสอบจากชื่อ (เฉพาะชื่อที่ไม่ใช่งานก่อน/หลังสอบ)
+      if (!out[p.key].examCol && !out[p.key].picked) { // เดาช่องคะแนนสอบจากชื่อ (เฉพาะชื่อที่ไม่ใช่งานก่อน/หลังสอบ)
         var guess = regularCols.filter(function (c) {
           var t = String(c.title || "");
           return p.examRe.test(t) && !NOT_EXAM_RE.test(t) && out[p.key].ids.indexOf(String(c.id)) === -1;
@@ -83,6 +84,7 @@
 
   function save() {
     try { localStorage.setItem(key(ctx.room), JSON.stringify(cfg)); } catch (e) {}
+    if (typeof ctx.onCfg === "function") ctx.onCfg();
   }
 
   // ---------------------------------------------------------------- คำนวณ
@@ -168,6 +170,9 @@
   // คะแนนตามตัวชี้วัดของนักเรียนหนึ่งคน (จำนวนเต็มทั้งหมด)
   function indScores(student, pk) {
     var c = cfg[pk];
+    // ใช้สูตรเดียวกับตารางหน้าตัดเกรด (ปรับตามคะแนนเต็มของแต่ละช่อง)
+    var shared = window.GradeBook && window.GradeBook.indicatorScores(student, pk);
+    if (shared) return shared;
     var target = Math.max(0, Math.round(collectRaw(student, pk) / collectFull(pk) * indSum(pk)));
     return allocate(target, c.ind.map(function (x) { return x.pts; }));
   }
@@ -1036,6 +1041,12 @@
   window.ExamSplit = {
     attach: attach,
     refresh: refresh,
+    config: function () { return cfg; },
+    setExamCol: function (pk, id) {
+      if (!cfg) return;
+      cfg[pk].examCol = id; cfg[pk].picked = true;
+      save(); render();
+    },
     value: function (student, pk) { return ctx && cfg ? value(student, pk) : null; }
   };
 })();
