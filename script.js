@@ -4072,43 +4072,145 @@ if (document.readyState === "loading") {
     return parts.join(" · ");
   }
 
-  const WC_CSS =
-    ".wc-layer{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;z-index:1200;background:rgba(30,20,60,.55);display:flex;align-items:center;justify-content:center;padding:10px}" +
-    "body.tap-open #contact-teacher{display:none!important}" +
-    ".wc-box{width:100%;max-width:760px;max-height:100%;display:flex;flex-direction:column;background:#fff;border-radius:1.1rem;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden}" +
-    ".wc-head{padding:.8rem 1rem .3rem;font-weight:700;color:#374151;font-size:1.05rem}" +
-    ".wc-main{flex:1;min-height:0;overflow:auto;padding:.3rem 1rem .6rem;display:flex;flex-direction:column;gap:.7rem}" +
-    ".wc-main label{display:block;font-size:.8rem;color:#4b5563}" +
-    ".wc-main input[type=number],.wc-main input[type=text],.wc-main select{width:100%;height:2.6rem;box-sizing:border-box;padding:0 .6rem;border:1px solid #d1d5db;border-radius:.5rem;font:inherit;background:#fff;min-width:0}" +
-    ".wc-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.5rem}.wc-row>*{min-width:0}" +
-    ".wc-sec{border:1px solid #e5e7eb;border-radius:.7rem;padding:.55rem .7rem;display:flex;flex-direction:column;gap:.45rem}" +
-    ".wc-sec h4{font-size:.85rem;font-weight:700;color:#5b21b6}" +
-    ".wc-picks{display:flex;flex-wrap:wrap;gap:.35rem}" +
-    ".wc-picks label{display:flex;align-items:center;gap:.3rem;border:1px solid #d8d0f5;border-radius:999px;padding:.2rem .6rem;font-size:.8rem;color:#374151;background:#fff}" +
-    ".wc-picks input{width:auto}" +
-    ".wc-info{font-size:.8rem;color:#5b21b6;font-weight:600}" +
-    ".wc-tablewrap{max-height:38vh;overflow:auto;border:1px solid #e5e7eb;border-radius:.6rem}" +
-    ".wc-table{width:100%;border-collapse:collapse;font-size:.8rem}.wc-table th,.wc-table td{padding:.3rem .5rem;text-align:left;border-bottom:1px solid #f3f4f6;white-space:nowrap}" +
-    ".wc-table th{position:sticky;top:0;background:#f5f3ff;color:#4b5563}" +
-    ".wc-skip{color:#9ca3af}.wc-ok{color:#166534;font-weight:700}" +
-    ".wc-foot{padding:.5rem 1rem .8rem;border-top:1px solid #f3f4f6}" +
-    ".wc-msg{min-height:1.1rem;font-size:.8rem;color:#374151;margin-bottom:.4rem}" +
-    ".wc-actions{display:flex;gap:.6rem;justify-content:flex-end}" +
-    ".wc-actions button{border-radius:.6rem;padding:.5rem 1.1rem;font-weight:700;border:1px solid #d1d5db;background:#fff;color:#374151}" +
-    ".wc-actions button.wc-go{background:#7c3aed;border-color:#7c3aed;color:#fff}.wc-actions button:disabled{opacity:.5}" +
-    ".teacher-jobs-table td.teacher-summary-cell{white-space:nowrap;font-size:.72rem;line-height:1.2;padding:.2rem .45rem;color:#4b5563;width:1%}";
+  const WC_CSS = [
+    /* ---------- โครง ---------- */
+    ".wc-layer{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;z-index:1200;background:rgba(34,27,58,.5);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:12px;animation:wcFade .2s ease}",
+    "body.tap-open #contact-teacher{display:none!important}",
+    ".wc-box{width:100%;max-width:780px;max-height:100%;display:flex;flex-direction:column;background:#fff;color:#221b3a;border-radius:1.5rem;box-shadow:0 24px 70px rgba(34,27,58,.32);overflow:hidden;animation:wcPop .26s ease}",
+    ".wc-head{flex:none;display:flex;align-items:center;gap:.8rem;padding:1rem 1.1rem .9rem;border-bottom:1px solid #eee9fb;background:linear-gradient(135deg,#faf8ff,#fff)}",
+    ".wc-head-ico{flex:none;width:2.8rem;height:2.8rem;display:grid;place-items:center;border-radius:.95rem;background:#f1edff;color:#5b3fd6}",
+    ".wc-head-ico svg{width:1.45rem;height:1.45rem}",
+    ".wc-head-text{flex:1;min-width:0}",
+    ".wc-title{font-size:1.2rem;font-weight:600;line-height:1.35;color:#432ba8}",
+    ".wc-sub{font-size:.8rem;color:#8b86a3;margin-top:.05rem}",
+    ".wc-x{flex:none;width:2.4rem;height:2.4rem;display:grid;place-items:center;border:0;border-radius:999px;background:#f4f1fb;color:#6b6685;font-size:1.35rem;line-height:1;cursor:pointer;transition:background .15s,color .15s}",
+    ".wc-x:hover{background:#e9e2fb;color:#432ba8}",
+    ".wc-main{flex:1;min-height:0;overflow:auto;padding:1rem 1.1rem;display:flex;flex-direction:column;gap:.85rem;background:#faf9fd}",
+    ".wc-sec{background:#fff;border:1px solid #e6e1f5;border-radius:1.15rem;padding:.9rem 1rem 1rem;display:flex;flex-direction:column;gap:.7rem;box-shadow:0 1px 2px rgba(34,27,58,.04)}",
+    ".wc-sec-head{display:flex;align-items:center;gap:.65rem}",
+    ".wc-step{flex:none;width:1.8rem;height:1.8rem;display:grid;place-items:center;border-radius:999px;background:#5b3fd6;color:#fff;font-size:.84rem;font-weight:600}",
+    ".wc-sec h4{flex:1;margin:0;font-size:1.02rem;font-weight:600;color:#221b3a;line-height:1.4}",
+    ".wc-hint{margin:0;font-size:.82rem;line-height:1.65;color:#8b86a3}",
+    ".wc-lab{display:block;margin-bottom:.35rem;font-size:.84rem;font-weight:500;color:#4b4768}",
+    ".wc-row{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:.7rem}.wc-row>*{min-width:0}",
+
+    /* ---------- ช่องกรอก ---------- */
+    ".wc-input{width:100%;height:2.9rem;box-sizing:border-box;padding:0 .95rem;border:1.5px solid #e6e1f5;border-radius:.9rem;font:inherit;font-size:1rem;color:#221b3a;background:#fbfaff;min-width:0;transition:border-color .15s,box-shadow .15s,background .15s}",
+    ".wc-input:hover{border-color:#cfc6ee}",
+    ".wc-input:focus{outline:none;border-color:#5b3fd6;background:#fff;box-shadow:0 0 0 4px rgba(91,63,214,.15)}",
+    ".wc-input::placeholder{color:#b3aecb}",
+    ".wc-input-wrap{position:relative}",
+    ".wc-input-wrap .wc-input{padding-right:4.4rem}",
+    ".wc-unit{position:absolute;right:1rem;top:50%;transform:translateY(-50%);font-size:.85rem;color:#8b86a3;pointer-events:none}",
+    ".wc-total{height:3.5rem;font-size:1.6rem;font-weight:600;color:#432ba8}",
+    ".wc-select{-webkit-appearance:none;appearance:none;padding-right:2.5rem;background:#fbfaff url(data:image/svg+xml,%3Csvg%20xmlns=%27http://www.w3.org/2000/svg%27%20width=%2712%27%20height=%278%27%20fill=%27none%27%20stroke=%27%23221b3a%27%20stroke-width=%272%27%3E%3Cpath%20d=%27M1%201l5%205%205-5%27/%3E%3C/svg%3E) no-repeat right 1rem center}",
+    ".wc-quick{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem}",
+    ".wc-quick-lab{font-size:.8rem;color:#8b86a3;margin-right:.2rem}",
+    ".wc-chip{min-width:2.8rem;height:2.1rem;padding:0 .85rem;border:1.5px solid #e6e1f5;border-radius:999px;background:#fff;color:#5b3fd6;font:inherit;font-size:.88rem;cursor:pointer;transition:background .15s,border-color .15s,color .15s}",
+    ".wc-chip:hover{background:#f1edff}",
+    ".wc-chip.on{background:#5b3fd6;border-color:#5b3fd6;color:#fff}",
+    ".wc-chip:disabled{opacity:.5;cursor:not-allowed}",
+
+    /* ---------- เลือกงาน ---------- */
+    ".wc-link{flex:none;border:0;background:none;padding:.25rem .5rem;border-radius:.6rem;color:#5b3fd6;font:inherit;font-size:.84rem;cursor:pointer}",
+    ".wc-link:hover{background:#f1edff}.wc-link:disabled{opacity:.5;cursor:not-allowed}",
+    ".wc-pickbar{display:flex;gap:.2rem;margin:-.25rem 0 -.1rem -.5rem}",
+    ".wc-count{flex:none;padding:.1rem .65rem;border-radius:999px;background:#f1edff;color:#432ba8;font-size:.8rem;font-weight:500}",
+    ".wc-picks{display:flex;flex-wrap:wrap;gap:.45rem}",
+    ".wc-pill{position:relative;display:inline-flex;align-items:center;gap:.45rem;padding:.4rem .85rem .4rem .65rem;border:1.5px solid #e6e1f5;border-radius:999px;background:#fff;color:#4b4768;font-size:.86rem;line-height:1.3;cursor:pointer;user-select:none;transition:border-color .15s,background .15s,color .15s}",
+    ".wc-pill:hover{border-color:#cfc6ee}",
+    ".wc-pill input{position:absolute;opacity:0;width:1px;height:1px;pointer-events:none}",
+    ".wc-pill i{flex:none;width:1.1rem;height:1.1rem;display:grid;place-items:center;border:1.5px solid #cfc6ee;border-radius:.35rem;background:#fff}",
+    ".wc-pill.on{border-color:#5b3fd6;background:#f1edff;color:#432ba8}",
+    ".wc-pill.on i{background:#5b3fd6;border-color:#5b3fd6}",
+    ".wc-pill.on i::after{content:'';width:.3rem;height:.55rem;border:solid #fff;border-width:0 2px 2px 0;transform:rotate(45deg) translate(-1px,-1px)}",
+    ".wc-pill:focus-within{box-shadow:0 0 0 3px rgba(91,63,214,.22)}",
+    ".wc-callout{display:flex;flex-direction:column;gap:.1rem;padding:.65rem .9rem;border-radius:.95rem;background:#f1edff;color:#432ba8;font-size:.9rem}",
+    ".wc-callout b{font-weight:600}.wc-callout span{font-size:.8rem;color:#6b5bb5}",
+    ".wc-callout.warn{background:#fff4e0;color:#92400e}.wc-callout.warn span{color:#b45309}",
+
+    /* ---------- กติกา (พับได้) ---------- */
+    ".wc-fold .wc-sec-head{cursor:pointer}",
+    ".wc-chev{flex:none;width:.6rem;height:.6rem;margin:0 .35rem .2rem 0;border:solid #8b86a3;border-width:0 2px 2px 0;transform:rotate(45deg);transition:transform .2s}",
+    ".wc-fold.open .wc-chev{transform:rotate(225deg);margin-bottom:-.2rem}",
+    ".wc-rule-sum{font-size:.84rem;line-height:1.6;color:#6b6685;padding-left:2.45rem}",
+    ".wc-fold.open .wc-rule-sum{display:none}",
+    ".wc-fold-body{display:none;flex-direction:column;gap:.85rem}",
+    ".wc-fold.open .wc-fold-body{display:flex}",
+    ".wc-seg{display:flex;gap:.25rem;padding:.25rem;background:#f4f1fb;border-radius:.95rem}",
+    ".wc-seg button{flex:1 1 0;min-height:2.5rem;padding:.2rem .45rem;border:0;border-radius:.75rem;background:transparent;color:#6b6685;font:inherit;font-size:.86rem;line-height:1.3;cursor:pointer;transition:background .15s,color .15s,box-shadow .15s}",
+    ".wc-seg button.on{background:#fff;color:#432ba8;font-weight:600;box-shadow:0 1px 4px rgba(34,27,58,.16)}",
+    ".wc-seg button:disabled{opacity:.45;cursor:not-allowed}",
+    ".wc-switch{position:relative;display:flex;align-items:center;gap:.75rem;font-size:.9rem;color:#374151;cursor:pointer}",
+    ".wc-switch input{position:absolute;opacity:0;width:1px;height:1px}",
+    ".wc-switch i{flex:none;position:relative;width:2.7rem;height:1.55rem;border-radius:999px;background:#d9d4ec;transition:background .2s}",
+    ".wc-switch i::after{content:'';position:absolute;top:.2rem;left:.2rem;width:1.15rem;height:1.15rem;border-radius:50%;background:#fff;box-shadow:0 1px 3px rgba(0,0,0,.25);transition:transform .2s}",
+    ".wc-switch input:checked+i{background:#5b3fd6}",
+    ".wc-switch input:checked+i::after{transform:translateX(1.15rem)}",
+    ".wc-switch input:focus-visible+i{box-shadow:0 0 0 3px rgba(91,63,214,.28)}",
+
+    /* ---------- ตัวอย่างผล ---------- */
+    ".wc-stats{display:flex;flex-wrap:wrap;gap:.4rem}",
+    ".wc-stat{display:inline-flex;align-items:center;padding:.25rem .8rem;border-radius:999px;font-size:.82rem;font-weight:500}",
+    ".wc-stat.ok{background:#e8f8ee;color:#15803d}.wc-stat.skip{background:#fff4e0;color:#b45309}",
+    ".wc-tablewrap{max-height:36vh;overflow:auto;border:1px solid #eee9fb;border-radius:.95rem}",
+    ".wc-table{width:100%;border-collapse:separate;border-spacing:0;font-size:.84rem}",
+    ".wc-table th,.wc-table td{padding:.5rem .7rem;text-align:left;border-bottom:1px solid #f1eef9;white-space:nowrap}",
+    ".wc-table th{position:sticky;top:0;z-index:1;background:#f1edff;color:#432ba8;font-weight:600}",
+    ".wc-table tbody tr:nth-child(even) td{background:#faf9fd}",
+    ".wc-table tbody tr:last-child td{border-bottom:0}",
+    ".wc-table .num{text-align:center}",
+    ".wc-score{font-weight:600;color:#221b3a}",
+    ".wc-skip{color:#b45309}.wc-ok{color:#15803d;font-weight:600}",
+
+    /* ---------- ส่วนท้าย ---------- */
+    ".wc-foot{flex:none;padding:.8rem 1.1rem calc(.9rem + env(safe-area-inset-bottom));border-top:1px solid #eee9fb;background:#fff}",
+    ".wc-msg{margin-bottom:.55rem;font-size:.86rem;line-height:1.55;color:#4b4768}",
+    ".wc-msg:empty{display:none}",
+    ".wc-actions{display:flex;gap:.6rem;justify-content:flex-end}",
+    ".wc-actions button{min-height:2.9rem;padding:.4rem 1.5rem;border:1.5px solid #d9d4ec;border-radius:999px;background:#fff;color:#4b4768;font:inherit;font-weight:500;cursor:pointer;transition:background .15s,opacity .15s}",
+    ".wc-actions button:hover{background:#f7f5fc}",
+    ".wc-actions button:disabled{opacity:.55;cursor:not-allowed}",
+    ".wc-actions button.wc-go{flex:1 1 auto;max-width:22rem;background:#5b3fd6;border-color:#5b3fd6;color:#fff;box-shadow:0 6px 16px rgba(91,63,214,.3)}",
+    ".wc-actions button.wc-go:hover{background:#432ba8}",
+    ".wc-actions button.wc-go:disabled{background:#cbbff3;border-color:#cbbff3;box-shadow:none;opacity:1}",
+    "@keyframes wcFade{from{opacity:0}to{opacity:1}}",
+    "@keyframes wcPop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}",
+    "@keyframes wcSheet{from{opacity:.5;transform:translateY(48px)}to{opacity:1;transform:translateY(0)}}",
+
+    /* ---------- มือถือ: เลื่อนขึ้นจากด้านล่าง ---------- */
+    "@media (max-width:640px){",
+    ".wc-layer{align-items:flex-end;padding:0}",
+    ".wc-box{max-width:none;max-height:94%;border-radius:1.5rem 1.5rem 0 0;animation:wcSheet .28s ease}",
+    ".wc-head{padding:.9rem .95rem .8rem}",
+    ".wc-main{padding:.8rem .8rem;gap:.7rem}",
+    ".wc-sec{padding:.8rem .85rem .9rem;border-radius:1rem}",
+    ".wc-row{grid-template-columns:1fr}",
+    ".wc-input,.wc-select{font-size:16px}",
+    ".wc-total{font-size:1.5rem}",
+    ".wc-rule-sum{padding-left:0}",
+    ".wc-foot{padding:.7rem .85rem calc(.8rem + env(safe-area-inset-bottom))}",
+    ".wc-actions button{padding:.4rem 1.1rem}",
+    ".wc-actions button.wc-go{max-width:none}",
+    ".wc-table th,.wc-table td{padding:.45rem .55rem;font-size:.8rem}",
+    "}",
+    ".teacher-jobs-table td.teacher-summary-cell{white-space:nowrap;font-size:.72rem;line-height:1.2;padding:.2rem .45rem;color:#4b5563;width:1%}"
+  ].join("");
 
   async function openWorkCalc(room) {
     if (!lastWork || !lastWork.assignments.length) { alert("ห้องนี้ยังไม่มีงาน"); return; }
-    if (!document.getElementById("wc-style")) {
-      const st = document.createElement("style");
-      st.id = "wc-style"; st.textContent = WC_CSS; document.head.appendChild(st);
-    }
+    let wcStyle = document.getElementById("wc-style");
+    if (!wcStyle) { wcStyle = document.createElement("style"); wcStyle.id = "wc-style"; document.head.appendChild(wcStyle); }
+    wcStyle.textContent = WC_CSS;
+    document.querySelectorAll(".wc-layer").forEach(function (n) { n.remove(); });
+
     const saved = wcLoad(room) || {};
+    const hasSaved = Object.keys(saved).length > 0;
     const students = sortByNumber(lastWork.students || []).map(function (x) { return x.st; });
     const assigns = lastWork.assignments;
     let table = { columns: [], students: [] };
     let plan = [];
+    let busy = false;
 
     function el(tag, cls, text) {
       const e = document.createElement(tag);
@@ -4116,76 +4218,182 @@ if (document.readyState === "loading") {
       if (text != null) e.textContent = text;
       return e;
     }
-    function field(label, input) {
-      const l = el("label"); l.appendChild(document.createTextNode(label)); l.appendChild(input); return l;
+    function lab(text) { return el("span", "wc-lab", text); }
+    function svgIcon(paths) {
+      const NS = "http://www.w3.org/2000/svg";
+      const s = document.createElementNS(NS, "svg");
+      s.setAttribute("viewBox", "0 0 24 24"); s.setAttribute("fill", "none"); s.setAttribute("stroke", "currentColor");
+      s.setAttribute("stroke-width", "1.9"); s.setAttribute("stroke-linecap", "round"); s.setAttribute("stroke-linejoin", "round");
+      s.setAttribute("aria-hidden", "true");
+      paths.forEach(function (d) { const p = document.createElementNS(NS, "path"); p.setAttribute("d", d); s.appendChild(p); });
+      return s;
     }
-    function sec(title) { const s = el("div", "wc-sec"); s.appendChild(el("h4", "", title)); return s; }
+    // หัวข้อแต่ละส่วน: วงกลมเลขขั้น + ชื่อ (+ คำอธิบายสั้น ๆ)
+    function section(step, title, hint) {
+      const root = el("section", "wc-sec");
+      const head = el("div", "wc-sec-head");
+      head.append(el("span", "wc-step", String(step)), el("h4", "", title));
+      root.appendChild(head);
+      if (hint) root.appendChild(el("p", "wc-hint", hint));
+      return { root: root, head: head };
+    }
+    // ปุ่มเลือกแบบแท็บ ผูกกับ <select> ที่ซ่อนไว้ (ค่าและเหตุการณ์ change ใช้ select เดิม)
+    const segSyncs = [];
+    function seg(select, labels) {
+      const wrap = el("div", "wc-seg");
+      wrap.setAttribute("role", "group");
+      const btns = Array.prototype.map.call(select.options, function (o) {
+        const b = el("button", "", labels[o.value] || o.text);
+        b.type = "button"; b.dataset.v = o.value;
+        b.addEventListener("click", function () {
+          if (select.disabled || select.value === o.value) return;
+          select.value = o.value;
+          select.dispatchEvent(new Event("change"));
+        });
+        wrap.appendChild(b);
+        return b;
+      });
+      segSyncs.push(function () {
+        btns.forEach(function (b) {
+          const on = b.dataset.v === select.value;
+          b.classList.toggle("on", on);
+          b.setAttribute("aria-pressed", on ? "true" : "false");
+          b.disabled = !!select.disabled;
+        });
+      });
+      return wrap;
+    }
+    function syncSegs() { segSyncs.forEach(function (f) { f(); }); }
 
     const layer = el("div", "wc-layer");
     document.body.classList.add("tap-open");
     const box = el("div", "wc-box");
-    box.appendChild(el("div", "wc-head", "คำนวณคะแนนงาน · ห้อง " + room.room));
+    box.setAttribute("role", "dialog"); box.setAttribute("aria-modal", "true");
+
+    // ---------- หัวหน้าต่าง ----------
+    const head = el("div", "wc-head");
+    const ico = el("div", "wc-head-ico");
+    ico.appendChild(svgIcon(["M6 3h12a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2H6a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2z", "M8 7h8", "M8 12h.01M12 12h.01M16 12h.01M8 16h.01M12 16h.01M16 16h.01"]));
+    const titles = el("div", "wc-head-text");
+    titles.append(
+      el("div", "wc-title", "คำนวณคะแนนงาน"),
+      el("div", "wc-sub", "ห้อง " + room.room + " · นักเรียน " + students.length + " คน · " + assigns.length + " งาน")
+    );
+    const xBtn = el("button", "wc-x", "×"); xBtn.type = "button"; xBtn.setAttribute("aria-label", "ปิดหน้าต่าง");
+    head.append(ico, titles, xBtn);
     const main = el("div", "wc-main");
 
-    const total = el("input"); total.type = "number"; total.min = "0"; total.step = "any"; total.inputMode = "decimal";
+    // ---------- 1) คะแนนเต็ม ----------
+    const total = el("input", "wc-input wc-total");
+    total.type = "number"; total.min = "0"; total.step = "any"; total.inputMode = "decimal";
     total.placeholder = "เช่น 15"; total.value = saved.total || "";
-    const s1 = sec("คะแนนเก็บจากงาน");
-    s1.appendChild(field("กรอกคะแนนรวมของงานทั้งหมด", total));
-
-    const s2 = sec("งานที่นำมานับ");
-    const picks = el("div", "wc-picks");
-    const pickSet = new Set((Array.isArray(saved.picked) ? saved.picked : assigns.map(function (a) { return a.id; })).map(String));
-    const boxes = assigns.map(function (a) {
-      const l = el("label"); const c = document.createElement("input"); c.type = "checkbox"; c.checked = pickSet.has(String(a.id)); c.value = a.id;
-      l.appendChild(c); l.appendChild(document.createTextNode(a.title)); picks.appendChild(l); return c;
+    const totalWrap = el("div", "wc-input-wrap"); totalWrap.append(total, el("span", "wc-unit", "คะแนน"));
+    const quick = el("div", "wc-quick");
+    quick.appendChild(el("span", "wc-quick-lab", "เลือกเร็ว"));
+    const quickBtns = [10, 15, 20, 25, 30].map(function (n) {
+      const b = el("button", "wc-chip", String(n)); b.type = "button";
+      b.addEventListener("click", function () { total.value = String(n); onChange(); });
+      quick.appendChild(b);
+      return { b: b, n: n };
     });
-    const pickBtns = el("div", "wc-row");
-    const allBtn = el("button", "", "เลือกทั้งหมด"); allBtn.type = "button";
-    const noneBtn = el("button", "", "ล้างที่เลือก"); noneBtn.type = "button";
-    [allBtn, noneBtn].forEach(function (b) { b.style.cssText = "border:1px solid #d1d5db;border-radius:.5rem;padding:.3rem .6rem;font-size:.8rem;background:#fff"; });
-    pickBtns.style.flexWrap = "nowrap"; pickBtns.append(allBtn, noneBtn);
-    const info = el("div", "wc-info");
-    s2.append(picks, pickBtns, info);
+    const s1 = section(1, "คะแนนเก็บเต็มกี่คะแนน", "กรอกคะแนนรวมที่นักเรียนจะได้ เมื่อส่งงานที่เลือกครบทุกชิ้น");
+    s1.root.append(totalWrap, quick);
 
+    // ---------- 2) เลือกงาน ----------
+    const pickSet = new Set((Array.isArray(saved.picked) ? saved.picked : assigns.map(function (a) { return a.id; })).map(String));
+    const picks = el("div", "wc-picks");
+    const boxes = assigns.map(function (a) {
+      const l = el("label", "wc-pill");
+      const c = document.createElement("input"); c.type = "checkbox"; c.checked = pickSet.has(String(a.id)); c.value = a.id;
+      l.append(c, el("i"), el("span", "", a.title));
+      picks.appendChild(l);
+      return c;
+    });
+    const allBtn = el("button", "wc-link", "เลือกทั้งหมด"); allBtn.type = "button";
+    const noneBtn = el("button", "wc-link", "ล้าง"); noneBtn.type = "button";
+    const pickCount = el("span", "wc-count");
+    const info = el("div", "wc-callout");
+    const s2 = section(2, "เลือกงานที่นำมานับ");
+    s2.head.appendChild(pickCount);
+    const pickBar = el("div", "wc-pickbar"); pickBar.append(allBtn, noneBtn);
+    s2.root.append(pickBar, picks, info);
+
+    // ---------- 3) กติกา (พับเก็บได้) ----------
     const lateMode = el("select");
     lateMode.append(new Option("ได้กี่ % ของชิ้นนั้น", "pct"), new Option("หักชิ้นละกี่คะแนน", "deduct"));
     lateMode.value = saved.lateMode || "pct";
-    const lateVal = el("input"); lateVal.type = "number"; lateVal.min = "0"; lateVal.step = "any"; lateVal.inputMode = "decimal";
+    const lateVal = el("input", "wc-input"); lateVal.type = "number"; lateVal.min = "0"; lateVal.step = "any"; lateVal.inputMode = "decimal";
     lateVal.value = saved.lateVal != null ? saved.lateVal : 50;
+    const lateLabelText = lab("ได้กี่เปอร์เซ็นต์ของชิ้นนั้น");
+    const lateUnit = el("span", "wc-unit", "%");
     const absentMode = el("select");
     absentMode.append(new Option("ไม่มาโรงเรียน = ได้ 0 ชิ้นนั้น", "zero"), new Option("ไม่มาโรงเรียน = ไม่นับชิ้นนั้น", "exclude"));
     absentMode.value = saved.absentMode || "zero";
-    const useDelta = document.createElement("input"); useDelta.type = "checkbox"; useDelta.checked = saved.useDelta !== false; useDelta.style.width = "auto";
-    const deltaLabel = el("label"); deltaLabel.style.cssText = "display:flex;gap:.4rem;align-items:center";
-    deltaLabel.append(useDelta, document.createTextNode("รวมคะแนน +1/-1 ที่ให้ไว้ในแต่ละงาน"));
-    const s3 = sec("กติกา");
-    const lateLabel = field("เปอร์เซ็นต์ (%)", lateVal);
-    const r3 = el("div", "wc-row"); r3.append(field("ส่งช้า", lateMode), lateLabel);
-    s3.append(r3, field("ไม่มาโรงเรียน", absentMode), deltaLabel);
-    s3.appendChild(el("div", "wc-info", "ยังไม่ส่ง = 0 · ไม่มีสิทธิ์ส่ง = ไม่นับชิ้นนั้นเสมอ"));
+    const useDelta = document.createElement("input"); useDelta.type = "checkbox"; useDelta.checked = saved.useDelta !== false;
+    const deltaLabel = el("label", "wc-switch");
+    deltaLabel.append(useDelta, el("i"), el("span", "", "รวมคะแนน +1/-1 ที่ให้ไว้ในแต่ละงาน"));
 
-    const dest = el("select");
-    const newName = el("input"); newName.type = "text"; newName.placeholder = "ชื่อช่องคะแนนใหม่ เช่น คะแนนเก็บ"; newName.value = saved.destTitle || "คะแนนเก็บ";
+    const s3 = section(3, "กติกาการให้คะแนน");
+    s3.root.classList.add("wc-fold");
+    if (!hasSaved) s3.root.classList.add("open");
+    const chev = el("span", "wc-chev"); s3.head.appendChild(chev);
+    s3.head.setAttribute("role", "button"); s3.head.tabIndex = 0;
+    s3.head.setAttribute("aria-expanded", hasSaved ? "false" : "true");
+    function toggleFold() {
+      const open = s3.root.classList.toggle("open");
+      s3.head.setAttribute("aria-expanded", open ? "true" : "false");
+    }
+    s3.head.addEventListener("click", toggleFold);
+    s3.head.addEventListener("keydown", function (e) { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggleFold(); } });
+    const ruleSum = el("div", "wc-rule-sum");
+    const foldBody = el("div", "wc-fold-body");
+    const lateRow = el("div", "wc-row");
+    const lateModeField = el("div"); lateModeField.append(lab("ส่งช้า ให้คะแนนแบบไหน"), seg(lateMode, { pct: "ได้เป็น %", deduct: "หักเป็นคะแนน" }));
+    const lateValWrap = el("div", "wc-input-wrap"); lateValWrap.append(lateVal, lateUnit);
+    const lateValField = el("div"); lateValField.append(lateLabelText, lateValWrap);
+    lateRow.append(lateModeField, lateValField);
+    const absentField = el("div"); absentField.append(lab("ไม่มาโรงเรียน"), seg(absentMode, { zero: "ได้ 0 คะแนน", exclude: "ไม่นับชิ้นนั้น" }));
+    foldBody.append(lateRow, absentField, deltaLabel, el("p", "wc-hint", "ยังไม่ส่ง = 0 คะแนน · ไม่มีสิทธิ์ส่ง = ไม่นับชิ้นนั้นเสมอ"));
+    s3.root.append(ruleSum, foldBody);
+
+    // ---------- 4) ปลายทาง ----------
+    const dest = el("select", "wc-input wc-select");
+    const newName = el("input", "wc-input"); newName.type = "text"; newName.placeholder = "ตั้งชื่อช่องคะแนนใหม่ เช่น คะแนนเก็บ"; newName.value = saved.destTitle || "คะแนนเก็บ";
     const mode = el("select");
     mode.append(new Option("ข้ามคนที่มีคะแนนแล้ว", "skip"), new Option("เขียนทับคะแนนเดิม", "over"), new Option("บวกเพิ่มเข้าช่องเดิม", "add"));
     mode.value = "skip";
-    const s4 = sec("ส่งเข้าช่องคะแนน");
-    const r4 = el("div", "wc-row"); r4.append(field("ช่องปลายทาง", dest), field("ถ้าช่องมีคะแนนอยู่แล้ว", mode));
-    s4.append(r4, newName);
+    const modeHint = el("p", "wc-hint");
+    const s4 = section(4, "ส่งเข้าช่องคะแนนไหน");
+    const destField = el("div"); destField.append(lab("ช่องปลายทาง"), dest);
+    const modeField = el("div"); modeField.append(lab("ถ้าช่องนั้นมีคะแนนอยู่แล้ว"), seg(mode, { skip: "ข้ามที่มีแล้ว", over: "เขียนทับ", add: "บวกเพิ่ม" }), modeHint);
+    s4.root.append(destField, newName, modeField);
 
+    // ---------- 5) ตัวอย่างผล ----------
+    const stats = el("div", "wc-stats");
     const wrap = el("div", "wc-tablewrap");
-    main.append(s1, s2, s3, s4, wrap);
+    const s5 = section(5, "ตัวอย่างผลก่อนส่ง");
+    s5.root.append(stats, wrap);
 
+    main.append(s1.root, s2.root, s3.root, s4.root, s5.root);
+
+    // ---------- ส่วนท้าย ----------
     const foot = el("div", "wc-foot");
     const msg = el("div", "wc-msg"); msg.setAttribute("aria-live", "polite");
     const actions = el("div", "wc-actions");
     const closeBtn = el("button", "", "ปิด"); closeBtn.type = "button";
     const go = el("button", "wc-go", "ส่งคะแนนเข้าตาราง"); go.type = "button"; go.disabled = true;
     actions.append(closeBtn, go); foot.append(msg, actions);
-    box.append(main, foot); layer.appendChild(box); document.body.appendChild(layer);
+    box.append(head, main, foot); layer.appendChild(box); document.body.appendChild(layer);
 
-    function close() { document.body.classList.remove("tap-open"); layer.remove(); refreshSummaryCells(); }
+    function onKey(e) { if (e.key === "Escape") close(); }
+    function close() {
+      if (busy) return;
+      document.removeEventListener("keydown", onKey);
+      document.body.classList.remove("tap-open"); layer.remove(); refreshSummaryCells();
+    }
+    document.addEventListener("keydown", onKey);
     closeBtn.onclick = close;
+    xBtn.onclick = close;
     layer.addEventListener("click", function (e) { if (e.target === layer) close(); });
 
     function cfgNow() {
@@ -4208,22 +4416,43 @@ if (document.readyState === "loading") {
       mode.disabled = isNew;
       const how = isNew ? "skip" : mode.value;
       lateVal.max = cfg.lateMode === "pct" ? "100" : "";
-      lateLabel.firstChild.textContent = cfg.lateMode === "pct" ? "เปอร์เซ็นต์ (%)" : "คะแนนที่หักต่อชิ้น";
+      lateLabelText.textContent = cfg.lateMode === "pct" ? "ได้กี่เปอร์เซ็นต์ของชิ้นนั้น" : "หักชิ้นละกี่คะแนน";
+      lateUnit.textContent = cfg.lateMode === "pct" ? "%" : "คะแนน";
       const col = isNew ? null : colOf(dest.value);
       const added = how === "add" && col ? wcReadAdded(room, col.id) : {};
       const oldOf = {};
       (table.students || []).forEach(function (s) { oldOf[String(s.id)] = col ? s.scores && s.scores[col.column] : ""; });
 
-      const first = picked.length ? wcCompute({ statuses: [] }, picked, cfg) : null;
-      const sample = students.length ? wcCompute(students[0], picked, cfg) : null;
-      if (!picked.length) info.textContent = "ยังไม่ได้เลือกงาน";
-      else if (!(cfg.total > 0)) info.textContent = "เลือกแล้ว " + picked.length + " งาน · กรอกคะแนนรวมด้านบนเพื่อคำนวณ";
-      else info.textContent = "นับ " + picked.length + " งาน · ชิ้นละ " + wcFloor(cfg.total / picked.length) + " คะแนน (ส่งครบได้ " + cfg.total + ")";
+      // ปุ่มเลือกเร็ว / ป้ายงานที่เลือก / จำนวนงาน
+      quickBtns.forEach(function (q) { q.b.classList.toggle("on", Number(total.value) === q.n); });
+      boxes.forEach(function (c) { c.parentNode.classList.toggle("on", c.checked); });
+      pickCount.textContent = picked.length + "/" + assigns.length;
+
+      info.replaceChildren();
+      info.classList.toggle("warn", !picked.length);
+      if (!picked.length) {
+        info.append(el("b", "", "ยังไม่ได้เลือกงาน"), el("span", "", "ติ๊กงานที่ต้องการนับด้านบน"));
+      } else if (!(cfg.total > 0)) {
+        info.append(el("b", "", "เลือกแล้ว " + picked.length + " งาน"), el("span", "", "กรอกคะแนนเก็บเต็มด้านบน เพื่อให้ระบบคำนวณ"));
+      } else {
+        info.append(el("b", "", "นับ " + picked.length + " งาน · ชิ้นละ " + wcFloor(cfg.total / picked.length) + " คะแนน"), el("span", "", "ส่งครบทุกชิ้นได้ " + cfg.total + " คะแนน"));
+      }
+
+      // สรุปกติกาตอนพับเก็บ
+      ruleSum.textContent = "ส่งช้า " + (cfg.lateMode === "pct" ? "ได้ " + cfg.lateVal + "%" : "หักชิ้นละ " + cfg.lateVal + " คะแนน") +
+        " · ไม่มาโรงเรียน " + (cfg.absentMode === "exclude" ? "ไม่นับชิ้นนั้น" : "ได้ 0") +
+        " · " + (cfg.useDelta ? "รวม +1/-1" : "ไม่รวม +1/-1") + " (แตะเพื่อแก้)";
+
+      modeHint.textContent = isNew ? "จะสร้างช่องใหม่ แล้วใส่คะแนนให้ทุกคน"
+        : how === "skip" ? "คนที่มีคะแนนในช่องนี้อยู่แล้วจะไม่ถูกแก้"
+        : how === "over" ? "แทนที่คะแนนเดิมของทุกคน (ระบบจะถามยืนยันก่อนส่ง)"
+        : "บวกเข้ากับคะแนนเดิมในช่อง (ระบบจะถามยืนยันก่อนส่ง)";
 
       plan = [];
+      const reasons = {};
       const t = el("table", "wc-table");
       const hr = el("tr");
-      ["เลขที่", "ชื่อ", "ส่ง/ช้า/ไม่ส่ง", "ได้", how === "add" ? "รวมเป็น" : "ลงช่อง"].forEach(function (x) { hr.appendChild(el("th", "", x)); });
+      [["เลขที่", "num"], ["ชื่อ", ""], ["ได้", "num"], [how === "add" ? "รวมเป็น" : "ลงช่อง", ""], ["สถานะงาน", ""]].forEach(function (x) { hr.appendChild(el("th", x[1], x[0])); });
       t.appendChild(el("thead")).appendChild(hr);
       const tb = t.appendChild(el("tbody"));
       students.forEach(function (st) {
@@ -4239,17 +4468,27 @@ if (document.readyState === "loading") {
         let final = r.score;
         if (!skip && how === "add") final = Math.round((Number(old || 0) + r.score) * 1e6) / 1e6;
         if (!skip) plan.push({ id: String(st.id), name: st.name, score: final, before: old });
+        else reasons[skip] = (reasons[skip] || 0) + 1;
         const tr = el("tr");
-        tr.appendChild(el("td", "", String(studentNumber(st))));
+        tr.appendChild(el("td", "num", String(studentNumber(st))));
         tr.appendChild(el("td", "", st.name || st.id));
-        tr.appendChild(el("td", "", r.n ? r.sub + " / " + r.late + " / " + r.miss + (r.excl ? " (ไม่นับ " + r.excl + ")" : "") : "-"));
-        tr.appendChild(el("td", "", r.score === null ? "-" : String(r.score)));
+        tr.appendChild(el("td", "num wc-score", r.score === null ? "-" : String(r.score)));
         tr.appendChild(el("td", skip ? "wc-skip" : "wc-ok", skip ? "ข้าม: " + skip : (how === "add" ? (old || "0") + " + " + r.score + " = " + final : String(final))));
+        tr.appendChild(el("td", "", r.n ? "ส่ง " + r.sub + " · ช้า " + r.late + " · ค้าง " + r.miss + (r.excl ? " · ไม่นับ " + r.excl : "") : "-"));
         tb.appendChild(tr);
       });
       wrap.replaceChildren(t);
+
+      stats.replaceChildren();
+      stats.appendChild(el("span", "wc-stat ok", "จะส่ง " + plan.length + " คน"));
+      Object.keys(reasons).forEach(function (k) { stats.appendChild(el("span", "wc-stat skip", "ข้าม " + reasons[k] + " คน · " + k)); });
+
       go.disabled = !plan.length;
-      go.textContent = plan.length ? "ส่งคะแนน " + plan.length + " คน" : "ไม่มีคะแนนที่ต้องส่ง";
+      go.textContent = plan.length ? "ส่งคะแนน " + plan.length + " คน"
+        : !picked.length ? "เลือกงานก่อน"
+        : !(cfg.total > 0) ? "กรอกคะแนนเก็บเต็มก่อน"
+        : "ไม่มีคะแนนที่ต้องส่ง";
+      syncSegs();
     }
 
     function fillDest(selectId) {
@@ -4267,11 +4506,12 @@ if (document.readyState === "loading") {
     }
 
     function onChange() { msg.textContent = ""; if (table) { wcSave(room, cfgNow()); preview(); } }
+    // เปลี่ยนโหมดส่งช้า → ตั้งค่าเริ่มต้นของโหมดนั้นก่อน แล้วค่อยคำนวณใหม่
+    lateMode.addEventListener("change", function () { lateVal.value = lateMode.value === "pct" ? 50 : 0.5; });
     [total, lateVal].forEach(function (e) { e.addEventListener("input", onChange); });
     [lateMode, absentMode, useDelta, mode, dest, newName].forEach(function (e) { e.addEventListener("change", onChange); });
     newName.addEventListener("input", onChange);
     boxes.forEach(function (c) { c.addEventListener("change", onChange); });
-    lateMode.addEventListener("change", function () { lateVal.value = lateMode.value === "pct" ? 50 : 0.5; });
     allBtn.onclick = function () { boxes.forEach(function (c) { c.checked = true; }); onChange(); };
     noneBtn.onclick = function () { boxes.forEach(function (c) { c.checked = false; }); onChange(); };
 
@@ -4283,7 +4523,8 @@ if (document.readyState === "loading") {
     try {
       msg.textContent = "กำลังโหลดตารางคะแนน...";
       await loadTable(); fillDest(); msg.textContent = ""; preview();
-    } catch (e) { msg.textContent = "โหลดตารางคะแนนไม่สำเร็จ: " + (e.message || e); }
+    } catch (e) { msg.textContent = "โหลดตารางคะแนนไม่สำเร็จ: " + (e.message || e); preview(); }
+    if (!total.value && window.innerWidth > 700) total.focus();
 
     go.onclick = async function () {
       const cfg = cfgNow();
@@ -4295,8 +4536,11 @@ if (document.readyState === "loading") {
       }
       if (!isNew && mode.value === "over" && !confirm("เขียนทับคะแนนในช่อง \"" + dest.options[dest.selectedIndex].text + "\" จำนวน " + plan.length + " คน ?")) return;
       if (adding && !confirm("บวกคะแนนเพิ่มเข้าช่อง \"" + dest.options[dest.selectedIndex].text + "\" จำนวน " + plan.length + " คน ?")) return;
-      const controls = [go, closeBtn, total, lateMode, lateVal, absentMode, useDelta, dest, newName, mode, allBtn, noneBtn].concat(boxes);
+      const controls = [go, closeBtn, xBtn, total, lateMode, lateVal, absentMode, useDelta, dest, newName, mode, allBtn, noneBtn].concat(quickBtns.map(function (q) { return q.b; }), boxes);
+      busy = true;
       controls.forEach(function (c) { c.disabled = true; });
+      syncSegs();
+      go.textContent = "กำลังส่ง...";
       const failed = [];
       try {
         let colId = dest.value;
@@ -4331,6 +4575,7 @@ if (document.readyState === "loading") {
       } catch (e) {
         msg.textContent = "ผิดพลาด: " + (e.message || e);
       } finally {
+        busy = false;
         controls.forEach(function (c) { c.disabled = false; });
         mode.disabled = dest.value === "__new";
         preview();
