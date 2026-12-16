@@ -174,12 +174,9 @@
     today.loading = true;
     var t = token();
     if (!today.loadedAt) today.sub.textContent = "กำลังเช็กทุกห้อง...";
-    var requests = supabaseRpc("class_teacher_requests", { p_token: t })
-      .then(function (items) { if (!Array.isArray(items)) throw new Error(); return items.length; })
-      .catch(function () { return null; });
-    Promise.all([loadAllRooms(), requests]).then(function (res) {
+    loadAllRooms().then(function (data) {
       if (token() !== t) return;
-      renderToday(res[0], res[1]);
+      renderToday(data);
     }).catch(function (e) {
       today.sub.textContent = "โหลดไม่สำเร็จ: " + (e.message || "");
     }).then(function () {
@@ -188,7 +185,7 @@
     });
   }
 
-  function renderToday(data, requestCount) {
+  function renderToday(data) {
     var date = todayBangkok(), overdue = [], unfilled = [], failed = [];
     data.forEach(function (d) {
       if (d.error) { failed.push(roomTitle(d.room)); return; }
@@ -211,7 +208,6 @@
     today.body.querySelectorAll("details[data-k]").forEach(function (d) { open[d.dataset.k] = d.open; });
     today.body.replaceChildren();
     if (failed.length) today.body.appendChild(h("p", "tt-err", "โหลดไม่ได้ " + failed.length + " ห้อง (ยังไม่ได้เช็ก): " + failed.join(", ") + " — ลองกดรีเฟรช"));
-    if (requestCount === null) today.body.appendChild(h("p", "tt-err", "โหลดจำนวนคำขอรอตรวจไม่ได้ ลองกดรีเฟรช"));
 
     function section(key, title, count, unit, cls) {
       var f = fold(title, count + " " + unit, count ? cls : "tt-green");
@@ -231,12 +227,6 @@
       f2.list.appendChild(jumpItem(x.c.title, roomTitle(x.room) + " · " + (x.all ? "ยังไม่ได้กรอกเลย" : "ว่าง " + x.n + " คน"),
         function () { jump(x.room, "scores", itemId(x.c)); }));
     });
-    var f3 = section("requests", "คำขอรอตรวจ", requestCount || 0, "อัน", "tt-purple");
-    if (requestCount) {
-      f3.list.appendChild(jumpItem("มี " + requestCount + " คำขอจากนักเรียน", "ดูคำขอตรวจสอบ", function () {
-        $("teacher-requests-card").scrollIntoView({ behavior: "smooth", block: "center" });
-      }));
-    }
     today.sub.textContent = "อัปเดต " + new Date().toLocaleTimeString("th-TH", { timeZone: "Asia/Bangkok", hour: "2-digit", minute: "2-digit" }) + " น.";
   }
 
@@ -435,19 +425,16 @@
   today.sub = tc.sub;
   review.appendChild(tc);
 
-  var cc = makeCard("teacher-precheck-card", "เช็กก่อนส่งเกรด", "ไล่ทุกห้องหาคะแนนว่าง คะแนนเกินเต็ม งานค้าง และคนที่เสี่ยงติด ร");
+  var cc = makeCard("teacher-precheck-card", "เช็กก่อนส่งเกรด", "ไล่ทุกห้องหาคะแนนว่าง คะแนนเกินเต็ม งานค้าง และคนที่เสี่ยงติด ร", "tt-part");
   check.run = cc.btns.appendChild(btn("เช็กทุกห้อง", "teacher-tool-button is-primary", runCheck));
   check.csv = cc.btns.appendChild(btn("ดาวน์โหลด Excel (.csv)", "teacher-tool-button hidden", downloadCsv));
   check.body = cc.body;
-  roomList.parentNode.insertBefore(cc, roomList.nextSibling);
+  review.appendChild(cc);
 
   // โหลดเมื่อเข้าหน้าหลักของครู: ครั้งแรก, ทุกครั้งที่กลับออกมาจากห้อง และทุก 3 นาที
   var wasAway = false, lastToken = "";
   setInterval(function () {
     var dash = $("teacher-dashboard"), t = token();
-    // การ์ดประวัติถูกสร้างทีหลังโดย script.js ต่อท้ายเลือกห้อง ให้เช็กก่อนส่งเกรดอยู่ก่อนมัน
-    var vc = $("teacher-viewlog-card");
-    if (vc && roomList.nextElementSibling === vc) vc.parentNode.insertBefore(cc, vc);
     if (t !== lastToken) {
       lastToken = t;
       today.loadedAt = 0;
