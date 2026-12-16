@@ -1,4 +1,5 @@
-/* exam-split.js v6 — แบ่งคะแนนกลางภาค/ปลายภาค ในหน้าจัดการคะแนนของครู
+/* exam-split.js v7 — แบ่งคะแนนกลางภาค/ปลายภาค ในหน้าจัดการคะแนนของครู
+ * v7: เตือนนักเรียนที่ยังไม่มีคะแนน (ไฮไลต์แถวในตาราง) + ยืนยันก่อนคัดลอกตัวชี้วัดทับห้องที่มีอยู่แล้ว
  * v6: ซ่อนช่องที่ติ๊กเป็นคะแนนเก็บจากตัวเลือกช่องสอบ, รองรับมือถือ, คัดลอกตัวชี้วัดไปห้องอื่นของวิชาเดียวกัน
  *
  * ตัวเลือกเสริม: ถ้า script.js ส่ง rooms: [{ room: "7", label: "ม.2/7", subject: "history" }, ...] มาใน attach()
@@ -118,6 +119,25 @@
       if (c.ids.indexOf(String(col.id)) !== -1 && !isExam) sum += rawOf(student, col);
     });
     return sum;
+  }
+
+  // นักเรียนที่ยังไม่มีคะแนน (ว่างหรือไม่ใช่ตัวเลข) ในช่องที่ติ๊ก ไม่นับช่องคะแนนสอบ คืน [{ i: ลำดับในรายชื่อ, n: จำนวนช่องที่ขาด }]
+  function missingScores(pk) {
+    var c = cfg[pk];
+    var cols = ctx.regularCols.filter(function (col) {
+      return c.ids.indexOf(String(col.id)) !== -1 && !(c.examCol && String(col.id) === c.examCol);
+    });
+    var out = [];
+    ctx.students.forEach(function (st, i) {
+      var n = 0;
+      cols.forEach(function (col) {
+        var v = (st.scores || {})[col.column];
+        var s = v == null ? "" : String(v).trim();
+        if (!/^-?\d+(\.\d+)?$/.test(s)) n++;
+      });
+      if (n) out.push({ i: i, n: n });
+    });
+    return out;
   }
 
   // คะแนนสอบของนักเรียน (ปัดเป็นจำนวนเต็ม) จากช่องที่เลือก
@@ -303,6 +323,13 @@
       ".es-foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.6rem;margin-top:1.1rem;padding-top:1rem;border-top:1px solid #eee9fb}" +
       "@keyframes esFade{from{opacity:0}to{opacity:1}}" +
       "@keyframes esPop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}" +
+      ".es-miss{margin:.6rem 0 0;padding:.65rem .9rem;border-radius:.95rem;background:#fff7ed;border:1px solid #fed7aa;color:#9a3412;font-size:.84rem;line-height:1.7}" +
+      ".es-miss[hidden]{display:none}" +
+      ".es-prev tbody tr.miss td{background:#fff1f2!important}" +
+      ".es-prev tbody tr.miss td:first-child{box-shadow:inset 3px 0 0 #f43f5e}" +
+      ".es-copy-warn{margin:.5rem 0 0;padding:.6rem .85rem;border-radius:.85rem;background:#fef2f2;border:1px solid #fecaca;color:#b91c1c;font-size:.82rem;line-height:1.7}" +
+      ".es-copy-warn[hidden]{display:none}" +
+      ".es-chip label .es-copy-tag{margin-left:auto;padding-left:.4rem;font-size:.72rem;font-weight:400;color:#b45309;white-space:nowrap}" +
       ".es-copy[hidden]{display:none}" +
       ".es-copy .es-chips{margin:.4rem 0 .6rem}" +
       ".es-copy-opt{display:flex;align-items:center;gap:.5rem;margin:.4rem 0;font-size:.88rem;cursor:pointer}" +
@@ -546,16 +573,27 @@
     return list;
   }
 
+  // อ่านค่าที่ตั้งไว้ของห้องอื่น (รุ่นปัจจุบัน ถ้าไม่มีใช้รุ่นก่อนหน้า)
+  function readRoom(id) {
+    var data = null;
+    try { data = JSON.parse(localStorage.getItem(roomPrefix() + id) || "null"); } catch (e) {}
+    if (!data) {
+      try { data = JSON.parse(localStorage.getItem("teacherExamSplit2:" + ctx.room.subject + ":" + id) || "null"); } catch (e) {}
+    }
+    return data || {};
+  }
+
+  // ห้องปลายทางมีตัวชี้วัดของภาคนี้อยู่แล้วหรือไม่
+  function hasIndicators(id, pk) {
+    var d = readRoom(id);
+    return !!(d[pk] && Array.isArray(d[pk].ind) && d[pk].ind.length);
+  }
+
   // เขียนตัวชี้วัด (และคะแนนเต็ม/คะแนนสอบถ้าเลือก) ไปยังห้องปลายทาง คืนจำนวนห้องที่สำเร็จ
   function copyIndicators(p, targets, withScores) {
     var c = cfg[p.key], done = 0;
     targets.forEach(function (id) {
-      var k = roomPrefix() + id, data = null;
-      try { data = JSON.parse(localStorage.getItem(k) || "null"); } catch (e) {}
-      if (!data) {
-        try { data = JSON.parse(localStorage.getItem("teacherExamSplit2:" + ctx.room.subject + ":" + id) || "null"); } catch (e) {}
-      }
-      data = data || {};
+      var k = roomPrefix() + id, data = readRoom(id);
       var part = data[p.key] || {};
       part.ind = c.ind.map(function (x) { return { name: x.name, pts: x.pts }; });
       if (withScores) { part.full = c.full; part.exam = c.exam; }
@@ -652,6 +690,11 @@
     examRow.append(sel, btnPull);
     modal.appendChild(examRow);
 
+    // เตือนเมื่อมีนักเรียนที่ยังไม่มีคะแนนในช่องที่ติ๊ก (ระบบนับเป็น 0)
+    var missBox = el("div", "es-miss");
+    missBox.hidden = true;
+    modal.appendChild(missBox);
+
     var actions = el("div", "es-actions");
     var btnBuild = el("button", "es-btn solid", "สร้างตาราง");
     var btnAnalyze = el("button", "es-btn solid", "วิเคราะห์คะแนน");
@@ -693,6 +736,13 @@
       }
       var chosen = {};
       var boxes = [];
+      var armed = false, ok, warn; // armed = ขั้นยืนยันก่อนคัดลอกทับ
+      function disarm() {
+        if (!armed) return;
+        armed = false;
+        warn.hidden = true;
+        ok.textContent = "คัดลอก";
+      }
       var list = el("div", "es-chips");
       rooms.forEach(function (r) {
         var chip = el("div", "es-chip");
@@ -702,9 +752,11 @@
         cb.addEventListener("change", function () {
           if (cb.checked) chosen[r.id] = true; else delete chosen[r.id];
           chip.classList.toggle("on", cb.checked);
+          disarm();
         });
         boxes.push({ cb: cb, chip: chip, id: r.id });
         lbl.append(cb, el("span", null, r.label));
+        if (hasIndicators(r.id, p.key)) lbl.appendChild(el("span", "es-copy-tag", "มีตัวชี้วัดแล้ว"));
         chip.appendChild(lbl);
         list.appendChild(chip);
       });
@@ -714,6 +766,7 @@
       var allCb = document.createElement("input");
       allCb.type = "checkbox";
       allCb.addEventListener("change", function () {
+        disarm();
         boxes.forEach(function (b) {
           b.cb.checked = allCb.checked;
           b.chip.classList.toggle("on", allCb.checked);
@@ -731,13 +784,27 @@
 
       copyPanel.appendChild(el("p", "es-copy-note", "ตัวชี้วัด" + p.label + "เดิมของห้องที่เลือกจะถูกแทนที่ ข้อมูลเก็บในเบราว์เซอร์เครื่องนี้ ส่วนช่องที่ติ๊กของแต่ละห้องไม่เปลี่ยน"));
 
+      warn = el("p", "es-copy-warn");
+      warn.hidden = true;
+      copyPanel.appendChild(warn);
+
       var act = el("div", "es-copy-actions");
-      var ok = el("button", "es-btn solid", "คัดลอก");
+      ok = el("button", "es-btn solid", "คัดลอก");
       var cancel = el("button", "es-btn", "ยกเลิก");
       ok.type = "button"; cancel.type = "button";
       ok.addEventListener("click", function () {
         var ids = Object.keys(chosen);
         if (!ids.length) { say("เลือกห้องปลายทางก่อน", true); return; }
+        // ห้องที่มีตัวชี้วัดอยู่แล้ว ต้องกดยืนยันอีกครั้งก่อนแทนที่
+        var over = ids.filter(function (id) { return hasIndicators(id, p.key); });
+        if (over.length && !armed) {
+          armed = true;
+          var names = rooms.filter(function (r) { return over.indexOf(r.id) !== -1; }).map(function (r) { return r.label; }).join(", ");
+          warn.textContent = "ห้อง " + names + " มีตัวชี้วัด" + p.label + "อยู่แล้ว การคัดลอกจะแทนที่ของเดิม กด ยืนยันคัดลอกทับ เพื่อดำเนินการต่อ";
+          warn.hidden = false;
+          ok.textContent = "ยืนยันคัดลอกทับ";
+          return;
+        }
         var n = copyIndicators(p, ids, scoreCb.checked);
         copyPanel.hidden = true;
         say(n === ids.length ? "คัดลอกตัวชี้วัดไปแล้ว " + n + " ห้อง" : "คัดลอกสำเร็จ " + n + " จาก " + ids.length + " ห้อง", n !== ids.length);
@@ -813,6 +880,18 @@
       btnPull.textContent = pulled ? "ซ่อนคะแนนสอบ" : "ดึงคะแนนสอบ";
       refreshCards();
 
+      var miss = c.ids.length ? missingScores(p.key) : [];
+      var missSet = {};
+      miss.forEach(function (m) { missSet[m.i] = true; });
+      if (miss.length) {
+        var shown = miss.slice(0, 12).map(function (m) { return studentNo(ctx.students[m.i], m.i); }).join(", ");
+        var more = miss.length > 12 ? " และอีก " + (miss.length - 12) + " คน" : "";
+        missBox.textContent = "⚠ มี " + miss.length + " คนที่ยังไม่มีคะแนนในช่องที่ติ๊ก ระบบจะนับเป็น 0 (เลขที่ " + shown + more + ") ควรกรอกคะแนนให้ครบก่อนวิเคราะห์ ผลจะได้ตรงกับความเป็นจริง";
+        missBox.hidden = false;
+      } else {
+        missBox.hidden = true;
+      }
+
       prev.replaceChildren();
       dlX.disabled = dlP.disabled = !analyzed;
       if (!built) return;
@@ -823,8 +902,9 @@
       d.headers.forEach(function (h) { hr.appendChild(el("th", null, h)); });
       thead.appendChild(hr); t.appendChild(thead);
       var tb = document.createElement("tbody");
-      d.rows.forEach(function (row) {
+      d.rows.forEach(function (row, ri) {
         var tr = document.createElement("tr");
+        if (missSet[ri]) tr.className = "miss";
         row.forEach(function (v, k) {
           var cls = "";
           if (d.showExam && k === 1 + d.nInd) cls = "exam";
@@ -850,7 +930,8 @@
       if (why) { say(why, true); return; }
       result = ctx.students.map(function (st) { return indScores(st, p.key); });
       analyzed = true;
-      say("วิเคราะห์เรียบร้อย " + result.length + " คน");
+      var nMiss = missingScores(p.key).length;
+      say("วิเคราะห์เรียบร้อย " + result.length + " คน" + (nMiss ? " · แต่มี " + nMiss + " คนที่ยังไม่มีคะแนน (นับเป็น 0)" : ""), nMiss > 0);
       update();
     });
 
