@@ -4129,8 +4129,8 @@ if (document.readyState === "loading") {
 
     const total = el("input"); total.type = "number"; total.min = "0"; total.step = "any"; total.inputMode = "decimal";
     total.placeholder = "เช่น 15"; total.value = saved.total || "";
-    const s1 = sec("คะแนนเก็บจากงานรวมกี่คะแนน");
-    s1.appendChild(field("คะแนนรวมของงานทั้งหมดที่เลือก", total));
+    const s1 = sec("คะแนนเก็บจากงาน");
+    s1.appendChild(field("กรอกคะแนนรวมของงานทั้งหมด", total));
 
     const s2 = sec("งานที่นำมานับ");
     const picks = el("div", "wc-picks");
