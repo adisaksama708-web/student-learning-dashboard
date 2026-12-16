@@ -2376,6 +2376,8 @@ if (document.readyState === "loading") {
   }
   // ลากสลับการ์ด พร้อมเส้นบอกตำแหน่งที่จะวาง (เมาส์: ลากได้เลย / จอสัมผัส: กดค้างก่อน)
   function enableCardDrag(row, onReorder) {
+    // ใช้ callback ของการวาดครั้งล่าสุดเสมอ (ไม่งั้นจะค้างอยู่ที่ห้อง/วิชาแรกที่เปิด)
+    row._onReorder = onReorder;
     if (row._cardDrag) return;
     row._cardDrag = true;
     let st = null;
@@ -2452,7 +2454,7 @@ if (document.readyState === "loading") {
         if (commit && s.card.isConnected) {
           const list = others();
           row.insertBefore(s.card, list[s.index] || null);
-          onReorder(Array.from(row.querySelectorAll(".teacher-work-card"))
+          row._onReorder(Array.from(row.querySelectorAll(".teacher-work-card"))
             .map(function (c) { return c.dataset.orderId; }));
         }
         // กันไม่ให้การปล่อยเมาส์หลังลาก กลายเป็นการกดเลือกการ์ด
@@ -4434,19 +4436,19 @@ if (document.readyState === "loading") {
 
   // คืน {n, sub, late, miss, excl, per, score}  (score เป็น null เมื่อยังไม่ได้ตั้งคะแนนรวม)
   function wcCompute(student, assigns, cfg) {
-    let sub = 0, late = 0, miss = 0, excl = 0, delta = 0;
+    let sub = 0, late = 0, miss = 0, noperm = 0, excl = 0, delta = 0;
     assigns.forEach(function (a) {
       const i = Number(a.column) - 5;
       const st = (student.statuses || [])[i] || "missing";
       if (st === "submitted") { sub++; delta += Number((student.deltas || [])[i] || 0) || 0; }
       else if (st === "late") late++;
-      else if (st === "no_permission") excl++;
+      else if (st === "no_permission") noperm++;
       else if (st === "absent") { if (cfg && cfg.absentMode === "exclude") excl++; else miss++; }
       else miss++;
     });
     const n = assigns.length;
     const counted = n - excl;
-    const out = { n: n, counted: counted, sub: sub, late: late, miss: miss, excl: excl, per: 0, score: null };
+    const out = { n: n, counted: counted, sub: sub, late: late, miss: miss, noperm: noperm, excl: excl, per: 0, score: null };
     const total = cfg ? Number(cfg.total) : 0;
     if (!(total > 0) || !n) return out;
     if (counted <= 0) { out.score = 0; return out; }
@@ -4744,7 +4746,7 @@ if (document.readyState === "loading") {
     const lateValField = el("div"); lateValField.append(lateLabelText, lateValWrap);
     lateRow.append(lateModeField, lateValField);
     const absentField = el("div"); absentField.append(lab("ไม่มาโรงเรียน"), seg(absentMode, { zero: "ได้ 0 คะแนน", exclude: "ไม่นับชิ้นนั้น" }));
-    foldBody.append(lateRow, absentField, deltaLabel, el("p", "wc-hint", "ยังไม่ส่ง = 0 คะแนน · ไม่มีสิทธิ์ส่ง = ไม่นับชิ้นนั้นเสมอ"));
+    foldBody.append(lateRow, absentField, deltaLabel, el("p", "wc-hint", "ยังไม่ส่ง = 0 คะแนน · ไม่มีสิทธิ์ส่ง = 0 คะแนน"));
     s3.root.append(ruleSum, foldBody);
 
     // ---------- 4) ปลายทาง ----------
@@ -4870,11 +4872,11 @@ if (document.readyState === "loading") {
         tr.appendChild(el("td", "", st.name || st.id));
         tr.appendChild(el("td", "num wc-score", r.score === null ? "-" : String(r.score)));
         tr.appendChild(el("td", skip ? "wc-skip" : "wc-ok", skip ? "ข้าม: " + skip : (how === "add" ? (old || "0") + " + " + r.score + " = " + final : String(final))));
-        tr.appendChild(el("td", "", r.n ? "ส่ง " + r.sub + " · ช้า " + r.late + " · ค้าง " + r.miss + (r.excl ? " · ไม่นับ " + r.excl : "") : "-"));
+        tr.appendChild(el("td", "", r.n ? "ส่ง " + r.sub + " · ช้า " + r.late + " · ค้าง " + r.miss + (r.noperm ? " · ไม่มีสิทธิ์ " + r.noperm : "") + (r.excl ? " · ไม่นับ " + r.excl : "") : "-"));
         tb.appendChild(tr);
         expRows.push({
           no: studentNumber(st), id: st.id || "", name: st.name || "",
-          sub: r.n ? r.sub : "", late: r.n ? r.late : "", miss: r.n ? r.miss : "", excl: r.n ? r.excl : "",
+          sub: r.n ? r.sub : "", late: r.n ? r.late : "", miss: r.n ? r.miss : "", noperm: r.n ? r.noperm : "", excl: r.n ? r.excl : "",
           score: r.score === null ? "" : r.score
         });
       });
@@ -4916,9 +4918,9 @@ if (document.readyState === "loading") {
         subtitle: "นักเรียน " + expRows.length + " คน · นับ " + i.nPicked + " งาน" + (i.full !== "" ? " · คะแนนเต็ม " + i.full : ""),
         legend: [],
         landscape: false,
-        headers: [{ t: "เลขที่" }, { t: "ชื่อ-นามสกุล" }, { t: "ส่งแล้ว" }, { t: "ส่งช้า" }, { t: "ค้างส่ง" }, { t: "ไม่นับ" }, { t: "คะแนนที่ได้" }],
+        headers: [{ t: "เลขที่" }, { t: "ชื่อ-นามสกุล" }, { t: "ส่งแล้ว" }, { t: "ส่งช้า" }, { t: "ค้างส่ง" }, { t: "ไม่มีสิทธิ์" }, { t: "ไม่นับ" }, { t: "คะแนนที่ได้" }],
         rows: expRows.map(function (x) {
-          return [{ t: x.no }, { t: x.name, left: true }, { t: x.sub }, { t: x.late }, { t: x.miss }, { t: x.excl }, { t: x.score, fg: "#432ba8" }];
+          return [{ t: x.no }, { t: x.name, left: true }, { t: x.sub }, { t: x.late }, { t: x.miss }, { t: x.noperm }, { t: x.excl }, { t: x.score, fg: "#432ba8" }];
         })
       });
     }
@@ -4926,8 +4928,8 @@ if (document.readyState === "loading") {
       if (!expRows.length) return;
       const i = expInfo();
       const rows = [["คะแนนงาน " + i.subj + " ห้อง " + i.roomLabel], ["นับ " + i.nPicked + " งาน" + (i.full !== "" ? " · คะแนนเต็ม " + i.full : "")], [],
-        ["เลขที่", "รหัส", "ชื่อ-นามสกุล", "ส่งแล้ว", "ส่งช้า", "ค้างส่ง", "ไม่นับ", "คะแนนที่ได้"]];
-      expRows.forEach(function (x) { rows.push([x.no, x.id, x.name, x.sub, x.late, x.miss, x.excl, x.score]); });
+        ["เลขที่", "รหัส", "ชื่อ-นามสกุล", "ส่งแล้ว", "ส่งช้า", "ค้างส่ง", "ไม่มีสิทธิ์", "ไม่นับ", "คะแนนที่ได้"]];
+      expRows.forEach(function (x) { rows.push([x.no, x.id, x.name, x.sub, x.late, x.miss, x.noperm, x.excl, x.score]); });
       if (window.XLSX) {
         const ws = XLSX.utils.aoa_to_sheet(rows);
         ws["!cols"] = [{ wch: 8 }, { wch: 14 }, { wch: 30 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 9 }, { wch: 13 }];
