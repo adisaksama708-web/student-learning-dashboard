@@ -636,12 +636,14 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
     const WORK_VIS_PREFIX = '__work__:';
     let hiddenScoreTitles = new Set();
     let hiddenWorkTitles = new Set();
+    let scoreOrder = null;
     try {
       const visRes = await supabaseRpc('dash_get_score_visibility', {
         p_subject: subject,
         p_room: String(room)
       });
       if (visRes && Array.isArray(visRes.hidden)) {
+        scoreOrder = readScoreOrder(visRes.hidden);
         visRes.hidden.forEach(t => {
           const raw = String(t).trim();
           if (raw.startsWith(WORK_VIS_PREFIX)) {
@@ -816,13 +818,13 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
     const examSection = document.getElementById('exam-section');
     const examGrid = document.getElementById('exam-grid');
 
-    const allExams = (data.exams || data.scores || []).filter(e =>
+    const allExams = sortScoresForStudent((data.exams || data.scores || []).filter(e =>
       e &&
       e.name &&
       e.score !== undefined &&
       e.score !== 'undefined' &&
       !hiddenScoreTitles.has(String(e.name).trim())
-    );
+    ), scoreOrder);
     const grades = allExams.filter(e => /เกรด|grade/i.test(String(e.name)));
     const exams = allExams.filter(e => !/เกรด|grade/i.test(String(e.name)));
     const gradeSection = document.getElementById('grade-section');
@@ -925,6 +927,35 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
   }
 });
 
+
+// ลำดับช่องคะแนนที่ครูลากไว้ เก็บเป็นรายการหนึ่งในตาราง visibility ของห้อง
+// รูปแบบ: __order__:score:<เวลา>:<JSON [[id, ชื่อช่อง], ...]>
+const SCORE_ORDER_PREFIX = '__order__:score:';
+function readScoreOrder(hidden) {
+  let best = null;
+  (hidden || []).forEach(t => {
+    const raw = String(t).trim();
+    if (!raw.startsWith(SCORE_ORDER_PREFIX)) return;
+    const m = raw.slice(SCORE_ORDER_PREFIX.length).match(/^(\d+):(.*)$/);
+    if (!m) return;
+    try {
+      const pairs = JSON.parse(m[2]);
+      if (Array.isArray(pairs) && (!best || Number(m[1]) > best.time)) {
+        best = { time: Number(m[1]), pairs: pairs };
+      }
+    } catch (e) {}
+  });
+  return best ? best.pairs : null;
+}
+// สลับเฉพาะรายการที่อยู่ในลำดับของครู รายการอื่น (รวมคะแนน เกรด ฯลฯ) อยู่ตำแหน่งเดิม
+function sortScoresForStudent(list, pairs) {
+  if (!pairs) return list;
+  const rank = new Map(pairs.map((p, i) => [String(p[1]).trim(), i]));
+  const key = e => String(e.name).trim();
+  const moving = list.filter(e => rank.has(key(e))).sort((a, b) => rank.get(key(a)) - rank.get(key(b)));
+  let n = 0;
+  return list.map(e => rank.has(key(e)) ? moving[n++] : e);
+}
 
 // =====================================================
 // TEACHER LOGIN SYSTEM (SUPABASE RPC)
@@ -2478,6 +2509,34 @@ if (document.readyState === "loading") {
     try { localStorage.setItem(key, JSON.stringify(ids)); }
     catch (e) { alert("บันทึกลำดับการ์ดไม่สำเร็จ"); }
   }
+  let scoreOrderQueue = Promise.resolve();
+  function publishScoreOrder(room, cols) {
+    const run = async function () {
+      const pairs = cols.map(function (c) { return [workOrderId(c), String(c.title).trim()]; });
+      const entry = SCORE_ORDER_PREFIX + Date.now() + ":" + JSON.stringify(pairs);
+      function set(title, on) {
+        return supabaseRpc("dash_teacher_set_score_visibility", {
+          p_token: sessionStorage.getItem("teacherToken") || "",
+          p_subject: room.subject,
+          p_room: String(room.room),
+          p_col_title: title,
+          p_is_hidden: on
+        }).then(function (res) {
+          if (res && res.success === false) throw new Error(res.message || "บันทึกไม่สำเร็จ");
+        });
+      }
+      await set(entry, true);
+      const vis = await supabaseRpc("dash_get_score_visibility", { p_subject: room.subject, p_room: String(room.room) });
+      const all = ((vis && vis.hidden) || []).map(String);
+      if (all.indexOf(entry) === -1) throw new Error("เซิร์ฟเวอร์ไม่ได้เก็บลำดับไว้");
+      await Promise.all(all.filter(function (t) {
+        return t.startsWith(SCORE_ORDER_PREFIX) && t !== entry;
+      }).map(function (t) { return set(t, false); }));
+    };
+    const result = scoreOrderQueue.then(run);
+    scoreOrderQueue = result.catch(function () {});
+    return result;
+  }
   function scoreOrderKey(room) {
     return "teacherScoreOrder:" + room.subject + ":" + room.room;
   }
@@ -3154,8 +3213,14 @@ if (document.readyState === "loading") {
         supabaseRpc("dash_get_score_visibility", {
           p_subject: room.subject,
           p_room: String(room.room)
-        }).catch(function () { return { hidden: [] }; })
+        }).catch(function () { return { hidden: [], failed: true }; })
       ]);
+
+      // ลำดับบนเซิร์ฟเวอร์เป็นหลัก เพื่อให้ทุกเครื่องและหน้านักเรียนตรงกัน
+      const serverOrder = readScoreOrder(visRes && visRes.hidden);
+      if (serverOrder) {
+        try { localStorage.setItem(scoreOrderKey(room), JSON.stringify(serverOrder.map(function (p) { return String(p[0]); }))); } catch (e) {}
+      }
 
       const head = document.getElementById("teacher-scores-head");
       const body = document.getElementById("teacher-scores-body");
@@ -3175,6 +3240,15 @@ if (document.readyState === "loading") {
         return isFormulaColTitle(c.title) ? c : regularCols[nextRegular++];
       });
       lastScores = { room: room, columns: columns, students: students };
+
+      // เผยแพร่ลำดับที่เคยลากไว้ก่อนอัปเดตนี้ และอัปเดตเมื่อมีการแก้ชื่อ/เพิ่ม/ลบช่อง
+      let hasLocalOrder = false;
+      try { hasLocalOrder = !!localStorage.getItem(scoreOrderKey(room)); } catch (e) {}
+      const orderNow = JSON.stringify(regularCols.map(function (c) { return [workOrderId(c), String(c.title).trim()]; }));
+      if (!(visRes && visRes.failed) && regularCols.length && hasLocalOrder && orderNow !== JSON.stringify(serverOrder)) {
+        publishScoreOrder(room, regularCols).catch(function (e) { console.error("เผยแพร่ลำดับคะแนนไม่สำเร็จ:", e); });
+      }
+
       const totalDbCol = columns.find(function (c) { return isTotalColTitle(c.title); }) || null;
       const gradeDbCol = columns.find(function (c) { return isGradeColTitle(c.title); }) || null;
       const need4DbCol = columns.find(function (c) { return isNeed4ColTitle(c.title); }) || null;
@@ -3678,6 +3752,11 @@ if (document.readyState === "loading") {
           // รอให้คะแนนที่กำลังบันทึกเสร็จก่อน แล้วค่อยวาดตารางใหม่ตามลำดับใหม่
           for (let t = 0; t < 100 && body.querySelector(".teacher-saving"); t++) {
             await new Promise(function (r) { setTimeout(r, 100); });
+          }
+          try {
+            await publishScoreOrder(room, orderedAssignments(room, regularCols, scoreOrderKey(room)));
+          } catch (error) {
+            alert("บันทึกลำดับให้นักเรียนเห็นไม่สำเร็จ: " + (error.message || error));
           }
           await loadTeacherScores();
         });
