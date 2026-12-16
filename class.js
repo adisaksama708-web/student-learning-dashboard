@@ -527,8 +527,9 @@
     ["ภาพรวมสถานะงานทุกห้อง", "teacher-overview-card"],
     ["สถิติเชิงลึก", "teacher-analytics-card"],
     ["ข้อสอบออนไลน์", "exam"],
-    ["คำขอตรวจสอบจากนักเรียน", "teacher-requests-card"],
+    ["ตรวจสอบสำหรับครู", "teacher-review-card"],
     ["เลือกห้องเรียนจัดการ", "teacher-room-selection"],
+    ["เช็กก่อนส่งเกรด", "teacher-precheck-card"],
     ["ประวัติการเข้าดูของนักเรียน", "teacher-viewlog-card"]
   ];
 
@@ -552,16 +553,17 @@
   var FOCUS_KEY = "teacherMenuFocus";
   var SHOW_ALL = "teacher-overview-card";
   var FOCUS_CARDS = {
+    "teacher-precheck-card": "teacher-precheck-card",
     "teacher-analytics-card": "teacher-analytics-card",
     "exam": "teacher-exam-entry",
-    "teacher-requests-card": "teacher-requests-card",
+    "teacher-review-card": "teacher-review-card",
     "teacher-room-selection": "teacher-room-selection",
     "teacher-viewlog-card": "teacher-viewlog-card"
   };
 
   function installFocusStyle() {
-    var cards = ["teacher-overview-card", "teacher-analytics-card", "teacher-exam-entry",
-      "teacher-requests-card", "teacher-room-selection", "teacher-viewlog-card"];
+    var cards = ["teacher-overview-card", "teacher-precheck-card", "teacher-analytics-card", "teacher-exam-entry",
+      "teacher-review-card", "teacher-room-selection", "teacher-viewlog-card"];
     var rules = [];
     Object.keys(FOCUS_CARDS).forEach(function (key) {
       var base = '#teacher-dashboard[data-focus="' + key + '"]:not([data-page="room"]):not([data-page="exam"]) #';
@@ -609,7 +611,7 @@
     nav.setAttribute("aria-label", "เมนูหน้าครู");
     MENU.forEach(function (item) {
       var b = button(item[0], "", function () { goTo(item[1]); });
-      if (item[1] === "teacher-requests-card") b.appendChild(h("span", "class-nav-count hidden"));
+      if (item[1] === "teacher-review-card") b.appendChild(h("span", "class-nav-count hidden"));
       nav.appendChild(b);
     });
     var holder = h("div", "class-nav-holder");
