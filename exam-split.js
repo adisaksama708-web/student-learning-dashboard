@@ -1,31 +1,29 @@
-/* exam-split.js v2 — แบ่งคะแนนกลางภาค/ปลายภาค ในหน้าจัดการคะแนนของครู
+/* exam-split.js v3 — แบ่งคะแนนกลางภาค/ปลายภาค ในหน้าจัดการคะแนนของครู
  *
- * ทำงานแยกจาก script.js (script.js เรียกแค่ 2 จุด):
- *   ExamSplit.attach({ room, regularCols, students, controlPanel, head, body })  หลังสร้างตารางเสร็จ
- *   ExamSplit.refresh()                                                          ทุกครั้งที่คำนวณคะแนนใหม่
+ * script.js เรียกใช้:
+ *   ExamSplit.attach({ room, regularCols, students, controlPanel, hasDb, createColumn })  หลังสร้างตารางเสร็จ
+ *   ExamSplit.refresh()                 อัปเดตข้อความสรุปในการ์ด
+ *   ExamSplit.value(student, "mid"|"final")  ค่าที่แสดงในคอลัมน์ รวมกลางภาค / รวมปลายภาค (null = ยังไม่เลือกช่อง)
  *
- * วิธีคำนวณ (ต่อกลางภาค/ปลายภาค):
- *   1) ครูใส่คะแนนเต็มของส่วนนั้น เช่น กลางภาค 45
- *   2) ติ๊กงานที่นับ และใส่คะแนนเต็มของแต่ละงาน เช่น สอบกลางภาค เต็ม 20
- *   3) นักเรียนได้ = (คะแนนที่ได้รวม ÷ คะแนนเต็มของงานที่เลือกรวม) × คะแนนเต็มส่วนนั้น ปัดเป็นจำนวนเต็ม
- *   4) ถ้าตั้งตัวชี้วัด ระบบกระจายคะแนนที่ได้ไปตามคะแนนของแต่ละตัวชี้วัด (จำนวนเต็ม ผลรวมตรงกับคะแนนที่ได้)
+ * แนวคิด (ต่อกลางภาค/ปลายภาค):
+ *   คะแนนเต็มกลางภาค (เช่น 50) − คะแนนสอบกลางภาค (เช่น 20) = คะแนนเก็บที่เหลือ (30)
+ *   ช่องที่ติ๊ก = ช่องคะแนนของภาคนั้น รวมกันเป็น "รวมกลางภาค" (คะแนนดิบ ไม่แปลงสัดส่วน)
+ *   ตัวชี้วัดคิดจากคะแนนเก็บเท่านั้น (ช่องที่ชื่อมีคำว่า กลางภาค/ปลายภาค ถือเป็นคะแนนสอบ ไม่นับในตัวชี้วัด)
  * ค่าที่ตั้งเก็บในเบราว์เซอร์ (localStorage) ต่อห้อง
  */
 (function () {
   "use strict";
 
   var PARTS = [
-    { key: "mid", label: "กลางภาค", cls: "es-mid" },
-    { key: "final", label: "ปลายภาค", cls: "es-final" }
+    { key: "mid", label: "กลางภาค", cls: "es-mid", colTitle: "รวมกลางภาค" },
+    { key: "final", label: "ปลายภาค", cls: "es-final", colTitle: "รวมปลายภาค" }
   ];
   var ctx = null;
   var cfg = null;
-  var pills = [];
   var ui = {};
-  var popupUpdate = null;
 
   // ---------------------------------------------------------------- ค่าตั้ง
-  function key(room) { return "teacherExamSplit2:" + room.subject + ":" + room.room; }
+  function key(room) { return "teacherExamSplit3:" + room.subject + ":" + room.room; }
 
   function posInt(v) {
     if (v === "" || v == null) return null;
@@ -33,33 +31,27 @@
     return isFinite(n) && n > 0 ? n : null;
   }
 
-  function emptyPart() { return { full: null, ids: [], pts: {}, ind: [] }; }
-
   function load(room, regularCols) {
-    var saved = null, old = null;
+    var saved = null, prev = null;
     try { saved = JSON.parse(localStorage.getItem(key(room)) || "null"); } catch (e) {}
-    try { old = JSON.parse(localStorage.getItem("teacherExamSplit:" + room.subject + ":" + room.room) || "null"); } catch (e) {}
+    try { prev = JSON.parse(localStorage.getItem("teacherExamSplit2:" + room.subject + ":" + room.room) || "null"); } catch (e) {}
+    var src = saved || prev || {};
     var valid = {};
     regularCols.forEach(function (c) { valid[String(c.id)] = true; });
     var out = {};
     PARTS.forEach(function (p) {
-      var s = (saved && saved[p.key]) || null;
-      var part = emptyPart();
-      if (s) {
-        part.full = posInt(s.full);
-        part.ids = (Array.isArray(s.ids) ? s.ids.map(String) : []).filter(function (id) { return valid[id]; });
-        Object.keys(s.pts || {}).forEach(function (id) {
-          if (valid[id] && posInt(s.pts[id])) part.pts[id] = posInt(s.pts[id]);
-        });
-        part.ind = (Array.isArray(s.ind) ? s.ind : []).map(function (x) {
+      var s = src[p.key] || {};
+      out[p.key] = {
+        full: posInt(s.full),
+        exam: posInt(s.exam),
+        ids: (Array.isArray(s.ids) ? s.ids.map(String) : []).filter(function (id) { return valid[id]; }),
+        ind: (Array.isArray(s.ind) ? s.ind : []).map(function (x) {
           return { name: String((x && x.name) || ""), pts: posInt(x && x.pts) || 1 };
-        });
-      } else if (old && old[p.key]) { // นำค่าจากเวอร์ชันแรกมาใช้
-        part.full = posInt(old[p.key].points);
-        part.ids = (Array.isArray(old[p.key].ids) ? old[p.key].ids.map(String) : []).filter(function (id) { return valid[id]; });
-      }
-      out[p.key] = part;
+        })
+      };
     });
+    // งานหนึ่งอยู่ได้ส่วนเดียว
+    out.final.ids = out.final.ids.filter(function (id) { return out.mid.ids.indexOf(id) === -1; });
     return out;
   }
 
@@ -68,6 +60,39 @@
   }
 
   // ---------------------------------------------------------------- คำนวณ
+  function isExamTitle(t) { return /กลางภาค|ปลายภาค|midterm|final/i.test(String(t || "")); }
+
+  function rawOf(student, col) {
+    var v = (student.scores || {})[col.column];
+    var s = v == null ? "" : String(v).trim();
+    return /^-?\d+(\.\d+)?$/.test(s) ? Number(s) : 0;
+  }
+
+  // ค่าในคอลัมน์ รวมกลางภาค/ปลายภาค = ผลรวมคะแนนดิบของทุกช่องที่ติ๊ก
+  function value(student, pk) {
+    var c = cfg && cfg[pk];
+    if (!c || !c.ids.length) return null;
+    var sum = 0;
+    ctx.regularCols.forEach(function (col) {
+      if (c.ids.indexOf(String(col.id)) !== -1) sum += rawOf(student, col);
+    });
+    return Math.round(sum * 100) / 100;
+  }
+
+  // คะแนนเก็บเต็ม = คะแนนเต็มภาค − คะแนนสอบ
+  function collectFull(pk) {
+    var c = cfg[pk];
+    return c.full && c.exam && c.exam < c.full ? c.full - c.exam : null;
+  }
+
+  function collectRaw(student, pk) {
+    var c = cfg[pk], sum = 0;
+    ctx.regularCols.forEach(function (col) {
+      if (c.ids.indexOf(String(col.id)) !== -1 && !isExamTitle(col.title)) sum += rawOf(student, col);
+    });
+    return sum;
+  }
+
   // กระจาย total เป็นจำนวนเต็มตามสัดส่วน pts (วิธีเศษมากสุด) ผลรวมเท่ากับ total เสมอ
   function allocate(total, pts) {
     var sum = pts.reduce(function (a, b) { return a + b; }, 0);
@@ -82,27 +107,32 @@
     return base;
   }
 
-  function calc(student, pk) {
-    var c = cfg[pk], raw = 0, pt = 0, n = 0, missing = false;
-    ctx.regularCols.forEach(function (col) {
-      var id = String(col.id);
-      if (c.ids.indexOf(id) === -1) return;
-      n++;
-      var v = (student.scores || {})[col.column];
-      var s = v == null ? "" : String(v).trim();
-      if (/^-?\d+(\.\d+)?$/.test(s)) raw += Number(s);
-      if (c.pts[id]) pt += c.pts[id]; else missing = true;
-    });
-    if (!(n > 0 && !missing && pt > 0 && c.full)) {
-      return { ready: false, total: Math.round(raw * 100) / 100, raw: raw, ind: null };
-    }
-    var total = Math.round(raw / pt * c.full);
-    var indPts = c.ind.map(function (x) { return x.pts; });
-    return { ready: true, total: total, raw: raw, pt: pt, ind: c.ind.length ? allocate(total, indPts) : null };
-  }
-
   function indSum(pk) {
     return cfg[pk].ind.reduce(function (a, x) { return a + x.pts; }, 0);
+  }
+
+  // คะแนนตามตัวชี้วัดของนักเรียนหนึ่งคน (จำนวนเต็มทั้งหมด)
+  function indScores(student, pk) {
+    var c = cfg[pk];
+    var cf = collectFull(pk);
+    var sumPts = indSum(pk);
+    var target = Math.max(0, Math.round(collectRaw(student, pk) / cf * sumPts));
+    return allocate(target, c.ind.map(function (x) { return x.pts; }));
+  }
+
+  function whyNotReady(pk, label) {
+    var c = cfg[pk];
+    if (!c.full) return "ใส่คะแนนเต็ม" + label + "ก่อน";
+    if (!c.exam) return "ใส่คะแนนสอบ" + label + "ก่อน";
+    if (c.exam >= c.full) return "คะแนนสอบต้องน้อยกว่าคะแนนเต็ม" + label;
+    if (!c.ids.length) return "เลือกช่องคะแนนของ" + label + "ก่อน";
+    if (!c.ind.length) return "เพิ่มตัวชี้วัดก่อน";
+    return null;
+  }
+
+  function studentNo(st, i) {
+    var n = st.number != null ? st.number : (st.no != null ? st.no : (st.studentNumber != null ? st.studentNumber : st["เลขที่"]));
+    return n != null && n !== "" ? n : i + 1;
   }
 
   // ---------------------------------------------------------------- UI พื้นฐาน
@@ -114,10 +144,10 @@
   }
 
   // ช่องกรอกจำนวนเต็ม (ไม่รับทศนิยม)
-  function intInput(value, onChange, cls) {
+  function intInput(v, onChange, cls) {
     var i = el("input", cls || "es-num");
     i.type = "number"; i.min = "1"; i.step = "1"; i.inputMode = "numeric";
-    if (value) i.value = value;
+    if (v) i.value = v;
     i.addEventListener("keydown", function (e) {
       if (e.key === "." || e.key === "," || e.key === "e" || e.key === "E" || e.key === "-" || e.key === "+") e.preventDefault();
     });
@@ -147,17 +177,20 @@
       ".es-unit{color:#6b7280;font-size:.95rem}" +
       ".es-num{width:6rem;padding:.45rem .65rem;border:1.5px solid #d1d5db;border-radius:.75rem;background:#fff;font-size:1.05rem;font-weight:600;color:#111827}" +
       ".es-num:focus{outline:2px solid var(--es-fg);outline-offset:1px}" +
+      ".es-remain{display:inline-block;margin:.2rem 0 .1rem;padding:.35rem .9rem;border-radius:.75rem;background:var(--es-soft);color:var(--es-fg);font-weight:700;font-size:.95rem}" +
+      ".es-remain.warn{background:#fef3c7;color:#92400e}" +
       ".es-chips{display:flex;flex-wrap:wrap;gap:.55rem}" +
-      ".es-chip{display:inline-flex;align-items:center;gap:.6rem;background:#fff;border:1.5px solid #e5e7eb;border-radius:.85rem;padding:.45rem .8rem;font-size:.95rem;transition:border-color .12s,box-shadow .12s}" +
+      ".es-chip{display:inline-flex;align-items:center;background:#fff;border:1.5px solid #e5e7eb;border-radius:.85rem;padding:.45rem .8rem;font-size:.95rem;transition:border-color .12s,box-shadow .12s}" +
       ".es-chip.on{border-color:var(--es-fg);box-shadow:0 0 0 3px var(--es-soft)}" +
+      ".es-chip.off{opacity:.45;background:#f3f4f6}" +
       ".es-chip label{display:inline-flex;align-items:center;gap:.5rem;cursor:pointer}" +
+      ".es-chip.off label{cursor:not-allowed}" +
       ".es-chip input[type=checkbox]{width:1.15rem;height:1.15rem;accent-color:var(--es-fg)}" +
-      ".es-pts{display:inline-flex;align-items:center;gap:.35rem;padding-left:.6rem;border-left:1.5px solid #e5e7eb;font-size:.85rem;color:#6b7280}" +
-      ".es-pts .es-num{width:4rem;padding:.2rem .4rem;font-size:.9rem;border-radius:.5rem}" +
       ".es-status{margin:.8rem 0 0;font-size:.82rem;color:#4b5563}" +
-      ".es-status.warn{color:#b45309}.es-status.ok{color:#047857}" +
+      ".es-status.warn{color:#b45309}" +
       ".es-btn{border:1.5px solid var(--es-fg,#6d28d9);color:var(--es-fg,#6d28d9);background:#fff;border-radius:999px;padding:.4rem 1rem;font:inherit;font-size:.9rem;font-weight:700;cursor:pointer}" +
       ".es-btn:hover{background:var(--es-soft,#f5f3ff)}" +
+      ".es-btn:disabled{opacity:.45;cursor:not-allowed}" +
       ".es-btn.solid{background:var(--es-fg,#6d28d9);color:#fff}" +
       ".es-btn.danger{border-color:#fca5a5;color:#b91c1c;padding:.25rem .65rem}" +
       ".es-overlay{position:fixed;inset:0;z-index:9999;background:rgba(17,24,39,.55);display:flex;align-items:center;justify-content:center;padding:1rem}" +
@@ -171,7 +204,6 @@
       ".es-prev table{border-collapse:collapse;width:100%;font-size:.85rem}" +
       ".es-prev th,.es-prev td{border-bottom:1px solid #f1f5f9;padding:.35rem .55rem;text-align:center;white-space:nowrap}" +
       ".es-prev th{position:sticky;top:0;background:var(--es-soft);color:var(--es-fg)}" +
-      ".es-prev td.l{text-align:left}" +
       ".es-foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.5rem;margin-top:1rem}";
     document.head.appendChild(st);
   }
@@ -179,6 +211,8 @@
   // ---------------------------------------------------------------- การ์ดกลางภาค/ปลายภาค
   function buildCard(p) {
     var c = cfg[p.key];
+    var other = cfg[p.key === "mid" ? "final" : "mid"];
+    var otherLabel = p.key === "mid" ? "ปลายภาค" : "กลางภาค";
     var card = el("div", "es-card " + p.cls);
 
     var head = el("div", "es-head");
@@ -187,43 +221,39 @@
     head.appendChild(badge);
     card.appendChild(head);
 
-    var row = el("div", "es-row");
-    row.appendChild(el("span", "es-label", "ใส่คะแนนเต็ม" + p.label));
-    row.appendChild(intInput(c.full, function (n) { c.full = n; save(); refresh(); }));
-    row.appendChild(el("span", "es-unit", "คะแนน"));
-    card.appendChild(row);
+    var row1 = el("div", "es-row");
+    row1.appendChild(el("span", "es-label", "ใส่คะแนนเต็ม" + p.label));
+    row1.appendChild(intInput(c.full, function (n) { c.full = n; save(); refresh(); }));
+    row1.appendChild(el("span", "es-unit", "คะแนน"));
+    card.appendChild(row1);
 
-    card.appendChild(el("div", "es-sub", "เลือกช่องคะแนน แล้วใส่คะแนนเต็มของงานนั้น:"));
+    var row2 = el("div", "es-row");
+    row2.appendChild(el("span", "es-label", "ใส่คะแนนสอบ" + p.label));
+    row2.appendChild(intInput(c.exam, function (n) { c.exam = n; save(); refresh(); }));
+    row2.appendChild(el("span", "es-unit", "คะแนน"));
+    card.appendChild(row2);
+
+    var remain = el("div", "es-remain");
+    card.appendChild(remain);
+
+    card.appendChild(el("div", "es-sub", "เลือกช่องคะแนนที่อยู่ใน" + p.label + ":"));
     var chips = el("div", "es-chips");
     ctx.regularCols.forEach(function (col) {
       var id = String(col.id);
       var on = c.ids.indexOf(id) !== -1;
-      var chip = el("div", "es-chip" + (on ? " on" : ""));
+      var taken = other.ids.indexOf(id) !== -1;
+      var chip = el("div", "es-chip" + (on ? " on" : "") + (taken ? " off" : ""));
+      if (taken) chip.title = "เลือกอยู่ใน" + otherLabel + "แล้ว";
       var lbl = document.createElement("label");
       var cb = document.createElement("input");
-      cb.type = "checkbox"; cb.checked = on;
+      cb.type = "checkbox"; cb.checked = on; cb.disabled = taken;
       cb.addEventListener("change", function () {
         c.ids = c.ids.filter(function (x) { return x !== id; });
-        if (cb.checked) {
-          c.ids.push(id);
-          PARTS.forEach(function (o) { // งานหนึ่งอยู่ได้ส่วนเดียว
-            if (o.key !== p.key) cfg[o.key].ids = cfg[o.key].ids.filter(function (x) { return x !== id; });
-          });
-        }
-        save(); render(); refresh();
+        if (cb.checked) c.ids.push(id);
+        save(); render(); refresh(); notifyTable();
       });
       lbl.append(cb, document.createTextNode(col.title));
       chip.appendChild(lbl);
-      if (on) {
-        var pw = el("span", "es-pts");
-        pw.appendChild(el("span", null, "เต็ม"));
-        pw.appendChild(intInput(c.pts[id], function (n) {
-          if (n) c.pts[id] = n; else delete c.pts[id];
-          save(); refresh();
-        }));
-        pw.appendChild(el("span", null, "คะแนน"));
-        chip.appendChild(pw);
-      }
       chips.appendChild(chip);
     });
     card.appendChild(chips);
@@ -238,7 +268,9 @@
 
     var status = el("p", "es-status");
     card.appendChild(status);
-    ui[p.key] = { badge: badge, status: status, indBtn: indBtn };
+    var dbRow = el("div", "es-row");
+    card.appendChild(dbRow);
+    ui[p.key] = { badge: badge, remain: remain, indBtn: indBtn, status: status, dbRow: dbRow };
     return card;
   }
 
@@ -247,41 +279,71 @@
       var u = ui[p.key];
       if (!u) return;
       var c = cfg[p.key];
-      var n = c.ids.length;
-      var pt = 0, missing = false;
-      c.ids.forEach(function (id) { if (c.pts[id]) pt += c.pts[id]; else missing = true; });
-      u.badge.textContent = "เลือกแล้ว " + n + " ช่อง";
+      u.badge.textContent = "เลือกแล้ว " + c.ids.length + " ช่อง";
+
+      var cf = collectFull(p.key);
+      if (c.full && c.exam && c.exam >= c.full) {
+        u.remain.className = "es-remain warn";
+        u.remain.textContent = "คะแนนสอบต้องน้อยกว่าคะแนนเต็ม";
+      } else if (cf) {
+        u.remain.className = "es-remain";
+        u.remain.textContent = "คะแนนเก็บเหลือ " + cf + " คะแนน (" + c.full + " − " + c.exam + ")";
+      } else {
+        u.remain.className = "es-remain";
+        u.remain.textContent = "ใส่คะแนนเต็มและคะแนนสอบ ระบบจะคิดคะแนนเก็บที่เหลือให้";
+      }
+
       var isum = indSum(p.key);
       u.indBtn.textContent = c.ind.length
-        ? "📋 ตัวชี้วัด " + c.ind.length + " ข้อ · รวม " + isum + (c.full ? "/" + c.full : "")
-        : "📋 แบ่งตามตัวชี้วัด";
-      var msg, cls = "es-status";
-      if (!c.full) { msg = "ใส่คะแนนเต็ม" + p.label + "ก่อน"; cls += " warn"; }
-      else if (!n) { msg = "ติ๊กช่องคะแนนที่นับเป็น" + p.label; }
-      else if (missing) { msg = "ใส่คะแนนเต็มของงานที่เลือกให้ครบ ตอนนี้แสดงเป็นคะแนนดิบรวม"; cls += " warn"; }
-      else {
-        msg = "✓ งานที่เลือกเต็มรวม " + pt + " คะแนน → แปลงเป็นเต็ม " + c.full + " คะแนน (ปัดเป็นจำนวนเต็ม)";
-        cls += " ok";
-        if (c.ind.length && isum !== c.full) { msg += " · ตัวชี้วัดรวม " + isum + " ยังไม่เท่ากับ " + c.full; cls = "es-status warn"; }
+        ? "ตัวชี้วัด " + c.ind.length + " ข้อ · รวม " + isum + (cf ? "/" + cf : "")
+        : "แบ่งตามตัวชี้วัด";
+      if (c.ind.length && cf && isum !== cf) {
+        u.status.className = "es-status warn";
+        u.status.textContent = "ตัวชี้วัดรวม " + isum + " ยังไม่เท่ากับคะแนนเก็บ " + cf;
+      } else {
+        u.status.className = "es-status";
+        u.status.textContent = "";
       }
-      u.status.className = cls;
-      u.status.textContent = msg;
+
+      // ช่อง รวมกลางภาค/ปลายภาค ในตาราง (ต้องมีเป็นคอลัมน์จริงนักเรียนถึงจะเห็นได้)
+      u.dbRow.replaceChildren();
+      if (c.ids.length) {
+        if (ctx.hasDb && ctx.hasDb[p.key]) {
+          u.dbRow.appendChild(el("span", "es-unit", "ตั้งให้นักเรียนเห็นหรือไม่เห็นได้ที่หัวคอลัมน์ " + p.colTitle + " ในตาราง"));
+        } else if (ctx.createColumn) {
+          u.dbRow.appendChild(el("span", "es-unit", "ยังไม่มีช่อง " + p.colTitle + " ในตาราง นักเรียนจะยังไม่เห็น"));
+          var mk = el("button", "es-btn", "สร้างช่อง " + p.colTitle);
+          mk.type = "button";
+          mk.addEventListener("click", function () {
+            mk.disabled = true;
+            Promise.resolve(ctx.createColumn(p.colTitle)).catch(function () { mk.disabled = false; });
+          });
+          u.dbRow.appendChild(mk);
+        }
+      }
     });
+  }
+
+  // แจ้งให้ตารางคำนวณคอลัมน์ รวมกลางภาค/ปลายภาค ใหม่
+  function notifyTable() {
+    if (ctx && typeof ctx.onChange === "function") ctx.onChange();
   }
 
   // ---------------------------------------------------------------- ป๊อปอัปตัวชี้วัด
   function openIndicators(p) {
     var c = cfg[p.key];
     closePopup();
+    var built = false, analyzed = false, result = null;
+
     var overlay = el("div", "es-overlay " + p.cls);
     overlay.id = "es-popup";
     var modal = el("div", "es-modal");
     overlay.appendChild(modal);
 
-    modal.appendChild(el("h3", null, "ตัวชี้วัด — " + p.label + (c.full ? " (เต็ม " + c.full + " คะแนน)" : "")));
-    modal.appendChild(el("p", "es-unit", "กำหนดคะแนนของแต่ละตัวชี้วัดให้รวมเท่าคะแนนเต็ม ระบบจะกระจายคะแนนที่นักเรียนได้จริงไปตามสัดส่วนของแต่ละตัวชี้วัด (เป็นจำนวนเต็มทั้งหมด)"));
+    var cf0 = collectFull(p.key);
+    modal.appendChild(el("h3", null, "ตัวชี้วัด " + p.label + (cf0 ? " (คะแนนเก็บ " + cf0 + " คะแนน)" : "")));
+    modal.appendChild(el("p", "es-unit", "ตัวชี้วัดคิดจากคะแนนเก็บเท่านั้น กำหนดคะแนนของแต่ละตัวชี้วัดให้รวมเท่าคะแนนเก็บ แล้วกด สร้างตาราง และ วิเคราะห์คะแนน ระบบจะเฉลี่ยคะแนนที่นักเรียนได้จริงไปตามตัวชี้วัด เป็นจำนวนเต็มทั้งหมด"));
 
-    // แบ่งเท่า ๆ กัน
     var quick = el("div", "es-row");
     quick.appendChild(el("span", "es-label", "แบ่งอัตโนมัติ จำนวนตัวชี้วัด"));
     var cnt = intInput(c.ind.length || null, function () {});
@@ -289,13 +351,14 @@
     var eq = el("button", "es-btn", "แบ่งเท่า ๆ กัน");
     eq.type = "button";
     eq.addEventListener("click", function () {
+      var cf = collectFull(p.key);
       var n = posInt(cnt.value);
-      if (!c.full) { alert("ใส่คะแนนเต็ม" + p.label + "ก่อน"); return; }
-      if (!n || n > c.full) { alert("จำนวนตัวชี้วัดต้องอยู่ระหว่าง 1 ถึง " + c.full); return; }
-      var each = Math.floor(c.full / n), extra = c.full - each * n;
+      if (!cf) { alert("ใส่คะแนนเต็มและคะแนนสอบ" + p.label + "ก่อน"); return; }
+      if (!n || n > cf) { alert("จำนวนตัวชี้วัดต้องอยู่ระหว่าง 1 ถึง " + cf); return; }
+      var each = Math.floor(cf / n), extra = cf - each * n;
       c.ind = [];
       for (var i = 0; i < n; i++) c.ind.push({ name: "ตัวชี้วัดที่ " + (i + 1), pts: each + (i < extra ? 1 : 0) });
-      save(); buildRows(); update();
+      changed(); buildRows();
     });
     quick.appendChild(eq);
     modal.appendChild(quick);
@@ -306,24 +369,41 @@
     add.type = "button";
     add.addEventListener("click", function () {
       c.ind.push({ name: "ตัวชี้วัดที่ " + (c.ind.length + 1), pts: 1 });
-      save(); buildRows(); update();
+      changed(); buildRows();
     });
     modal.appendChild(add);
 
     var sum = el("div");
     modal.appendChild(sum);
+
+    var actions = el("div", "es-row");
+    var btnBuild = el("button", "es-btn solid", "สร้างตาราง");
+    var btnAnalyze = el("button", "es-btn solid", "วิเคราะห์คะแนน");
+    btnBuild.type = "button"; btnAnalyze.type = "button";
+    var msg = el("span", "es-status");
+    actions.append(btnBuild, btnAnalyze, msg);
+    modal.appendChild(actions);
+
     var prev = el("div", "es-prev");
     modal.appendChild(prev);
 
     var foot = el("div", "es-foot");
-    var dl = el("button", "es-btn", "ดาวน์โหลดตารางนี้");
+    var dl = el("button", "es-btn", "ดาวน์โหลดตาราง");
     dl.type = "button";
-    dl.addEventListener("click", function () { download(p); });
     var close = el("button", "es-btn solid", "ปิด");
     close.type = "button";
-    close.addEventListener("click", closePopup);
     foot.append(dl, close);
     modal.appendChild(foot);
+
+    function say(text, warn) {
+      msg.textContent = text || "";
+      msg.className = "es-status" + (warn ? " warn" : "");
+    }
+
+    function changed() { // แก้ตัวชี้วัด → ผลวิเคราะห์เดิมใช้ไม่ได้แล้ว
+      analyzed = false; result = null;
+      save(); update();
+    }
 
     function buildRows() {
       rowsBox.replaceChildren();
@@ -331,58 +411,71 @@
         var r = el("div", "es-ind-row");
         var name = el("input", "es-name");
         name.type = "text"; name.value = x.name; name.placeholder = "ชื่อตัวชี้วัด";
-        name.addEventListener("input", function () { x.name = name.value; save(); update(); });
+        name.addEventListener("input", function () { x.name = name.value; changed(); });
         r.appendChild(name);
-        r.appendChild(intInput(x.pts, function (n) { x.pts = n || 1; save(); update(); }));
+        r.appendChild(intInput(x.pts, function (n) { x.pts = n || 1; changed(); }));
         r.appendChild(el("span", "es-unit", "คะแนน"));
         var del = el("button", "es-btn danger", "ลบ");
         del.type = "button";
-        del.addEventListener("click", function () { c.ind.splice(i, 1); save(); buildRows(); update(); });
+        del.addEventListener("click", function () { c.ind.splice(i, 1); changed(); buildRows(); });
         r.appendChild(del);
         rowsBox.appendChild(r);
       });
     }
 
-    // อัปเดตสรุปและตารางตัวอย่างในป๊อปอัป (ไม่เรียก popupUpdate ซ้ำเพื่อกันวนลูป)
+    function indHeader(x) { return (x.name || "ตัวชี้วัด") + " (" + x.pts + ")"; }
+
     function update() {
+      var cf = collectFull(p.key);
       var s = indSum(p.key);
-      var okSum = c.full && s === c.full && c.ind.length;
+      var okSum = cf && c.ind.length && s === cf;
       sum.replaceChildren();
       sum.appendChild(el("span", "es-sum " + (okSum ? "ok" : "bad"),
         c.ind.length
-          ? "รวม " + s + (c.full ? " / " + c.full : "") + " คะแนน" + (okSum ? " ✓ ครบ" : (c.full ? (s < c.full ? " · ขาดอีก " + (c.full - s) : " · เกิน " + (s - c.full)) : ""))
+          ? "รวม " + s + (cf ? " / " + cf : "") + " คะแนน" + (okSum ? " ครบ" : (cf ? (s < cf ? " · ขาดอีก " + (cf - s) : " · เกิน " + (s - cf)) : ""))
           : "ยังไม่มีตัวชี้วัด"));
+      refreshCards();
 
       prev.replaceChildren();
-      refreshTable();
-      refreshCards();
-      if (!c.ind.length) return;
-      var first = ctx.students[0] ? calc(ctx.students[0], p.key) : null;
-      if (!first || !first.ready) {
-        prev.appendChild(el("p", "es-status warn", "ยังคำนวณรายคนไม่ได้ — ใส่คะแนนเต็ม" + p.label + " เลือกช่อง และใส่คะแนนเต็มของแต่ละงานให้ครบก่อน"));
-        return;
-      }
+      dl.disabled = !analyzed;
+      if (!built) return;
       var t = document.createElement("table");
       var thead = document.createElement("thead");
       var hr = document.createElement("tr");
-      ["เลขที่", "ชื่อ-นามสกุล"].concat(c.ind.map(function (x) { return (x.name || "ตัวชี้วัด") + " (" + x.pts + ")"; }), ["รวม"])
-        .forEach(function (h) { hr.appendChild(el("th", null, h)); });
+      ["เลขที่"].concat(c.ind.map(indHeader)).forEach(function (h) { hr.appendChild(el("th", null, h)); });
       thead.appendChild(hr); t.appendChild(thead);
       var tb = document.createElement("tbody");
-      ctx.students.forEach(function (st) {
-        var r = calc(st, p.key);
+      ctx.students.forEach(function (st, i) {
         var tr = document.createElement("tr");
-        tr.appendChild(el("td", null, String(st.number != null ? st.number : (st.no != null ? st.no : ""))));
-        tr.appendChild(el("td", "l", st.name || ""));
-        (r.ind || []).forEach(function (v) { tr.appendChild(el("td", null, String(v))); });
-        tr.appendChild(el("td", null, String(r.total)));
+        tr.appendChild(el("td", null, String(studentNo(st, i))));
+        c.ind.forEach(function (x, k) {
+          tr.appendChild(el("td", null, analyzed && result && result[i] ? String(result[i][k]) : ""));
+        });
         tb.appendChild(tr);
       });
       t.appendChild(tb);
       prev.appendChild(t);
     }
 
-    popupUpdate = update;
+    btnBuild.addEventListener("click", function () {
+      if (!c.ind.length) { say("เพิ่มตัวชี้วัดก่อน", true); return; }
+      built = true; analyzed = false; result = null;
+      say("สร้างตารางแล้ว กด วิเคราะห์คะแนน เพื่อคำนวณ");
+      update();
+    });
+
+    btnAnalyze.addEventListener("click", function () {
+      if (!built) { say("กด สร้างตาราง ก่อน", true); return; }
+      var why = whyNotReady(p.key, p.label);
+      if (why) { say(why, true); return; }
+      result = ctx.students.map(function (st) { return indScores(st, p.key); });
+      analyzed = true;
+      say("วิเคราะห์เรียบร้อย " + result.length + " คน");
+      update();
+    });
+
+    dl.addEventListener("click", function () { download(p, result); });
+    close.addEventListener("click", closePopup);
     overlay.addEventListener("mousedown", function (e) { if (e.target === overlay) closePopup(); });
     document.addEventListener("keydown", escClose);
     document.body.appendChild(overlay);
@@ -395,18 +488,15 @@
   function closePopup() {
     var o = document.getElementById("es-popup");
     if (o) o.remove();
-    popupUpdate = null;
     document.removeEventListener("keydown", escClose);
   }
 
-  function download(p) {
+  function download(p, result) {
     var c = cfg[p.key];
-    if (!c.ind.length) { alert("ยังไม่มีตัวชี้วัด"); return; }
-    var rows = [["เลขที่", "รหัสนักเรียน", "ชื่อ-นามสกุล"].concat(
-      c.ind.map(function (x) { return (x.name || "ตัวชี้วัด") + " (" + x.pts + ")"; }), ["รวม" + p.label + (c.full ? " (เต็ม " + c.full + ")" : "")])];
-    ctx.students.forEach(function (st) {
-      var r = calc(st, p.key);
-      rows.push([st.number != null ? st.number : "", st.id || "", st.name || ""].concat(r.ind || c.ind.map(function () { return ""; }), [r.total]));
+    if (!result) { alert("กด วิเคราะห์คะแนน ก่อน"); return; }
+    var rows = [["เลขที่"].concat(c.ind.map(function (x) { return (x.name || "ตัวชี้วัด") + " (" + x.pts + ")"; }))];
+    ctx.students.forEach(function (st, i) {
+      rows.push([studentNo(st, i)].concat(result[i]));
     });
     var base = "ตัวชี้วัด_" + p.label;
     if (window.XLSX) {
@@ -425,7 +515,7 @@
     setTimeout(function () { URL.revokeObjectURL(a.href); }, 1000);
   }
 
-  // ---------------------------------------------------------------- แผงหลัก + ตาราง
+  // ---------------------------------------------------------------- แผงหลัก
   function render() {
     var old = document.getElementById("teacher-exam-split-panel");
     var wrap = el("div", "es-wrap");
@@ -436,84 +526,25 @@
     refreshCards();
   }
 
-  function titleOf(p) {
-    var c = cfg[p.key];
-    return "รวม" + p.label + (c.full ? " (เต็ม " + c.full + ")" : "");
-  }
-
   function attach(context) {
     ctx = context;
     injectStyle();
     closePopup();
     cfg = load(ctx.room, ctx.regularCols);
-    pills = [];
     ui = {};
-
-    [ctx.head, ctx.body].forEach(function (root) {
-      Array.prototype.forEach.call(root.querySelectorAll("[data-es]"), function (n) { n.remove(); });
-    });
     var stale = document.getElementById("teacher-exam-split-panel");
     if (stale) stale.remove();
     render();
-
-    // แทรกคอลัมน์ก่อน "รวมคะแนน": 4 คอลัมน์แรก + ช่องคะแนนทั่วไป
-    var at = 4 + ctx.regularCols.length;
-    var headRow = ctx.head.querySelector("tr");
-    if (headRow) {
-      var hRef = headRow.children[at] || null;
-      PARTS.forEach(function (p) {
-        var th = el("th", null, titleOf(p));
-        th.className = "px-3 py-3 text-left text-sm font-semibold text-gray-700";
-        th.dataset.es = p.key;
-        headRow.insertBefore(th, hRef);
-      });
-    }
-    Array.prototype.forEach.call(ctx.body.children, function (tr, i) {
-      var ref = tr.children[at] || null;
-      PARTS.forEach(function (p) {
-        var td = el("td");
-        td.className = "px-3 py-3 text-gray-700";
-        td.dataset.es = p.key;
-        var pill = el("div");
-        pill.style.cssText = "display:inline-block;min-width:4.5rem;border-radius:.5rem;padding:.375rem .75rem;text-align:center;font-size:.875rem;font-weight:700;" +
-          (p.key === "mid" ? "background:#e0f2fe;color:#075985" : "background:#fce7f3;color:#9d174d");
-        td.appendChild(pill);
-        tr.insertBefore(td, ref);
-        pills.push({ part: p, student: ctx.students[i], el: pill });
-      });
-    });
-    refresh();
-  }
-
-  // อัปเดตหัวคอลัมน์และค่าในตาราง
-  function refreshTable() {
-    if (!ctx || !cfg) return;
-    var headRow = ctx.head && ctx.head.querySelector("tr");
-    if (headRow) {
-      PARTS.forEach(function (p) {
-        var th = headRow.querySelector('[data-es="' + p.key + '"]');
-        if (th) th.textContent = titleOf(p);
-      });
-    }
-    pills.forEach(function (x) {
-      if (!x.student) return;
-      var r = calc(x.student, x.part.key);
-      var full = cfg[x.part.key].full;
-      x.el.textContent = String(r.total);
-      var over = r.ready && full && r.total > full;
-      x.el.style.outline = over ? "2px solid #dc2626" : (r.ready ? "" : "2px dashed #9ca3af");
-      x.el.title = over ? "เกินคะแนนเต็มที่ตั้งไว้"
-        : (r.ready ? "คะแนนดิบ " + r.raw + " จากเต็ม " + r.pt + " แปลงเป็นเต็ม " + full
-          : "ตั้งค่ายังไม่ครบ จึงแสดงเป็นคะแนนดิบรวมของช่องที่เลือก");
-    });
   }
 
   function refresh() {
     if (!ctx || !cfg) return;
-    refreshTable();
     refreshCards();
-    if (popupUpdate) popupUpdate();
   }
 
-  window.ExamSplit = { attach: attach, refresh: refresh };
+  window.ExamSplit = {
+    attach: attach,
+    refresh: refresh,
+    value: function (student, pk) { return ctx && cfg ? value(student, pk) : null; }
+  };
 })();
