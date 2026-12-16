@@ -3306,6 +3306,7 @@ if (document.readyState === "loading") {
           students: students,
           controlPanel: controlPanel,
           hasDb: { mid: !!midDbCol, final: !!finalDbCol },
+          pdfInfo: pdfHeaderInfo(room),
           onChange: function () { recalculateAllRows(true); },
           createColumn: async function (title) {
             try {
