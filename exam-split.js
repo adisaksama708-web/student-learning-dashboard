@@ -1,5 +1,8 @@
-/* exam-split.js v5 — แบ่งคะแนนกลางภาค/ปลายภาค ในหน้าจัดการคะแนนของครู
- * v5: ปรับดีไซน์ป๊อปอัปตัวชี้วัดให้โมเดิร์นนุ่มนวล (ไม่เปลี่ยน logic การคำนวณ)
+/* exam-split.js v6 — แบ่งคะแนนกลางภาค/ปลายภาค ในหน้าจัดการคะแนนของครู
+ * v6: ซ่อนช่องที่ติ๊กเป็นคะแนนเก็บจากตัวเลือกช่องสอบ, รองรับมือถือ, คัดลอกตัวชี้วัดไปห้องอื่นของวิชาเดียวกัน
+ *
+ * ตัวเลือกเสริม: ถ้า script.js ส่ง rooms: [{ room: "7", label: "ม.2/7", subject: "history" }, ...] มาใน attach()
+ * ปุ่มคัดลอกจะแสดงครบทุกห้องของวิชานั้นทันที (ถ้าไม่ส่ง จะใช้ห้องที่เคยตั้งค่าไว้ + ตัวเลือกห้องในหน้าแรก)
  *
  * script.js เรียกใช้:
  *   ExamSplit.attach({ room, regularCols, students, controlPanel, hasDb, createColumn, onChange, pdfInfo })
@@ -62,13 +65,18 @@
       if (!out[p.key].examCol) { // เดาช่องคะแนนสอบจากชื่อ (เฉพาะชื่อที่ไม่ใช่งานก่อน/หลังสอบ)
         var guess = regularCols.filter(function (c) {
           var t = String(c.title || "");
-          return p.examRe.test(t) && !NOT_EXAM_RE.test(t);
+          return p.examRe.test(t) && !NOT_EXAM_RE.test(t) && out[p.key].ids.indexOf(String(c.id)) === -1;
         })[0];
         if (guess) out[p.key].examCol = String(guess.id);
       }
     });
     // งานหนึ่งอยู่ได้ส่วนเดียว
     out.final.ids = out.final.ids.filter(function (id) { return out.mid.ids.indexOf(id) === -1; });
+    // ช่องที่ติ๊กเป็นคะแนนเก็บแล้ว ใช้เป็นช่องคะแนนสอบไม่ได้
+    PARTS.forEach(function (p) {
+      var o = out[p.key];
+      if (o.examCol && (out.mid.ids.indexOf(o.examCol) !== -1 || out.final.ids.indexOf(o.examCol) !== -1)) o.examCol = "";
+    });
     return out;
   }
 
@@ -207,8 +215,8 @@
     st.id = "es-style";
     st.textContent =
       /* ---------- การ์ดกลางภาค/ปลายภาค (หน้าจัดการคะแนน) ---------- */
-      ".es-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(20rem,1fr));gap:.9rem;margin-bottom:1rem;align-items:start;font-size:.88rem;line-height:1.5;color:#374151}" +
-      ".es-card{border:1.5px solid var(--es-bd);background:var(--es-bg);border-radius:1.1rem;overflow:hidden;box-shadow:0 1px 2px rgba(34,27,58,.04)}" +
+      ".es-wrap{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,20rem),1fr));gap:.9rem;margin-bottom:1rem;align-items:start;font-size:.88rem;line-height:1.5;color:#374151}" +
+      ".es-card{min-width:0;box-sizing:border-box;border:1.5px solid var(--es-bd);background:var(--es-bg);border-radius:1.1rem;overflow:hidden;box-shadow:0 1px 2px rgba(34,27,58,.04)}" +
       ".es-mid{--es-bg:#f3f9ff;--es-bd:#bfdbfe;--es-fg:#1e40af;--es-soft:#dbeafe}" +
       ".es-final{--es-bg:#fdf4fa;--es-bd:#f5c2e0;--es-fg:#9d174d;--es-soft:#fce7f3}" +
       ".es-toggle{width:100%;display:flex;align-items:center;gap:.7rem;padding:.8rem 1rem;background:none;border:0;cursor:pointer;text-align:left;font:inherit;color:inherit}" +
@@ -230,12 +238,12 @@
       ".es-unit{color:#6b7280;font-size:.85rem}" +
       ".es-num,.es-select{min-height:2.5rem;padding:.35rem .75rem;border:1.5px solid #e6e1f5;border-radius:.8rem;background:#fff;font:inherit;font-size:.92rem;font-weight:400;color:#221b3a;box-sizing:border-box;transition:border-color .15s,box-shadow .15s}" +
       ".es-num{width:5.5rem;text-align:center}" +
-      ".es-select{min-width:12rem;max-width:100%}" +
+      ".es-select{min-width:min(100%,12rem);max-width:100%}" +
       ".es-num:hover,.es-select:hover{border-color:#cfc6ee}" +
       ".es-num:focus,.es-select:focus{outline:none;border-color:var(--es-fg);box-shadow:0 0 0 4px var(--es-soft)}" +
       ".es-remain{display:inline-block;margin:.15rem 0;padding:.35rem .9rem;border-radius:.8rem;background:var(--es-soft);color:var(--es-fg);font-weight:500;font-size:.85rem}" +
       ".es-remain.warn{background:#fef3c7;color:#92400e}" +
-      ".es-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(12rem,1fr));gap:.45rem}" +
+      ".es-chips{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,12rem),1fr));gap:.45rem}" +
       ".es-chip{display:flex;align-items:center;min-height:2.5rem;padding:.3rem .75rem;border:1.5px solid #ece8f6;border-radius:.85rem;background:#fff;font-size:.88rem;transition:border-color .12s,background .12s}" +
       ".es-chip.on{border-color:var(--es-fg);background:var(--es-soft);color:var(--es-fg);font-weight:500}" +
       ".es-chip.off{opacity:.45;background:#f3f4f6}" +
@@ -295,7 +303,40 @@
       ".es-foot{display:flex;flex-wrap:wrap;justify-content:flex-end;gap:.6rem;margin-top:1.1rem;padding-top:1rem;border-top:1px solid #eee9fb}" +
       "@keyframes esFade{from{opacity:0}to{opacity:1}}" +
       "@keyframes esPop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}" +
-      "@media (max-width:600px){.es-modal{padding:1.15rem 1.05rem;border-radius:1.25rem}.es-modal h3{font-size:1.1rem}.es-ind-row{flex-wrap:wrap}.es-foot .es-btn{flex:1 1 auto}}";
+      ".es-copy[hidden]{display:none}" +
+      ".es-copy .es-chips{margin:.4rem 0 .6rem}" +
+      ".es-copy-opt{display:flex;align-items:center;gap:.5rem;margin:.4rem 0;font-size:.88rem;cursor:pointer}" +
+      ".es-copy-opt input{width:1.1rem;height:1.1rem;margin:0;accent-color:var(--es-fg)}" +
+      ".es-copy-note{margin:.4rem 0 .2rem;font-size:.8rem;line-height:1.7;color:#8b86a3}" +
+      ".es-copy-actions{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.7rem}" +
+      ".es-foot .es-copy-btn{margin-right:auto}" +
+      "@keyframes esSheet{from{opacity:.4;transform:translateY(40px)}to{opacity:1;transform:translateY(0)}}" +
+
+      /* ---------- มือถือ: ป๊อปอัปเลื่อนขึ้นจากด้านล่าง เต็มความกว้าง ---------- */
+      "@media (max-width:600px){" +
+        ".es-wrap{gap:.7rem}" +
+        ".es-body{padding:.2rem .8rem .9rem}" +
+        ".es-row{gap:.4rem}" +
+        ".es-row .es-select{width:100%;flex:1 1 100%}" +
+        ".es-num,.es-select,.es-ind-row .es-name{font-size:16px}" +
+        ".es-overlay{align-items:flex-end;padding:0}" +
+        ".es-modal{width:100%;max-height:94vh;padding:1.15rem 1rem 1.2rem;border-radius:1.5rem 1.5rem 0 0;animation:esSheet .28s ease}" +
+        ".es-modal h3{font-size:1.1rem}" +
+        ".es-modal-badge{width:2.4rem;height:2.4rem;border-radius:.8rem}" +
+        ".es-desc{padding:.65rem .8rem;font-size:.8rem;line-height:1.7}" +
+        ".es-panel{padding:.65rem .75rem}" +
+        ".es-panel > .es-label{flex:1 1 100%}" +
+        ".es-ind-row{flex-wrap:wrap;gap:.4rem .5rem}" +
+        ".es-ind-row .es-name{flex:1 1 calc(100% - 2.4rem);min-width:0}" +
+        ".es-ind-row .es-num{margin-left:2.2rem}" +
+        ".es-ind-row .es-btn.danger{margin-left:auto}" +
+        ".es-actions .es-btn{flex:1 1 40%}" +
+        ".es-actions .es-status{flex:1 1 100%}" +
+        ".es-foot{gap:.5rem}" +
+        ".es-foot .es-btn{flex:1 1 auto}" +
+        ".es-foot .es-copy-btn{flex:1 1 100%;margin-right:0}" +
+        ".es-prev th,.es-prev td{padding:.4rem .55rem;font-size:.8rem}" +
+      "}";
     document.head.appendChild(st);
   }
 
@@ -360,7 +401,10 @@
       cb.type = "checkbox"; cb.checked = on; cb.disabled = taken;
       cb.addEventListener("change", function () {
         c.ids = c.ids.filter(function (x) { return x !== id; });
-        if (cb.checked) c.ids.push(id);
+        if (cb.checked) {
+          c.ids.push(id);
+          if (c.examCol === id) c.examCol = ""; // ติ๊กเป็นคะแนนเก็บแล้ว ไม่ใช่ช่องคะแนนสอบ
+        }
         save(); render(); refresh(); notifyTable();
       });
       lbl.append(cb, el("span", null, col.title));
@@ -467,6 +511,60 @@
     return svg;
   }
 
+  // ---------------------------------------------------------------- คัดลอกตัวชี้วัดไปห้องอื่น (วิชาเดียวกัน)
+  function roomPrefix() { return "teacherExamSplit3:" + ctx.room.subject + ":"; }
+
+  // รายชื่อห้องอื่นของวิชาเดียวกัน: ctx.rooms (ถ้า script.js ส่งมา) + ห้องที่เคยตั้งค่าไว้ในเบราว์เซอร์นี้ + ตัวเลือกห้องในหน้าแรก
+  function otherRooms() {
+    var cur = String(ctx.room.room), map = {}, list = [];
+    function add(id, label) {
+      id = String(id == null ? "" : id).trim();
+      if (!id || id === cur) return;
+      if (!map[id]) { map[id] = { id: id, label: "" }; list.push(map[id]); }
+      if (label && !map[id].label) map[id].label = String(label).trim();
+    }
+    if (Array.isArray(ctx.rooms)) {
+      ctx.rooms.forEach(function (r) {
+        if (!r || (r.subject != null && String(r.subject) !== String(ctx.room.subject))) return;
+        add(r.room != null ? r.room : r.id, r.label || r.roomLabel || r.name);
+      });
+    }
+    try {
+      var pre = roomPrefix();
+      for (var i = 0; i < localStorage.length; i++) {
+        var k = localStorage.key(i);
+        if (k && k.indexOf(pre) === 0) add(k.slice(pre.length));
+      }
+    } catch (e) {}
+    var rs = document.getElementById("room-select");
+    if (rs && rs.options) Array.prototype.forEach.call(rs.options, function (o) { add(o.value, o.textContent); });
+    list.forEach(function (r) { if (!r.label) r.label = "ห้อง " + r.id; });
+    list.sort(function (a, b) {
+      var x = Number(a.id), y = Number(b.id);
+      return isFinite(x) && isFinite(y) ? x - y : String(a.id).localeCompare(String(b.id));
+    });
+    return list;
+  }
+
+  // เขียนตัวชี้วัด (และคะแนนเต็ม/คะแนนสอบถ้าเลือก) ไปยังห้องปลายทาง คืนจำนวนห้องที่สำเร็จ
+  function copyIndicators(p, targets, withScores) {
+    var c = cfg[p.key], done = 0;
+    targets.forEach(function (id) {
+      var k = roomPrefix() + id, data = null;
+      try { data = JSON.parse(localStorage.getItem(k) || "null"); } catch (e) {}
+      if (!data) {
+        try { data = JSON.parse(localStorage.getItem("teacherExamSplit2:" + ctx.room.subject + ":" + id) || "null"); } catch (e) {}
+      }
+      data = data || {};
+      var part = data[p.key] || {};
+      part.ind = c.ind.map(function (x) { return { name: x.name, pts: x.pts }; });
+      if (withScores) { part.full = c.full; part.exam = c.exam; }
+      data[p.key] = part;
+      try { localStorage.setItem(k, JSON.stringify(data)); done++; } catch (e) {}
+    });
+    return done;
+  }
+
   // ---------------------------------------------------------------- ป๊อปอัปตัวชี้วัด
   function openIndicators(p) {
     var c = cfg[p.key];
@@ -537,11 +635,16 @@
     var opt0 = el("option", null, "เลือกช่องคะแนนสอบ");
     opt0.value = "";
     sel.appendChild(opt0);
+    // ช่องที่ติ๊กเป็นคะแนนเก็บ (กลางภาคหรือปลายภาค) ไม่แสดงให้เลือกเป็นช่องคะแนนสอบ
+    var takenIds = {};
+    PARTS.forEach(function (q) { cfg[q.key].ids.forEach(function (id) { takenIds[id] = true; }); });
     ctx.regularCols.forEach(function (col) {
+      if (takenIds[String(col.id)]) return;
       var o = el("option", null, col.title);
       o.value = String(col.id);
       sel.appendChild(o);
     });
+    if (c.examCol && takenIds[c.examCol]) c.examCol = "";
     sel.value = c.examCol || "";
     sel.addEventListener("change", function () { c.examCol = sel.value; changed(); });
     var btnPull = el("button", "es-btn", "ดึงคะแนนสอบ");
@@ -560,13 +663,90 @@
     var prev = el("div", "es-prev");
     modal.appendChild(prev);
 
+    var copyPanel = el("div", "es-panel es-copy");
+    copyPanel.hidden = true;
+    modal.appendChild(copyPanel);
+
     var foot = el("div", "es-foot");
+    var copyBtn = el("button", "es-btn es-copy-btn", "คัดลอกตัวชี้วัดไปห้องอื่น");
     var dlX = el("button", "es-btn", "ดาวน์โหลด Excel");
     var dlP = el("button", "es-btn", "ส่งออก PDF");
     var close = el("button", "es-btn solid", "ปิด");
-    dlX.type = "button"; dlP.type = "button"; close.type = "button";
-    foot.append(dlX, dlP, close);
+    copyBtn.type = "button"; dlX.type = "button"; dlP.type = "button"; close.type = "button";
+    foot.append(copyBtn, dlX, dlP, close);
     modal.appendChild(foot);
+
+    // แผงเลือกห้องปลายทาง
+    function openCopy() {
+      copyPanel.replaceChildren();
+      copyPanel.hidden = false;
+      var subj = (ctx.pdfInfo && ctx.pdfInfo.subj) ? " " + ctx.pdfInfo.subj : "";
+      copyPanel.appendChild(el("div", "es-sub", "คัดลอกตัวชี้วัด" + p.label + " ไปห้องอื่น (วิชาเดียวกัน" + subj + ")"));
+      if (!c.ind.length) {
+        copyPanel.appendChild(el("p", "es-status warn", "ยังไม่มีตัวชี้วัดให้คัดลอก เพิ่มตัวชี้วัดก่อน"));
+        return;
+      }
+      var rooms = otherRooms();
+      if (!rooms.length) {
+        copyPanel.appendChild(el("p", "es-status warn", "ยังไม่พบห้องอื่นของวิชานี้ ลองเปิดหน้าจัดการคะแนนของห้องนั้นหนึ่งครั้ง แล้วกลับมาคัดลอกใหม่"));
+        return;
+      }
+      var chosen = {};
+      var boxes = [];
+      var list = el("div", "es-chips");
+      rooms.forEach(function (r) {
+        var chip = el("div", "es-chip");
+        var lbl = document.createElement("label");
+        var cb = document.createElement("input");
+        cb.type = "checkbox";
+        cb.addEventListener("change", function () {
+          if (cb.checked) chosen[r.id] = true; else delete chosen[r.id];
+          chip.classList.toggle("on", cb.checked);
+        });
+        boxes.push({ cb: cb, chip: chip, id: r.id });
+        lbl.append(cb, el("span", null, r.label));
+        chip.appendChild(lbl);
+        list.appendChild(chip);
+      });
+      copyPanel.appendChild(list);
+
+      var allRow = el("label", "es-copy-opt");
+      var allCb = document.createElement("input");
+      allCb.type = "checkbox";
+      allCb.addEventListener("change", function () {
+        boxes.forEach(function (b) {
+          b.cb.checked = allCb.checked;
+          b.chip.classList.toggle("on", allCb.checked);
+          if (allCb.checked) chosen[b.id] = true; else delete chosen[b.id];
+        });
+      });
+      allRow.append(allCb, el("span", null, "เลือกทุกห้อง"));
+      copyPanel.appendChild(allRow);
+
+      var scoreRow = el("label", "es-copy-opt");
+      var scoreCb = document.createElement("input");
+      scoreCb.type = "checkbox"; scoreCb.checked = true;
+      scoreRow.append(scoreCb, el("span", null, "คัดลอกคะแนนเต็มและคะแนนสอบ" + p.label + "ไปด้วย"));
+      copyPanel.appendChild(scoreRow);
+
+      copyPanel.appendChild(el("p", "es-copy-note", "ตัวชี้วัด" + p.label + "เดิมของห้องที่เลือกจะถูกแทนที่ ข้อมูลเก็บในเบราว์เซอร์เครื่องนี้ ส่วนช่องที่ติ๊กของแต่ละห้องไม่เปลี่ยน"));
+
+      var act = el("div", "es-copy-actions");
+      var ok = el("button", "es-btn solid", "คัดลอก");
+      var cancel = el("button", "es-btn", "ยกเลิก");
+      ok.type = "button"; cancel.type = "button";
+      ok.addEventListener("click", function () {
+        var ids = Object.keys(chosen);
+        if (!ids.length) { say("เลือกห้องปลายทางก่อน", true); return; }
+        var n = copyIndicators(p, ids, scoreCb.checked);
+        copyPanel.hidden = true;
+        say(n === ids.length ? "คัดลอกตัวชี้วัดไปแล้ว " + n + " ห้อง" : "คัดลอกสำเร็จ " + n + " จาก " + ids.length + " ห้อง", n !== ids.length);
+      });
+      cancel.addEventListener("click", function () { copyPanel.hidden = true; });
+      act.append(ok, cancel);
+      copyPanel.appendChild(act);
+      copyPanel.scrollIntoView({ block: "nearest", behavior: "smooth" });
+    }
 
     function say(text, warn) {
       msg.textContent = text || "";
@@ -683,6 +863,10 @@
       update();
     });
 
+    copyBtn.addEventListener("click", function () {
+      if (!copyPanel.hidden) { copyPanel.hidden = true; return; }
+      openCopy();
+    });
     dlX.addEventListener("click", function () { downloadExcel(p, tableData()); });
     dlP.addEventListener("click", function () { exportPdf(p, tableData()); });
     close.addEventListener("click", closePopup);
