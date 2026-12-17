@@ -527,8 +527,8 @@
     ["ภาพรวมสถานะงานทุกห้อง", "teacher-overview-card"],
     ["สถิติเชิงลึก", "teacher-analytics-card"],
     ["ข้อสอบออนไลน์", "exam"],
-    ["ตรวจสอบสำหรับครู", "teacher-review-card"],
     ["เลือกห้องเรียนจัดการ", "teacher-room-selection"],
+    ["ตรวจสอบสำหรับครู", "teacher-review-card"],
     ["ประวัติการเข้าดูของนักเรียน", "teacher-viewlog-card"]
   ];
 
