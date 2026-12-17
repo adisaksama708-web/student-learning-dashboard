@@ -860,7 +860,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
       examGrid.innerHTML = '';
       exams.forEach((e, i) => {
         const eCard = document.createElement('div');
-        eCard.className = 'rounded-xl p-4 border-l-4 border-purple-500 bg-purple-50 shadow-sm fade-in';
+        eCard.className = 'rounded-xl px-3 py-2 border-l-4 border-purple-500 bg-purple-50 shadow-sm fade-in';
         eCard.style.animationDelay = `${(i + total) * 0.05}s`;
         eCard.style.opacity = '0';
         const classAverage = e.classAverage === null || e.classAverage === undefined || e.classAverage === ''
@@ -868,15 +868,31 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
           : `คะแนนเฉลี่ยห้อง ${e.classAverage}`;
         eCard.innerHTML = `
           <p class="font-medium text-gray-800 text-sm">${e.name}</p>
-          <p class="text-lg font-bold text-purple-600 mt-2 score-line">${e.score}</p>
-          <p class="text-xs text-gray-500 mt-2 leading-relaxed">${classAverage}</p>
+          <p class="font-bold text-purple-600 mt-0.5 score-line" style="font-size:2.4rem;line-height:1.1">${e.score}</p>
+          <p class="text-xs text-gray-500 mt-1 leading-snug">${classAverage}</p>
         `;
         const fullScore = scoreFulls.get(String(e.name).trim());
         if (fullScore && String(e.score).trim() !== '') {
           const of = document.createElement('span');
           of.textContent = `เต็ม ${fullScore} คะแนน`;
-          of.style.cssText = 'margin-left:.4rem;font-size:.72rem;font-weight:400;color:#6b7280;white-space:nowrap';
+          of.style.cssText = 'margin-left:.4rem;font-size:.75rem;font-weight:400;color:#6b7280;white-space:nowrap';
           eCard.querySelector('.score-line').appendChild(of);
+          const myNum = Number(String(e.score).trim());
+          if (/^-?\d+(\.\d+)?$/.test(String(e.score).trim()) && myNum >= 0) {
+            const pct = Math.min(100, Math.round(myNum / fullScore * 100));
+            const bar = document.createElement('div');
+            bar.style.cssText = 'display:flex;align-items:center;gap:.5rem;margin-top:.2rem';
+            const track = document.createElement('span');
+            track.style.cssText = 'flex:1;height:.4rem;border-radius:999px;background:#e9e3f8;overflow:hidden';
+            const fill = document.createElement('span');
+            fill.style.cssText = `display:block;height:100%;width:${pct}%;border-radius:999px;background:${pct >= 80 ? '#16a34a' : pct >= 50 ? '#7c3aed' : '#f59e0b'}`;
+            track.appendChild(fill);
+            const txt = document.createElement('span');
+            txt.style.cssText = 'font-size:.72rem;color:#6b7280;white-space:nowrap';
+            txt.textContent = `${pct}% ของคะแนนเต็ม`;
+            bar.append(track, txt);
+            eCard.querySelector('.score-line').insertAdjacentElement('afterend', bar);
+          }
         }
         const numRe = /^-?\d+(\.\d+)?$/;
         const myScore = String(e.score).trim();
@@ -887,6 +903,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
           const top = Math.max(mine, avg) || 1;
           const chart = document.createElement('div');
           chart.className = 'score-compare';
+          chart.style.cssText = 'margin-top:.4rem;gap:.15rem';
           chart.setAttribute('role', 'img');
           chart.setAttribute('aria-label', `คะแนนของคุณ ${mine} ค่าเฉลี่ยห้อง ${avg}`);
           [['คุณ', mine, 'is-mine'], ['ค่าเฉลี่ยห้อง', avg, 'is-avg']].forEach(([label, value, cls]) => {
@@ -910,6 +927,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
           const diff = mine - avg;
           const note = document.createElement('p');
           note.className = 'score-compare-note';
+          note.style.margin = '0';
           note.textContent = Math.abs(diff) < 0.005
             ? 'เท่ากับค่าเฉลี่ยห้อง'
             : diff > 0 ? `สูงกว่าค่าเฉลี่ยห้อง ${diff.toFixed(2).replace(/\.?0+$/, '')} คะแนน`
@@ -1607,6 +1625,67 @@ if (document.readyState === "loading") {
     return String(text || "").trim().replace(/[\/\\:*?"<>|\s]+/g, "_");
   }
 
+  // หัวคอลัมน์ในไฟล์ส่งออก: ใส่คะแนนเต็มต่อท้าย เช่น "แผนที่ (เต็ม 8)"
+  function exportTitle(col) {
+    const f = lastScores && window.ScoreFull ? window.ScoreFull.get(lastScores.room, col.title) : null;
+    return f && !isFormulaColTitle(col.title) ? col.title + " (เต็ม " + f + ")" : col.title;
+  }
+  // หน้าต่างให้เลือกว่าจะส่งออกช่องไหนบ้าง แล้วเรียก run(รายการ id ที่เลือก)
+  function pickExportCols(run) {
+    if (!lastScores || !(lastScores.columns || []).length) { run(null); return; }
+    const cols = lastScores.columns;
+    const layer = document.createElement("div");
+    layer.style.cssText = "position:fixed;inset:0;z-index:100000;background:rgba(30,20,60,.45);display:flex;align-items:center;justify-content:center;padding:1rem";
+    const box = document.createElement("div");
+    box.style.cssText = "background:#fff;border-radius:1.1rem;max-width:26rem;width:100%;max-height:85vh;display:flex;flex-direction:column;padding:1.1rem;box-shadow:0 10px 40px rgba(0,0,0,.25)";
+    const h = document.createElement("h3");
+    h.textContent = "เลือกช่องที่จะส่งออก"; h.style.cssText = "font-weight:700;font-size:1.05rem;margin-bottom:.6rem;color:#1f2937";
+    const bar = document.createElement("div"); bar.style.cssText = "display:flex;gap:.8rem;margin-bottom:.5rem;font-size:.85rem";
+    const list = document.createElement("div"); list.style.cssText = "overflow:auto;display:flex;flex-direction:column;gap:.35rem;margin-bottom:.8rem";
+    const boxes = cols.map(function (c) {
+      const l = document.createElement("label"); l.style.cssText = "display:flex;align-items:center;gap:.5rem;padding:.4rem .6rem;border:1px solid #e5e0f5;border-radius:.6rem;cursor:pointer;font-size:.9rem";
+      const cb = document.createElement("input"); cb.type = "checkbox"; cb.checked = true; cb.value = String(c.id);
+      const sp = document.createElement("span"); sp.textContent = exportTitle(c);
+      l.append(cb, sp); list.appendChild(l); return cb;
+    });
+    function link(text, fn) {
+      const b = document.createElement("button"); b.type = "button"; b.textContent = text; b.style.cssText = "color:#6d28d9;font-weight:600";
+      b.onclick = fn; bar.appendChild(b);
+    }
+    link("เลือกทั้งหมด", function () { boxes.forEach(function (c) { c.checked = true; }); });
+    link("ล้าง", function () { boxes.forEach(function (c) { c.checked = false; }); });
+    const act = document.createElement("div"); act.style.cssText = "display:flex;justify-content:flex-end;gap:.5rem";
+    const cancel = document.createElement("button"); cancel.type = "button"; cancel.textContent = "ยกเลิก";
+    cancel.style.cssText = "padding:.5rem 1rem;border:1.5px solid #ddd6fe;border-radius:999px;color:#6d28d9";
+    const ok = document.createElement("button"); ok.type = "button"; ok.textContent = "ส่งออก";
+    ok.style.cssText = "padding:.5rem 1.2rem;border-radius:999px;background:#6d28d9;color:#fff;font-weight:600";
+    cancel.onclick = function () { layer.remove(); };
+    ok.onclick = function () {
+      const ids = boxes.filter(function (c) { return c.checked; }).map(function (c) { return c.value; });
+      if (!ids.length) { alert("เลือกอย่างน้อย 1 ช่อง"); return; }
+      layer.remove();
+      run(ids.length === cols.length ? null : new Set(ids));
+    };
+    act.append(cancel, ok);
+    box.append(h, bar, list, act); layer.appendChild(box);
+    layer.addEventListener("click", function (e) { if (e.target === layer) layer.remove(); });
+    document.body.appendChild(layer);
+  }
+
+  // ช่องกรอกที่เกินคะแนนเต็มขึ้นกรอบแดง
+  function checkOverFull(input) {
+    const r = window.teacherSelectedRoom;
+    const f = r && window.ScoreFull ? window.ScoreFull.get(r, input.dataset.fullTitle) : null;
+    const over = f && input.value !== "" && Number(input.value) > f;
+    input.style.borderColor = over ? "#dc2626" : "";
+    input.style.background = over ? "#fef2f2" : "";
+    input.style.color = over ? "#b91c1c" : "";
+    input.title = over ? "เกินคะแนนเต็ม " + f : "";
+  }
+  window.__scoreOverCheck = function () {
+    document.querySelectorAll("#teacher-scores-body input[data-full-title]").forEach(checkOverFull);
+  };
+
   function ensureExportButton(id, anchorId, fallbackContainer, onClick) {
     let btn = document.getElementById(id);
     if (!btn) {
@@ -1690,23 +1769,24 @@ if (document.readyState === "loading") {
     });
   }
 
-  function exportTeacherScoresPdf() {
+  function exportTeacherScoresPdf(sel) {
     if (!lastScores || !Array.isArray(lastScores.students) || lastScores.students.length === 0) {
       alert("ยังไม่มีข้อมูลคะแนนหรือรายชื่อนักเรียนสำหรับส่งออก");
       return;
     }
-    const columns = lastScores.columns || [];
-    const regularCols = columns.filter(function (c) { return !isFormulaColTitle(c.title); });
+    const allColumns = lastScores.columns || [];
+    const columns = sel ? allColumns.filter(function (c) { return sel.has(String(c.id)); }) : allColumns;
+    const regularCols = allColumns.filter(function (c) { return !isFormulaColTitle(c.title); });
     const cfg = loadSumConfig(lastScores.room, regularCols);
     const includedCols = getIncludedRegularCols(regularCols, cfg);
     const info = pdfHeaderInfo(lastScores.room);
 
-    const hasTotalDb = columns.some(function (c) { return isTotalColTitle(c.title); });
-    const hasGradeDb = columns.some(function (c) { return isGradeColTitle(c.title); });
-    const hasNeed4Db = columns.some(function (c) { return isNeed4ColTitle(c.title); });
+    const hasTotalDb = !!sel || columns.some(function (c) { return isTotalColTitle(c.title); });
+    const hasGradeDb = !!sel || columns.some(function (c) { return isGradeColTitle(c.title); });
+    const hasNeed4Db = !!sel || columns.some(function (c) { return isNeed4ColTitle(c.title); });
 
     const headers = [{ t: "เลขที่" }, { t: "รหัส" }, { t: "ชื่อ-นามสกุล" }]
-      .concat(columns.map(function (c) { return { t: c.title, vertical: true }; }));
+      .concat(columns.map(function (c) { return { t: exportTitle(c), vertical: true }; }));
     if (!hasTotalDb) headers.push({ t: "รวมคะแนน", vertical: true });
     if (!hasGradeDb) headers.push({ t: "เกรด", vertical: true });
     if (!hasNeed4Db) headers.push({ t: "เก็บเกรด 4 เพิ่มอีก", vertical: true });
@@ -1737,7 +1817,7 @@ if (document.readyState === "loading") {
 
     window.__printPdf({
       title: "ตารางคะแนน " + info.subj + " ห้อง " + info.roomLabel,
-      subtitle: "นักเรียน " + lastScores.students.length + " คน · คะแนน " + regularCols.length + " ช่อง (รวมเฉพาะช่องที่เลือกในหน้าจัดการคะแนน)",
+      subtitle: "นักเรียน " + lastScores.students.length + " คน · ส่งออก " + columns.length + " ช่อง" + (sel ? "" : " (รวมเฉพาะช่องที่เลือกในหน้าจัดการคะแนน)"),
       legend: [],
       headers: headers,
       rows: rows,
@@ -2112,20 +2192,21 @@ if (document.readyState === "loading") {
     });
   }
 
-  function exportTeacherScoresExcel() {
+  function exportTeacherScoresExcel(sel) {
     if (!lastScores || !Array.isArray(lastScores.students) || lastScores.students.length === 0) {
       alert("ยังไม่มีข้อมูลคะแนนหรือรายชื่อนักเรียนสำหรับส่งออก");
       return;
     }
 
-    const columns = lastScores.columns || [];
-    const regularCols = columns.filter(function (c) { return !isFormulaColTitle(c.title); });
+    const allColumns = lastScores.columns || [];
+    const columns = sel ? allColumns.filter(function (c) { return sel.has(String(c.id)); }) : allColumns;
+    const regularCols = allColumns.filter(function (c) { return !isFormulaColTitle(c.title); });
     const cfg = loadSumConfig(lastScores.room, regularCols);
     const includedCols = getIncludedRegularCols(regularCols, cfg);
 
-    const hasTotalDb = columns.some(function (c) { return isTotalColTitle(c.title); });
-    const hasGradeDb = columns.some(function (c) { return isGradeColTitle(c.title); });
-    const hasNeed4Db = columns.some(function (c) { return isNeed4ColTitle(c.title); });
+    const hasTotalDb = !!sel || columns.some(function (c) { return isTotalColTitle(c.title); });
+    const hasGradeDb = !!sel || columns.some(function (c) { return isGradeColTitle(c.title); });
+    const hasNeed4Db = !!sel || columns.some(function (c) { return isNeed4ColTitle(c.title); });
 
     const extraHeaders = [];
     if (!hasTotalDb) extraHeaders.push("รวมคะแนน");
@@ -2133,7 +2214,7 @@ if (document.readyState === "loading") {
     if (!hasNeed4Db) extraHeaders.push("เก็บเกรด 4 เพิ่มอีก");
 
     const header = ["ลำดับ", "เลขที่", "รหัสนักเรียน", "ชื่อ-นามสกุล"]
-      .concat(columns.map(function (c) { return c.title; }))
+      .concat(columns.map(exportTitle))
       .concat(extraHeaders);
 
     const rows = [header];
@@ -3376,8 +3457,8 @@ if (document.readyState === "loading") {
       table?.classList.add("teacher-scores-table", "teacher-jobs-table");
       const scrollWrapper = table?.parentElement;
       scrollWrapper?.classList.add("teacher-jobs-scroll");
-      ensureExportButton("teacher-export-scores", "teacher-add-score", scrollWrapper || head, exportTeacherScoresExcel);
-      ensurePdfButton("teacher-pdf-scores", "teacher-export-scores", exportTeacherScoresPdf);
+      ensureExportButton("teacher-export-scores", "teacher-add-score", scrollWrapper || head, function () { pickExportCols(exportTeacherScoresExcel); });
+      ensurePdfButton("teacher-pdf-scores", "teacher-export-scores", function () { pickExportCols(exportTeacherScoresPdf); });
 
       // แผงควบคุมด้านบนตารางคะแนน (เลือกช่วงรวมคะแนน + ปุ่มซ่อน/แสดงทุกช่อง + สถานะวางจาก Excel/Sheets)
       let controlPanel = document.getElementById("teacher-scores-control-panel");
@@ -3659,8 +3740,11 @@ if (document.readyState === "loading") {
 
             let original = (student.scores || {})[column.column];
             input.value = original == null ? "" : original;
+            input.dataset.fullTitle = column.title;
+            checkOverFull(input);
 
             input.addEventListener("input", function () {
+              checkOverFull(input);
               (student.scores || (student.scores = {}))[column.column] = input.value;
               recalculateAllRows(false);
             });
@@ -3964,6 +4048,7 @@ if (document.readyState === "loading") {
               savedFull = v;
               fullMsg.style.color = "#15803d";
               fullMsg.textContent = "บันทึกแล้ว";
+              window.__scoreOverCheck();
               if (window.GradeBook) window.GradeBook.refresh();
               if (window.ExamSplit) window.ExamSplit.refresh();
               setTimeout(function () { fullMsg.textContent = ""; }, 1800);
