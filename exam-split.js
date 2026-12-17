@@ -681,7 +681,7 @@
     var btnAnalyze = el("button", "es-btn solid", "วิเคราะห์คะแนน");
     btnAnalyze.type = "button";
     var msg = el("span", "es-status");
-    var btnToMain = el("button", "es-btn solid", "ลงตารางใหญ่");
+    var btnToMain = el("button", "es-btn solid", "ลงตาราง");
     btnToMain.type = "button";
     btnToMain.hidden = true;
     btnToMain.addEventListener("click", function () {
