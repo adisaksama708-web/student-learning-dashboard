@@ -613,7 +613,7 @@
   function openIndicators(p) {
     var c = cfg[p.key];
     closePopup();
-    var built = false, analyzed = false, pulled = false, result = null;
+    var built = false, analyzed = false, result = null;
 
     var overlay = el("div", "es-overlay " + p.cls);
     overlay.id = "es-popup";
@@ -637,7 +637,7 @@
     head.append(badgeIcon, titles, xBtn);
     modal.appendChild(head);
 
-    modal.appendChild(el("p", "es-desc", "ตัวชี้วัดคิดจากคะแนนเก็บเท่านั้น กำหนดคะแนนของแต่ละตัวชี้วัดให้รวมเท่าคะแนนเก็บ แล้วกด สร้างตาราง และ วิเคราะห์คะแนน ระบบจะเฉลี่ยคะแนนที่นักเรียนได้จริงไปตามตัวชี้วัด เป็นจำนวนเต็มทั้งหมด"));
+    modal.appendChild(el("p", "es-desc", "ตัวชี้วัดคิดจากคะแนนเก็บเท่านั้น กำหนดคะแนนของแต่ละตัวชี้วัดให้รวมเท่าคะแนนเก็บ แล้วกด วิเคราะห์คะแนน เพื่อดูตัวอย่าง ระบบจะเฉลี่ยคะแนนที่นักเรียนได้จริงไปตามตัวชี้วัด เป็นจำนวนเต็มทั้งหมด"));
 
     var quick = el("div", "es-row es-panel");
     quick.appendChild(el("span", "es-label", "แบ่งอัตโนมัติ จำนวนตัวชี้วัด"));
@@ -672,41 +672,23 @@
     addRow.append(add, sum);
     modal.appendChild(addRow);
 
-    // ช่องคะแนนสอบ + ปุ่มดึงคะแนนสอบ
-    var examRow = el("div", "es-row es-panel");
-    examRow.appendChild(el("span", "es-label", "ช่องคะแนนสอบ" + p.label));
-    var sel = el("select", "es-select");
-    var opt0 = el("option", null, "เลือกช่องคะแนนสอบ");
-    opt0.value = "";
-    sel.appendChild(opt0);
-    // ช่องที่ติ๊กเป็นคะแนนเก็บ (กลางภาคหรือปลายภาค) ไม่แสดงให้เลือกเป็นช่องคะแนนสอบ
-    var takenIds = {};
-    PARTS.forEach(function (q) { cfg[q.key].ids.forEach(function (id) { takenIds[id] = true; }); });
-    ctx.regularCols.forEach(function (col) {
-      if (takenIds[String(col.id)]) return;
-      var o = el("option", null, col.title);
-      o.value = String(col.id);
-      sel.appendChild(o);
-    });
-    if (c.examCol && takenIds[c.examCol]) c.examCol = "";
-    sel.value = c.examCol || "";
-    sel.addEventListener("change", function () { c.examCol = sel.value; changed(); });
-    var btnPull = el("button", "es-btn", "ดึงคะแนนสอบ");
-    btnPull.type = "button";
-    examRow.append(sel, btnPull);
-    modal.appendChild(examRow);
-
     // เตือนเมื่อมีนักเรียนที่ยังไม่มีคะแนนในช่องที่ติ๊ก (ระบบนับเป็น 0)
     var missBox = el("div", "es-miss");
     missBox.hidden = true;
     modal.appendChild(missBox);
 
     var actions = el("div", "es-actions");
-    var btnBuild = el("button", "es-btn solid", "สร้างตาราง");
     var btnAnalyze = el("button", "es-btn solid", "วิเคราะห์คะแนน");
-    btnBuild.type = "button"; btnAnalyze.type = "button";
+    btnAnalyze.type = "button";
     var msg = el("span", "es-status");
-    actions.append(btnBuild, btnAnalyze, msg);
+    var btnToMain = el("button", "es-btn solid", "ลงตารางใหญ่");
+    btnToMain.type = "button";
+    btnToMain.hidden = true;
+    btnToMain.addEventListener("click", function () {
+      closePopup();
+      if (window.GradeBook) window.GradeBook.showResult();
+    });
+    actions.append(btnAnalyze, btnToMain, msg);
     modal.appendChild(actions);
 
     var prev = el("div", "es-prev");
@@ -835,7 +817,6 @@
       rowsBox.replaceChildren();
       c.ind.forEach(function (x, i) {
         var r = el("div", "es-ind-row");
-        r.appendChild(el("span", "es-ind-no", String(i + 1)));
         var name = el("input", "es-name");
         name.type = "text"; name.value = x.name; name.placeholder = "ชื่อตัวชี้วัด";
         name.addEventListener("input", function () { x.name = name.value; changed(); });
@@ -854,7 +835,7 @@
 
     // หัวตารางและข้อมูลที่ใช้ทั้งในจอ / Excel / PDF
     function tableData() {
-      var showExam = pulled && !!c.examCol;
+      var showExam = !!c.examCol;
       var showTotal = showExam && analyzed;
       var headers = ["เลขที่"].concat(c.ind.map(indHeader));
       if (showExam) headers.push("คะแนนสอบ" + (c.exam ? " (" + c.exam + ")" : ""));
@@ -883,7 +864,7 @@
         c.ind.length
           ? "รวม " + s + (cf ? " / " + cf : "") + " คะแนน" + (okSum ? " ครบ" : (cf ? (s < cf ? " · ขาดอีก " + (cf - s) : " · เกิน " + (s - cf)) : ""))
           : "ยังไม่มีตัวชี้วัด"));
-      btnPull.textContent = pulled ? "ซ่อนคะแนนสอบ" : "ดึงคะแนนสอบ";
+      btnToMain.hidden = !analyzed;
       refreshCards();
 
       var miss = c.ids.length ? missingScores(p.key) : [];
@@ -923,17 +904,11 @@
       prev.appendChild(t);
     }
 
-    btnBuild.addEventListener("click", function () {
-      if (!c.ind.length) { say("เพิ่มตัวชี้วัดก่อน", true); return; }
-      built = true; analyzed = false; result = null;
-      say("สร้างตารางแล้ว กด วิเคราะห์คะแนน เพื่อคำนวณ");
-      update();
-    });
-
     btnAnalyze.addEventListener("click", function () {
-      if (!built) { say("กด สร้างตาราง ก่อน", true); return; }
+      if (!c.ind.length) { say("เพิ่มตัวชี้วัดก่อน", true); return; }
       var why = whyNotReady(p.key, p.label);
       if (why) { say(why, true); return; }
+      built = true;
       result = ctx.students.map(function (st) { return indScores(st, p.key); });
       analyzed = true;
       var nMiss = missingScores(p.key).length;
@@ -941,14 +916,6 @@
       update();
     });
 
-    btnPull.addEventListener("click", function () {
-      if (pulled) { pulled = false; say(""); update(); return; }
-      if (!built) { say("กด สร้างตาราง ก่อน", true); return; }
-      if (!c.examCol) { say("เลือกช่องคะแนนสอบก่อน", true); return; }
-      pulled = true;
-      say("ดึงคะแนนสอบแล้ว (ปัดเป็นจำนวนเต็ม)" + (analyzed ? "" : " · กด วิเคราะห์คะแนน เพื่อให้มีคอลัมน์รวม"));
-      update();
-    });
 
     copyBtn.addEventListener("click", function () {
       if (!copyPanel.hidden) { copyPanel.hidden = true; return; }
