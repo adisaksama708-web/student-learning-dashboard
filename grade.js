@@ -191,6 +191,8 @@
     if (ctx.calc.cfg) Object.keys(ctx.calc.cfg.f).forEach(function (id) { f[id] = ctx.calc.cfg.f[id]; });
     try { saved = JSON.parse(localStorage.getItem(fullKey()) || "{}") || {}; } catch (e) {}
     Object.keys(saved).forEach(function (id) { if (Number(saved[id]) > 0) f[id] = Number(saved[id]); });
+    // คะแนนเต็มที่ครูตั้งไว้ที่การ์ดในหน้าจัดการคะแนน ใช้ก่อนทุกอย่าง
+    ctx.cols.forEach(function (c) { var v = window.ScoreFull && window.ScoreFull.get(ctx.room, c.title); if (v) f[String(c.id)] = v; });
     return f;
   }
   function setFull(id, v) {
@@ -443,7 +445,7 @@
     if (cards) {
       var need = cards.mid.ids.concat(cards.final.ids).filter(function (id) {
         var col = ctx.cols.filter(function (x) { return String(x.id) === id; })[0];
-        return col && !guessFull(col.title);
+        return col && !guessFull(col.title) && !(window.ScoreFull && window.ScoreFull.get(ctx.room, col.title));
       });
       if (need.length) {
         var box = p.appendChild(h("div", "gb-card"));
