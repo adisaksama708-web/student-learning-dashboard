@@ -637,6 +637,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
     let hiddenScoreTitles = new Set();
     let hiddenWorkTitles = new Set();
     let scoreOrder = null;
+    let scoreFulls = new Map();
     try {
       const visRes = await supabaseRpc('dash_get_score_visibility', {
         p_subject: subject,
@@ -644,6 +645,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
       });
       if (visRes && Array.isArray(visRes.hidden)) {
         scoreOrder = readScoreOrder(visRes.hidden);
+        scoreFulls = window.ScoreFull.read(visRes.hidden);
         visRes.hidden.forEach(t => {
           const raw = String(t).trim();
           if (raw.startsWith(WORK_VIS_PREFIX)) {
@@ -866,9 +868,16 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
           : `คะแนนเฉลี่ยห้อง ${e.classAverage}`;
         eCard.innerHTML = `
           <p class="font-medium text-gray-800 text-sm">${e.name}</p>
-          <p class="text-lg font-bold text-purple-600 mt-2">${e.score}</p>
+          <p class="text-lg font-bold text-purple-600 mt-2 score-line">${e.score}</p>
           <p class="text-xs text-gray-500 mt-2 leading-relaxed">${classAverage}</p>
         `;
+        const fullScore = scoreFulls.get(String(e.name).trim());
+        if (fullScore && String(e.score).trim() !== '') {
+          const of = document.createElement('span');
+          of.textContent = `เต็ม ${fullScore} คะแนน`;
+          of.style.cssText = 'margin-left:.4rem;font-size:.72rem;font-weight:400;color:#6b7280;white-space:nowrap';
+          eCard.querySelector('.score-line').appendChild(of);
+        }
         const numRe = /^-?\d+(\.\d+)?$/;
         const myScore = String(e.score).trim();
         const avgText = e.classAverage === null || e.classAverage === undefined ? '' : String(e.classAverage).trim();
@@ -956,6 +965,82 @@ function sortScoresForStudent(list, pairs) {
   let n = 0;
   return list.map(e => rank.has(key(e)) ? moving[n++] : e);
 }
+
+// คะแนนเต็มของแต่ละช่องคะแนน เก็บเป็นรายการหนึ่งในตาราง visibility ของห้อง (นักเรียนอ่านได้)
+// รูปแบบ: __full__:<เวลา>:<JSON [[ชื่อช่อง, คะแนนเต็ม], ...]>
+window.ScoreFull = (function () {
+  const PREFIX = '__full__:';
+  const cache = {};
+  let queue = Promise.resolve();
+  const key = room => room.subject + ':' + String(room.room);
+  const norm = t => String(t == null ? '' : t).trim();
+  function read(hidden) {
+    let best = null;
+    (hidden || []).forEach(t => {
+      const m = norm(t).match(/^__full__:(\d+):(.*)$/);
+      if (!m) return;
+      try {
+        const pairs = JSON.parse(m[2]);
+        if (Array.isArray(pairs) && (!best || Number(m[1]) > best.time)) best = { time: Number(m[1]), pairs: pairs };
+      } catch (e) {}
+    });
+    const map = new Map();
+    (best ? best.pairs : []).forEach(p => {
+      if (Array.isArray(p) && Number(p[1]) > 0) map.set(norm(p[0]), Number(p[1]));
+    });
+    return map;
+  }
+  function prime(room, hidden) { cache[key(room)] = read(hidden); return cache[key(room)]; }
+  function get(room, title) {
+    const m = cache[key(room)];
+    const v = m && m.get(norm(title));
+    return v > 0 ? v : null;
+  }
+  function load(room) {
+    return supabaseRpc('dash_get_score_visibility', { p_subject: room.subject, p_room: String(room.room) })
+      .then(vis => {
+        if (!vis || !Array.isArray(vis.hidden)) throw new Error('โหลดคะแนนเต็มไม่สำเร็จ');
+        return prime(room, vis.hidden);
+      });
+  }
+  function change(room, edit) {
+    const run = async function () {
+      function set(title, on) {
+        return supabaseRpc('dash_teacher_set_score_visibility', {
+          p_token: sessionStorage.getItem('teacherToken') || '',
+          p_subject: room.subject, p_room: String(room.room),
+          p_col_title: title, p_is_hidden: on
+        }).then(res => {
+          if (res && res.success === false) throw new Error(res.message || 'บันทึกไม่สำเร็จ');
+        });
+      }
+      const map = new Map(await load(room));
+      const before = JSON.stringify(Array.from(map));
+      edit(map);
+      if (JSON.stringify(Array.from(map)) === before) return;
+      const entry = PREFIX + Date.now() + ':' + JSON.stringify(Array.from(map));
+      await set(entry, true);
+      const vis = await supabaseRpc('dash_get_score_visibility', { p_subject: room.subject, p_room: String(room.room) });
+      const all = ((vis && vis.hidden) || []).map(String);
+      if (all.indexOf(entry) === -1) throw new Error('เซิร์ฟเวอร์ไม่ได้เก็บคะแนนเต็มไว้');
+      await Promise.all(all.filter(t => t.startsWith(PREFIX) && t !== entry).map(t => set(t, false)));
+      prime(room, [entry]);
+    };
+    const result = queue.then(run);
+    queue = result.catch(() => {});
+    return result;
+  }
+  return {
+    read: read, prime: prime, get: get, load: load,
+    set: (room, title, value) => change(room, m => {
+      if (Number(value) > 0) m.set(norm(title), Number(value)); else m.delete(norm(title));
+    }),
+    rename: (room, from, to) => change(room, m => {
+      const v = m.get(norm(from));
+      if (v) { m.delete(norm(from)); m.set(norm(to), v); }
+    })
+  };
+})();
 
 // =====================================================
 // TEACHER LOGIN SYSTEM (SUPABASE RPC)
@@ -2355,6 +2440,10 @@ if (document.readyState === "loading") {
       ".score-card-btn.is-rename{border:1.5px solid #c4b5fd;color:#6d28d9}" +
       ".score-card-btn.is-rename:hover{background:#f5f3ff}" +
       ".score-card-btn:disabled{opacity:.5}" +
+      ".score-card-full{display:flex;align-items:center;flex-wrap:wrap;gap:.25rem .5rem;margin-top:.55rem;font-size:.78rem;color:#4b5563;cursor:text}" +
+      ".score-card-full input{box-sizing:border-box;width:4.2rem;min-height:2rem;padding:.2rem;border:1.5px solid #c4b5fd;border-radius:.6rem;background:#fff;text-align:center;font:inherit;font-size:16px;color:#1f2937;-webkit-user-select:text;user-select:text}" +
+      ".score-card-full small{flex:1 1 100%;font-size:.7rem}" +
+      ".score-card-full small:empty{display:none}" +
       "#teacher-work-cards .score-card-actions{margin-top:0}" +
       "#teacher-work-cards .teacher-work-card{-webkit-user-select:none;user-select:none;-webkit-touch-callout:none}" +
       "#teacher-work-cards .score-card-actions{padding-top:.6rem;margin-top:auto}" +
@@ -3234,6 +3323,7 @@ if (document.readyState === "loading") {
       ]);
 
       // ลำดับบนเซิร์ฟเวอร์เป็นหลัก เพื่อให้ทุกเครื่องและหน้านักเรียนตรงกัน
+      if (visRes && !visRes.failed) window.ScoreFull.prime(room, visRes.hidden);
       const serverOrder = readScoreOrder(visRes && visRes.hidden);
       if (serverOrder) {
         try { localStorage.setItem(scoreOrderKey(room), JSON.stringify(serverOrder.map(function (p) { return String(p[0]); }))); } catch (e) {}
@@ -3849,6 +3939,43 @@ if (document.readyState === "loading") {
           due.textContent = n ? "คะแนนเฉลี่ย " + (sum / n).toFixed(2).replace(/\.?0+$/, "") : "";
           card.append(label, title, pending, due);
 
+          const fullRow = document.createElement("label");
+          fullRow.className = "score-card-full";
+          const fullCap = document.createElement("span");
+          fullCap.textContent = "คะแนนเต็ม";
+          const fullIn = document.createElement("input");
+          fullIn.type = "number"; fullIn.min = "0"; fullIn.step = "any"; fullIn.inputMode = "decimal";
+          fullIn.placeholder = "ใส่";
+          fullIn.setAttribute("aria-label", "คะแนนเต็มของ " + col.title);
+          let savedFull = window.ScoreFull.get(room, col.title);
+          fullIn.value = savedFull || "";
+          const fullMsg = document.createElement("small");
+          fullMsg.setAttribute("aria-live", "polite");
+          ["click", "keydown", "pointerdown"].forEach(function (ev) {
+            fullRow.addEventListener(ev, function (e) { e.stopPropagation(); });
+          });
+          fullIn.addEventListener("keydown", function (e) { if (e.key === "Enter") fullIn.blur(); });
+          fullIn.addEventListener("change", async function () {
+            const v = Number(fullIn.value) > 0 ? Number(fullIn.value) : null;
+            fullMsg.style.color = "#6b7280";
+            fullMsg.textContent = "กำลังบันทึก...";
+            try {
+              await window.ScoreFull.set(room, col.title, v);
+              savedFull = v;
+              fullMsg.style.color = "#15803d";
+              fullMsg.textContent = "บันทึกแล้ว";
+              if (window.GradeBook) window.GradeBook.refresh();
+              if (window.ExamSplit) window.ExamSplit.refresh();
+              setTimeout(function () { fullMsg.textContent = ""; }, 1800);
+            } catch (error) {
+              fullIn.value = savedFull || "";
+              fullMsg.style.color = "#b91c1c";
+              fullMsg.textContent = "บันทึกไม่สำเร็จ ลองใหม่";
+            }
+          });
+          fullRow.append(fullCap, fullIn, fullMsg);
+          card.appendChild(fullRow);
+
           const cardActions = document.createElement("div");
           cardActions.className = "score-card-actions";
           const delBtn = document.createElement("button");
@@ -3868,6 +3995,7 @@ if (document.readyState === "loading") {
           delBtn.addEventListener("click", async function () {
             if (body.querySelector(".teacher-saving")) return alert("กำลังบันทึกอยู่ กรุณารอสักครู่");
             if (await deleteTeacherColumn("teacher_delete_score", room, col, "คะแนน", delBtn)) {
+              try { await window.ScoreFull.set(room, col.title, null); } catch (e) {}
               await loadTeacherScores();
             }
           });
@@ -3879,6 +4007,8 @@ if (document.readyState === "loading") {
               await sendTeacherAction("teacher_rename_score", {
                 ...room, column: col.column, colId: col.id, title: col.title, newTitle: name.trim()
               });
+              try { await window.ScoreFull.rename(room, col.title, name.trim()); }
+              catch (e) { alert("เปลี่ยนชื่อแล้ว แต่ย้ายคะแนนเต็มไม่สำเร็จ ใส่คะแนนเต็มที่การ์ดอีกครั้งนะ"); }
               await loadTeacherScores();
             } catch (error) { showError(error); }
           });
@@ -4806,7 +4936,13 @@ if (document.readyState === "loading") {
     const s4 = section(4, "ส่งเข้าช่องคะแนนไหน");
     const destField = el("div"); destField.append(lab("ช่องปลายทาง"), dest);
     const modeField = el("div"); modeField.append(lab("ถ้าช่องนั้นมีคะแนนอยู่แล้ว"), seg(mode, { skip: "ข้ามที่มีแล้ว", over: "เขียนทับ", add: "บวกเพิ่ม" }), modeHint);
-    s4.root.append(destField, newName, modeField);
+    const destFull = el("input", "wc-input"); destFull.type = "number"; destFull.min = "0"; destFull.step = "any"; destFull.inputMode = "decimal";
+    destFull.placeholder = "เช่น 15";
+    let destFullDirty = false;
+    destFull.addEventListener("input", function () { destFullDirty = true; });
+    const destFullWrap = el("div", "wc-input-wrap"); destFullWrap.append(destFull, el("span", "wc-unit", "คะแนน"));
+    const destFullField = el("div"); destFullField.append(lab("ช่องนี้คะแนนเต็มเท่าไหร่ (นักเรียนจะเห็น)"), destFullWrap);
+    s4.root.append(destField, newName, destFullField, modeField);
 
     // ---------- 5) ตัวอย่างผล ----------
     const stats = el("div", "wc-stats");
@@ -4863,6 +4999,7 @@ if (document.readyState === "loading") {
       lateLabelText.textContent = cfg.lateMode === "pct" ? "ได้กี่เปอร์เซ็นต์ของชิ้นนั้น" : "หักชิ้นละกี่คะแนน";
       lateUnit.textContent = cfg.lateMode === "pct" ? "%" : "คะแนน";
       const col = isNew ? null : colOf(dest.value);
+      if (!destFullDirty) destFull.value = (col && window.ScoreFull.get(room, col.title)) || (how === "add" ? "" : cfg.total || "");
       const added = how === "add" && col ? wcReadAdded(room, col.id) : {};
       const oldOf = {};
       (table.students || []).forEach(function (s) { oldOf[String(s.id)] = col ? s.scores && s.scores[col.column] : ""; });
@@ -5014,6 +5151,7 @@ if (document.readyState === "loading") {
     // เปลี่ยนโหมดส่งช้า → ตั้งค่าเริ่มต้นของโหมดนั้นก่อน แล้วค่อยคำนวณใหม่
     lateMode.addEventListener("change", function () { lateVal.value = lateMode.value === "pct" ? 50 : 0.5; });
     [total, lateVal].forEach(function (e) { e.addEventListener("input", onChange); });
+    dest.addEventListener("change", function () { destFullDirty = false; });
     [lateMode, absentMode, useDelta, mode, dest, newName].forEach(function (e) { e.addEventListener("change", onChange); });
     newName.addEventListener("input", onChange);
     boxes.forEach(function (c) { c.addEventListener("change", onChange); });
@@ -5027,7 +5165,7 @@ if (document.readyState === "loading") {
 
     try {
       msg.textContent = "กำลังโหลดตารางคะแนน...";
-      await loadTable(); fillDest(); msg.textContent = ""; preview();
+      await Promise.all([loadTable(), window.ScoreFull.load(room).catch(function () {})]); fillDest(); msg.textContent = ""; preview();
     } catch (e) { msg.textContent = "โหลดตารางคะแนนไม่สำเร็จ: " + (e.message || e); preview(); }
     if (!total.value && window.innerWidth > 700) total.focus();
 
@@ -5041,7 +5179,8 @@ if (document.readyState === "loading") {
       }
       if (!isNew && mode.value === "over" && !confirm("เขียนทับคะแนนในช่อง \"" + dest.options[dest.selectedIndex].text + "\" จำนวน " + plan.length + " คน ?")) return;
       if (adding && !confirm("บวกคะแนนเพิ่มเข้าช่อง \"" + dest.options[dest.selectedIndex].text + "\" จำนวน " + plan.length + " คน ?")) return;
-      const controls = [go, closeBtn, xBtn, total, lateMode, lateVal, absentMode, useDelta, dest, newName, mode, allBtn, noneBtn].concat(quickBtns.map(function (q) { return q.b; }), boxes);
+      const fullValue = Number(destFull.value) > 0 ? Number(destFull.value) : null;
+      const controls = [go, closeBtn, xBtn, destFull, total, lateMode, lateVal, absentMode, useDelta, dest, newName, mode, allBtn, noneBtn].concat(quickBtns.map(function (q) { return q.b; }), boxes);
       busy = true;
       controls.forEach(function (c) { c.disabled = true; });
       syncSegs();
@@ -5070,9 +5209,14 @@ if (document.readyState === "loading") {
           } catch (e) { failed.push(jobs[i].name || jobs[i].id); }
         }
         let syncNote = "";
+        const destCol = colOf(colId);
+        if (fullValue && destCol && failed.length < jobs.length) {
+          try { await window.ScoreFull.set(room, destCol.title, fullValue); }
+          catch (e) { syncNote = " · บันทึกคะแนนเต็มไม่สำเร็จ ใส่ที่การ์ดในหน้าจัดการคะแนนได้"; }
+        }
         msg.textContent = "กำลังคิดรวมคะแนนและเกรด...";
         try { if (window.__syncScoreFormulas) await window.__syncScoreFormulas(room); }
-        catch (e) { syncNote = " · ช่องรวม/เกรดยังไม่อัปเดต ให้เปิดตารางคะแนนของห้องนี้หนึ่งครั้ง"; }
+        catch (e) { syncNote += " · ช่องรวม/เกรดยังไม่อัปเดต ให้เปิดตารางคะแนนของห้องนี้หนึ่งครั้ง"; }
         await loadTable(); fillDest(colId); mode.value = "skip"; wcSave(room, cfgNow());
         try { await loadTeacherScores(); } catch (e) {}
         preview();
