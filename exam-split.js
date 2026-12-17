@@ -274,6 +274,11 @@
       ".es-chip{display:flex;align-items:center;min-height:2.5rem;padding:.3rem .75rem;border:1.5px solid #ece8f6;border-radius:.85rem;background:#fff;font-size:.88rem;transition:border-color .12s,background .12s}" +
       ".es-chip.on{border-color:var(--es-fg);background:var(--es-soft);color:var(--es-fg);font-weight:500}" +
       ".es-chip.off{opacity:.45;background:#f3f4f6}" +
+      ".es-chips.es-rows{grid-template-columns:minmax(0,1fr)}" +
+      ".es-rows .es-chip.on{flex-wrap:nowrap;gap:.5rem}" +
+      ".es-rows .es-chip.on>label:first-child{flex:1 1 0}" +
+      ".es-rows .es-chip label:first-child>span{min-width:0;overflow-wrap:anywhere}" +
+      ".es-rows .es-chip label.es-pts input{width:3.4rem}" +
       ".es-chip.on{flex-wrap:wrap;gap:.3rem}" +
       ".es-chip.on>label:first-child{width:auto;flex:1 1 7rem;min-width:0}" +
       ".es-chip label.es-pts{width:auto;flex:none;margin-left:auto;gap:.35rem;display:flex;align-items:center;font-size:.8rem;cursor:text}" +
@@ -434,7 +439,7 @@
     body.appendChild(remain);
 
     body.appendChild(el("div", "es-sub", "ติ๊กงานที่เป็นคะแนนเก็บ" + (p.key === "mid" ? "ก่อนกลางภาค" : "หลังกลางภาค")));
-    var chips = el("div", "es-chips");
+    var chips = el("div", "es-chips es-rows");
     ctx.regularCols.forEach(function (col) {
       var id = String(col.id);
       var on = c.ids.indexOf(id) !== -1;
