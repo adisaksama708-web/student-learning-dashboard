@@ -4404,6 +4404,11 @@ if (document.readyState === "loading") {
     ".tap-card.has-score span.is-empty{color:#9ca3af;background:#f9fafb;border-style:dashed}" +
     "@media (max-width:600px){.tap-card.has-score{grid-template-columns:minmax(0,1fr);grid-template-rows:auto minmax(0,1fr);padding:1px}.tap-card.has-score strong{font-size:.8rem}.tap-card.has-score span{font-size:1rem}}" +
     ".tap-card.is-picked{background:#ede9fe;border-color:#7c3aed;box-shadow:0 0 0 3px #7c3aed inset}" +
+    ".tap-card.is-edited{background:#fde047;border-color:#ca8a04}" +
+    ".tap-card.is-over{background:#fca5a5;border-color:#dc2626}" +
+    ".tap-card.is-over.has-score span{color:#b91c1c;border-color:#dc2626}" +
+    ".tap-full{margin:.15rem 0 0;font-size:.8rem;color:#6b7280}.tap-full b{color:#5b21b6}" +
+    ".tap-legend{display:flex;justify-content:center;gap:.7rem;font-size:.7rem;color:#6b7280;margin-top:.15rem}.tap-legend i{display:inline-block;width:.7rem;height:.7rem;border-radius:.2rem;margin-right:.25rem;vertical-align:-1px;border:1px solid rgba(0,0,0,.2)}" +
     ".tap-pad{display:grid;grid-template-columns:repeat(6,1fr);gap:5px;margin:.25rem auto;max-width:900px}" +
     "@media (min-width:700px){.tap-pad{grid-template-columns:repeat(12,1fr) 2fr}}" +
     ".tap-pad button{border:1px solid #c4b5fd;border-radius:.5rem;background:#fff;color:#1f2937;font:inherit;font-size:1.15rem;font-weight:700;min-height:2.5rem;touch-action:manipulation}" +
@@ -4453,6 +4458,13 @@ if (document.readyState === "loading") {
     columns.forEach(function (c) { select.appendChild(new Option(c.title, String(c.id))); });
     select.value = String(column.id);
     head.appendChild(select);
+    const fullInfo = make("p", "tap-full");
+    head.appendChild(fullInfo);
+    const legend = make("div", "tap-legend");
+    [["#93c47d", "มีคะแนน"], ["#fde047", "แก้แล้ว (รอบนี้)"], ["#fca5a5", "เกินคะแนนเต็ม"]].forEach(function (l) {
+      const s = make("span"); const i = make("i"); i.style.background = l[0]; s.append(i, l[1]); legend.appendChild(s);
+    });
+    head.appendChild(legend);
     const bar = make("div", "tap-bar");
     const count = make("p", "tap-count");
     bar.appendChild(count);
@@ -4506,6 +4518,13 @@ if (document.readyState === "loading") {
 
     const queues = new Map();
     function scoreOf(st) { return clean((st.scores || {})[column.column]); }
+    // คะแนนตอนเปิดหน้านี้ ไว้เทียบว่าใครถูกแก้ในรอบนี้ (ปิดแล้วเปิดใหม่จะนับใหม่)
+    const origs = new Map();
+    list.forEach(function (x) {
+      const st = x.st;
+      columns.forEach(function (c) { origs.set(st.id + "::" + c.id, clean((st.scores || {})[c.column])); });
+    });
+    function fullOf() { return window.ScoreFull ? window.ScoreFull.get(room, column.title) : null; }
 
     function save(st, col, value) {
       const scores = st.scores || (st.scores = {});
@@ -4600,7 +4619,11 @@ if (document.readyState === "loading") {
 
     function card(x, onClick) {
       const value = x === picked && typed !== null ? typed : scoreOf(x.st);
-      const cls = "tap-card has-score" + (x === picked ? " is-picked" : scoreOf(x.st) !== "" ? " is-scored" : "") + (x.st.tapSaving ? " is-saving" : "");
+      const full = fullOf();
+      const over = full && value !== "" && Number(value) > full;
+      const edited = scoreOf(x.st) !== origs.get(x.st.id + "::" + column.id);
+      const cls = "tap-card has-score" + (x === picked ? " is-picked" : scoreOf(x.st) !== "" ? " is-scored" : "") +
+        (edited && x !== picked ? " is-edited" : "") + (over ? " is-over" : "") + (x.st.tapSaving ? " is-saving" : "");
       const b = make("button", cls);
       b.type = "button";
       b.appendChild(make("strong", "", x.no));
@@ -4612,6 +4635,10 @@ if (document.readyState === "loading") {
 
     function render() {
       const left = list.filter(function (x) { return scoreOf(x.st) === ""; });
+      const fullNow = fullOf();
+      fullInfo.replaceChildren();
+      if (fullNow) { fullInfo.append("คะแนนเต็ม "); fullInfo.appendChild(make("b", "", String(fullNow))); fullInfo.append(" คะแนน"); }
+      else fullInfo.textContent = "ยังไม่ได้ตั้งคะแนนเต็มของช่องนี้ (ตั้งที่การ์ดในหน้าจัดการคะแนน)";
       count.textContent = "มีคะแนน " + (list.length - left.length) + " คน · เหลือ " + left.length + " คน";
       modeButtons.forEach(function (m) { m.el.setAttribute("aria-pressed", String(mode === m.key)); });
       modes.style.display = summary ? "none" : "";
