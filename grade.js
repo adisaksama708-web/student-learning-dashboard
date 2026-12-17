@@ -8,10 +8,10 @@
 
   var PREFIX = "__grade__:";
   var SECTIONS = [
-    { key: "pre", label: "1. ก่อนกลางภาค", short: "ก่อนกลางภาค", many: true, bg: "#eef2ff" },
-    { key: "mid", label: "2. กลางภาค", short: "กลางภาค", many: false, bg: "#dbeafe" },
-    { key: "post", label: "3. หลังกลางภาค", short: "หลังกลางภาค", many: true, bg: "#fef3c7" },
-    { key: "fin", label: "4. ปลายภาค", short: "ปลายภาค", many: false, bg: "#fce7f3" }
+    { key: "pre", label: "ก่อนกลางภาค", short: "ก่อนกลางภาค", many: true, bg: "#eef2ff" },
+    { key: "mid", label: "กลางภาค", short: "กลางภาค", many: false, bg: "#dbeafe" },
+    { key: "post", label: "หลังกลางภาค", short: "หลังกลางภาค", many: true, bg: "#fef3c7" },
+    { key: "fin", label: "ปลายภาค", short: "ปลายภาค", many: false, bg: "#fce7f3" }
   ];
   var PARTS = [
     { key: "mid", label: "กลางภาค", ind: "pre", exam: "mid" },
@@ -202,8 +202,8 @@
     PARTS.forEach(function (part) {
       var c = cards[part.key], L = part.label;
       var before = part.key === "mid" ? "ก่อนกลางภาค" : "หลังกลางภาค";
-      if (!c.full || !c.exam) { out.problems.push(L + ": กรอกคะแนน" + before + "และคะแนน" + L + "ในข้อ 1"); return; }
-      if (!c.ids.length) { out.problems.push(L + ": ติ๊กงานที่เป็นคะแนนเก็บ" + before + "ในข้อ 3"); return; }
+      if (!c.full || !c.exam) { out.problems.push(L + ": กรอกคะแนน" + before + "และคะแนน" + L + "ในการ์ดตั้งค่าคะแนน"); return; }
+      if (!c.ids.length) { out.problems.push(L + ": ติ๊กงานที่เป็นคะแนนเก็บ" + before + "ในการ์ดตัดคะแนนตามตัวชี้วัด"); return; }
       var cf = c.full - c.exam, pts;
       if (c.ind.length) {
         pts = c.ind.map(function (x) { return x.pts; });
@@ -217,7 +217,7 @@
       var noFull = c.ids.filter(function (id) { return !(out.f[id] > 0); });
       if (noFull.length) { out.problems.push(L + ": ใส่คะแนนเต็มของช่อง " + noFull.map(colTitle).join(", ")); return; }
       var ex = c.examCol || "";
-      if (!ex) out.problems.push(L + ": ยังไม่ได้เลือกคะแนนสอบ" + L + "ในข้อ 2 ตอนนี้คะแนนสอบยังว่าง");
+      if (!ex) out.problems.push(L + ": ยังไม่ได้เลือกคะแนนสอบ" + L + "ในการ์ดเลือกคะแนนสอบ ตอนนี้คะแนนสอบยังว่าง");
       else {
         var exCol = ctx.cols.filter(function (x) { return String(x.id) === ex; })[0];
         var over = exCol ? ctx.students.filter(function (st) { return numberIn(st, exCol) > c.exam; }).length : 0;
@@ -274,7 +274,12 @@
     ".gb-table{border-collapse:separate;border-spacing:0;width:100%;text-align:center}",
     ".gb-table th,.gb-table td{border-right:1px solid #eee;border-bottom:1px solid #eee;padding:.5rem .4rem}",
     ".gb-table th{font-size:.78rem;font-weight:600;line-height:1.35}",
-    ".gb-table .nm{text-align:left;min-width:9rem;max-width:14rem}",
+    ".gb-table .nm{text-align:left;min-width:9rem;white-space:nowrap}",
+    "#teacher-scores-head th:nth-child(3),#teacher-scores-body td:nth-child(3),#teacher-scores-body td:nth-child(3) *{white-space:nowrap}",
+    "#teacher-room-detail[data-mode=grade] #teacher-exam-split-panel{box-sizing:border-box;border:1.5px solid #ddd6fe;border-radius:1.1rem;background:#faf8ff;padding:1rem;margin-bottom:.9rem}",
+    "#teacher-room-detail[data-mode=grade] #teacher-exam-split-panel{grid-template-columns:repeat(2,minmax(0,1fr))!important}",
+    "@media (max-width:640px){#teacher-room-detail[data-mode=grade] #teacher-exam-split-panel{grid-template-columns:minmax(0,1fr)!important}}",
+    "#teacher-room-detail[data-mode=grade] #teacher-exam-split-panel::before{content:'ตัดคะแนนตามตัวชี้วัด';grid-column:1/-1;display:block;font-size:1.05rem;font-weight:600;color:#4c1d95}",
     ".gb-table .sum{background:#f3e8ff;font-weight:700}",
     ".gb-table .na{color:#c0c4cc}",
     ".gb-sec{box-sizing:border-box;border:1.5px solid #e9e2fb;border-radius:1rem;padding:.8rem;margin-bottom:.8rem}",
@@ -324,7 +329,7 @@
 
     // ข้อ 1: แบ่งคะแนนภาพรวม
     var c1 = p.appendChild(h("div", "gb-card"));
-    c1.appendChild(h("h4", "gb-h", "1. ตั้งค่าคะแนน"));
+    c1.appendChild(h("h4", "gb-h", "ตั้งค่าคะแนน"));
     var grid = c1.appendChild(h("div", "gb-grid"));
     var inputs = {};
     [["pre", "คะแนนก่อนกลางภาค", cards.mid.collect], ["mid", "คะแนนกลางภาค", cards.mid.exam],
@@ -358,7 +363,7 @@
 
     // ข้อ 2: ช่องไหนคือคะแนนสอบ
     var c2 = p.appendChild(h("div", "gb-card"));
-    c2.appendChild(h("h4", "gb-h", "2. เลือกคะแนนสอบกลางภาคและปลายภาค"));
+    c2.appendChild(h("h4", "gb-h", "เลือกคะแนนสอบกลางภาคและปลายภาค"));
     var g2 = c2.appendChild(h("div", "gb-grid"));
     PARTS.forEach(function (part) {
       var lab = g2.appendChild(h("label", "gb-field"));
@@ -379,7 +384,6 @@
       });
     });
 
-    p.appendChild(h("h4", "gb-h", "3. ตัดคะแนนตามตัวชี้วัด")).style.margin = ".4rem 0 .6rem";
   }
 
   function renderResult(p) {
@@ -403,14 +407,15 @@
           var f = lab.appendChild(h("input"));
           f.type = "number"; f.min = "0"; f.step = "any";
           f.value = live.f[id] == null ? "" : live.f[id];
-          f.addEventListener("change", function () { analyzed = false; setFull(id, f.value); renderResult(p); });
+          f.addEventListener("change", function () { analyzed = false; setFull(id, f.value); renderResult(panels().res); });
         });
       }
     }
 
+    p = p.appendChild(h("div", "gb-card"));
+    p.appendChild(h("h4", "gb-h", "ตารางคะแนน"));
     var bar = p.appendChild(h("div", "gb-bar"));
-    bar.style.marginTop = ".2rem";
-    bar.appendChild(btn("วิเคราะห์", "gb-btn pri", function () { analyzed = true; renderResult(p); }));
+    bar.appendChild(btn("วิเคราะห์", "gb-btn pri", function () { analyzed = true; renderResult(panels().res); }));
     var calc = analyzed && live.cfg ? makeCalc(live.cfg, ctx.cols) : null;
     if (calc) {
       bar.appendChild(h("span", "gb-sp"));
@@ -591,6 +596,13 @@
     ctx = context;
     render();
   }
+  function showResult() {
+    if (!ctx) return;
+    analyzed = true;
+    var res = panels().res;
+    renderResult(res);
+    res.scrollIntoView({ behavior: "smooth", block: "start" });
+  }
   function refresh() { if (ctx && !quiet) { analyzed = false; render(); } }
 
   // ---------- ปุ่ม "ตัดเกรด" ในเมนูห้อง ----------
@@ -632,5 +644,5 @@
     scoresBtn.insertAdjacentElement("afterend", b);
   }
 
-  window.GradeBook = { resolve: resolve, attach: attach, refresh: refresh, indicatorScores: indicatorScores };
+  window.GradeBook = { resolve: resolve, attach: attach, refresh: refresh, showResult: showResult, indicatorScores: indicatorScores };
 })();
