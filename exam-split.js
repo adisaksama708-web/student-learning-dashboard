@@ -55,6 +55,7 @@
         exam: posInt(s.exam),
         examCol: s.examCol && valid[String(s.examCol)] ? String(s.examCol) : "",
         picked: !!s.picked,
+        w: s.w && typeof s.w === "object" ? s.w : {},
         ids: (Array.isArray(s.ids) ? s.ids.map(String) : []).filter(function (id) { return valid[id]; }),
         ind: (Array.isArray(s.ind) ? s.ind : []).map(function (x) {
           return { name: String((x && x.name) || ""), pts: posInt(x && x.pts) || 1 };
@@ -273,6 +274,17 @@
       ".es-chip{display:flex;align-items:center;min-height:2.5rem;padding:.3rem .75rem;border:1.5px solid #ece8f6;border-radius:.85rem;background:#fff;font-size:.88rem;transition:border-color .12s,background .12s}" +
       ".es-chip.on{border-color:var(--es-fg);background:var(--es-soft);color:var(--es-fg);font-weight:500}" +
       ".es-chip.off{opacity:.45;background:#f3f4f6}" +
+      ".es-chip.on{flex-wrap:wrap;gap:.3rem}" +
+      ".es-chip.on>label:first-child{width:auto;flex:1 1 7rem;min-width:0}" +
+      ".es-chip label.es-pts{width:auto;flex:none;margin-left:auto;gap:.35rem;display:flex;align-items:center;font-size:.8rem;cursor:text}" +
+      ".es-pts input{box-sizing:border-box;width:3.8rem;min-height:2.1rem;padding:.2rem;border:1.5px solid var(--es-fg);border-radius:.55rem;background:#fff;text-align:center;font:inherit;color:#1f2937}" +
+      ".es-picked{margin:.6rem 0 0;padding:.55rem .8rem;border-radius:.75rem;font-weight:500}" +
+      ".es-picked[hidden]{display:none}" +
+      ".es-picked.ok{background:#dcfce7;color:#166534}.es-picked.no{background:#fef3c7;color:#92400e}.es-picked.over{background:#fef2f2;color:#991b1b}" +
+      ".es-works{margin:.75rem 0;padding:.75rem .9rem;border-radius:.9rem;background:var(--es-soft)}" +
+      ".es-works b{color:var(--es-fg);font-weight:600}" +
+      ".es-works ul{list-style:none;margin:.5rem 0;padding:0;display:grid;gap:.35rem}" +
+      ".es-works li{display:flex;justify-content:space-between;gap:.75rem;padding:.45rem .7rem;border-radius:.65rem;background:#fff}" +
       ".es-chip label{display:flex;align-items:center;gap:.55rem;width:100%;cursor:pointer}" +
       ".es-chip.off label{cursor:not-allowed}" +
       ".es-chip input[type=checkbox]{width:1.1rem;height:1.1rem;flex:none;margin:0;accent-color:var(--es-fg)}" +
@@ -434,6 +446,7 @@
       cb.type = "checkbox"; cb.checked = on; cb.disabled = taken;
       cb.addEventListener("change", function () {
         c.ids = c.ids.filter(function (x) { return x !== id; });
+        if (!cb.checked) delete c.w[id];
         if (cb.checked) {
           c.ids.push(id);
           if (c.examCol === id) c.examCol = ""; // ติ๊กเป็นคะแนนเก็บแล้ว ไม่ใช่ช่องคะแนนสอบ
@@ -442,9 +455,27 @@
       });
       lbl.append(cb, el("span", null, col.title));
       chip.appendChild(lbl);
+      if (on && window.GradeBook) {
+        var pw = el("label", "es-pts");
+        pw.appendChild(el("span", null, "ให้"));
+        var wi = document.createElement("input");
+        wi.type = "number"; wi.min = "0"; wi.step = "any"; wi.inputMode = "decimal";
+        var cur = window.GradeBook.weightOf(c, id);
+        wi.value = cur == null ? "" : cur;
+        wi.setAttribute("aria-label", "ให้ " + col.title + " กี่คะแนน");
+        wi.addEventListener("input", function () {
+          if (Number(wi.value) > 0) c.w[id] = Number(wi.value); else delete c.w[id];
+          save(); refreshCards();
+        });
+        pw.append(wi, el("span", null, "คะแนน"));
+        chip.appendChild(pw);
+      }
       chips.appendChild(chip);
     });
     body.appendChild(chips);
+    var picked = el("p", "es-picked");
+    picked.hidden = true;
+    body.appendChild(picked);
 
     body.appendChild(el("div", "es-sub", "ตัวชี้วัด"));
     var indRow = el("div", "es-row");
@@ -458,7 +489,7 @@
     body.appendChild(status);
     var dbRow = el("div", "es-row");
     body.appendChild(dbRow);
-    ui[p.key] = { summary: summary, badge: badge, remain: remain, indBtn: indBtn, status: status, dbRow: dbRow };
+    ui[p.key] = { picked: picked, summary: summary, badge: badge, remain: remain, indBtn: indBtn, status: status, dbRow: dbRow };
     return card;
   }
 
@@ -486,6 +517,13 @@
       } else {
         u.remain.className = "es-remain";
         u.remain.textContent = "กรอกคะแนน" + (p.key === "mid" ? "ก่อนกลางภาคและกลางภาค" : "หลังกลางภาคและปลายภาค") + "ในช่อง ตั้งค่าคะแนน ด้านบนก่อน";
+      }
+
+      var info = window.GradeBook && window.GradeBook.pickedInfo(p.key);
+      u.picked.hidden = !info || !c.ids.length;
+      if (info) {
+        u.picked.className = "es-picked " + info.tone;
+        u.picked.textContent = info.text;
       }
 
       var isum = indSum(p.key);
@@ -637,7 +675,26 @@
     head.append(badgeIcon, titles, xBtn);
     modal.appendChild(head);
 
-    modal.appendChild(el("p", "es-desc", "ตัวชี้วัดคิดจากคะแนนเก็บเท่านั้น กำหนดคะแนนของแต่ละตัวชี้วัดให้รวมเท่าคะแนนเก็บ แล้วกด วิเคราะห์คะแนน เพื่อดูตัวอย่าง ระบบจะเฉลี่ยคะแนนที่นักเรียนได้จริงไปตามตัวชี้วัด เป็นจำนวนเต็มทั้งหมด"));
+    modal.appendChild(el("p", "es-desc", "ตัวชี้วัดคิดจากคะแนนเก็บเท่านั้น ระบบจะเอาเฉพาะคะแนนของงานที่เลือกไว้ มาเฉลี่ยให้ตัวชี้วัดเป็นจำนวนเต็ม กด วิเคราะห์คะแนน เพื่อดูตัวอย่าง"));
+
+    var works = el("div", "es-works");
+    works.appendChild(el("b", null, "งานที่นำมาเฉลี่ยกับตัวชี้วัด"));
+    if (!c.ids.length) works.appendChild(el("p", null, "ยังไม่ได้ติ๊กงาน ปิดหน้าต่างนี้แล้วติ๊กงานในการ์ด" + p.label + "ก่อน"));
+    else {
+      var ul = el("ul");
+      c.ids.forEach(function (id) {
+        var col = ctx.regularCols.filter(function (x) { return String(x.id) === id; })[0];
+        if (!col) return;
+        var wv = window.GradeBook ? window.GradeBook.weightOf(c, id) : null;
+        var li = el("li");
+        li.append(el("span", null, col.title), el("span", null, wv == null ? "ยังไม่ได้ใส่คะแนน" : wv + " คะแนน"));
+        ul.appendChild(li);
+      });
+      works.appendChild(ul);
+      var wi0 = window.GradeBook && window.GradeBook.pickedInfo(p.key);
+      if (wi0) works.appendChild(el("span", null, wi0.text));
+    }
+    modal.appendChild(works);
 
     var quick = el("div", "es-row es-panel");
     quick.appendChild(el("span", "es-label", "แบ่งอัตโนมัติ จำนวนตัวชี้วัด"));
@@ -908,6 +965,8 @@
       if (!c.ind.length) { say("เพิ่มตัวชี้วัดก่อน", true); return; }
       var why = whyNotReady(p.key, p.label);
       if (why) { say(why, true); return; }
+      var bad = window.GradeBook && window.GradeBook.partProblem(p.key);
+      if (bad) { say(bad, true); return; }
       built = true;
       result = ctx.students.map(function (st) { return indScores(st, p.key); });
       analyzed = true;
