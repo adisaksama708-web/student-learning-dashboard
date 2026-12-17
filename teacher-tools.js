@@ -422,7 +422,7 @@
   style.textContent = css;
   document.head.appendChild(style);
 
-  var tc = makeCard("teacher-today-card", "วันนี้ต้องทำอะไร", "", "tt-part");
+  var tc = makeCard("teacher-today-card", "ติดตามงานและคะแนนที่เลยกำหนด", "", "tt-part");
   tc.btns.appendChild(btn("รีเฟรช", "teacher-tool-button", loadToday));
   today.body = tc.body;
   today.sub = tc.sub;
