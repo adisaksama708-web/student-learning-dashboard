@@ -52,7 +52,8 @@
       var r = list[i], p = { p_token: t, p_subject: r.subject, p_room: String(r.room) };
       return Promise.all([
         supabaseRpc("dash_teacher_get_room_work", p),
-        supabaseRpc("dash_teacher_get_room_scores", p)
+        supabaseRpc("dash_teacher_get_room_scores", p),
+        window.ScoreFull ? window.ScoreFull.load(r).catch(function () {}) : null
       ]).then(function (res) {
         if (!res[0] || !Array.isArray(res[0].assignments) || !Array.isArray(res[0].students) ||
             !res[1] || !Array.isArray(res[1].columns) || !Array.isArray(res[1].students)) {
@@ -243,6 +244,8 @@
   }
   function maxKey(room, col) { return "teacherScoreMax:" + room.subject + ":" + room.room + ":" + itemId(col); }
   function maxOf(room, col) {
+    var set = window.ScoreFull && window.ScoreFull.get(room, col.title);
+    if (set) return set;
     var v = null;
     try { v = localStorage.getItem(maxKey(room, col)); } catch (e) {}
     if (v !== null && v !== "" && Number(v) >= 0) return Number(v);
