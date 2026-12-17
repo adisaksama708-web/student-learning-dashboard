@@ -80,6 +80,20 @@
     return Math.min(max, Math.max(0, Math.round(raw * max / full + 1e-9)));
   }
 
+  // คะแนนเก็บที่ได้: แต่ละงาน (ได้ / เต็ม) x คะแนนที่ครูให้งานนั้น แล้วรวมกัน ไม่ขยายให้เต็มคะแนนเก็บ
+  function weighted(student, ids, w, f, byId) {
+    var sum = 0;
+    ids.forEach(function (id) {
+      var ratio = numberIn(student, byId[id]) / Number(f[id]);
+      sum += Math.min(1, Math.max(0, ratio)) * Number(w[id]);
+    });
+    return Math.round(sum + 1e-9);
+  }
+  function collected(student, x, f, byId) {
+    // ค่าที่บันทึกไว้ก่อนมีช่อง "ให้กี่คะแนน" ยังคิดแบบเดิม จนกว่าครูจะบันทึกใหม่
+    return x.w ? weighted(student, x.ids, x.w, f, byId) : scaled(student, x.ids, x.full - x.exam, f, byId);
+  }
+
   // กระจายเป็นจำนวนเต็มตามสัดส่วน (วิธีเศษมากสุด) ผลรวมเท่ากับ total เสมอ
   function allocate(total, pts) {
     var sum = pts.reduce(function (a, b) { return a + b; }, 0);
@@ -104,12 +118,11 @@
         var x = cfg.p[part.key];
         if (!x) return;
         if (!usable(x.ids) || (x.ex && !byId[x.ex])) { ok = false; return; }
-        var collectFull = x.full - x.exam;
         x.pts.forEach(function (p, i) {
           items.push({ sec: part.ind, name: "ตัวชี้วัด " + (i + 1), m: p });
         });
         fns.push(function (st) {
-          return x.ids.length ? allocate(scaled(st, x.ids, collectFull, cfg.f, byId), x.pts) : x.pts.map(function () { return null; });
+          return x.ids.length ? allocate(collected(st, x, cfg.f, byId), x.pts) : x.pts.map(function () { return null; });
         });
         items.push({ sec: part.exam, name: "สอบ", m: x.exam });
         // คะแนนสอบใช้ตามที่กรอกจริง ไม่ปรับสัดส่วน
@@ -196,7 +209,7 @@
   // อ่านสิ่งที่ครูติ๊กไว้ในการ์ดกลางภาค/ปลายภาค แล้วแปลงเป็นค่าตั้งของตารางตัดเกรด
   function fromCards() {
     var cards = window.ExamSplit && window.ExamSplit.config();
-    var out = { cfg: null, problems: [], f: fulls(), parts: {} };
+    var out = { cfg: null, problems: [], f: fulls(), parts: {}, block: false };
     if (!cards) return out;
     var p = {}, f = {}, any = false;
     PARTS.forEach(function (part) {
@@ -216,6 +229,14 @@
       }
       var noFull = c.ids.filter(function (id) { return !(out.f[id] > 0); });
       if (noFull.length) { out.problems.push(L + ": ใส่คะแนนเต็มของช่อง " + noFull.map(colTitle).join(", ")); return; }
+      var sumW = pickedSum(c), w = {};
+      if (sumW > cf) {
+        out.problems.push(L + ": งานที่เลือกรวม " + sumW + " คะแนน เกินคะแนนเก็บ " + cf + " ลดคะแนนที่ให้บางงานลงก่อน");
+        out.block = true;
+        return;
+      }
+      if (sumW < cf) out.problems.push(L + ": งานที่เลือกรวม " + sumW + " จากคะแนนเก็บ " + cf + " ยังขาดอีก " + Math.round((cf - sumW) * 100) / 100 + " คะแนน");
+      c.ids.forEach(function (id) { w[id] = weightOf(c, id); });
       var ex = c.examCol || "";
       if (!ex) out.problems.push(L + ": ยังไม่ได้เลือกคะแนนสอบ" + L + "ในการ์ดเลือกคะแนนสอบ ตอนนี้คะแนนสอบยังว่าง");
       else {
@@ -224,7 +245,7 @@
         if (over) out.problems.push(L + ": มี " + over + " คนที่คะแนนสอบมากกว่า " + c.exam + " ลองเช็กช่อง " + colTitle(ex));
       }
       c.ids.forEach(function (id) { f[id] = out.f[id]; });
-      p[part.key] = { full: c.full, exam: c.exam, ids: c.ids.slice(), ex: ex, pts: pts };
+      p[part.key] = { full: c.full, exam: c.exam, ids: c.ids.slice(), w: w, ex: ex, pts: pts };
       out.parts[part.key] = p[part.key];
       any = true;
     });
@@ -239,7 +260,34 @@
     if (!x) return null;
     var byId = {}, f = fulls();
     ctx.cols.forEach(function (c) { byId[String(c.id)] = c; });
-    return allocate(scaled(student, x.ids, x.full - x.exam, f, byId), x.pts);
+    return allocate(collected(student, x, f, byId), x.pts);
+  }
+
+  // คะแนนที่ครูให้งานนี้ (ถ้ายังไม่ได้ใส่ ใช้คะแนนเต็มจากชื่องาน)
+  function weightOf(part, id) {
+    if (part.w && Number(part.w[id]) > 0) return Number(part.w[id]);
+    var f = ctx ? fulls()[id] : null;
+    return f > 0 ? f : null;
+  }
+  function pickedSum(c) {
+    return Math.round(c.ids.reduce(function (a, id) { return a + (weightOf(c, id) || 0); }, 0) * 100) / 100;
+  }
+  function pickedInfo(pk) {
+    var cards = window.ExamSplit && window.ExamSplit.config();
+    if (!ctx || !cards) return null;
+    var c = cards[pk], s = pickedSum(c), cf = c.full && c.exam ? c.full - c.exam : null;
+    if (!cf) return { tone: "no", text: "เลือกไปแล้ว " + s + " คะแนน" };
+    if (s === cf) return { tone: "ok", text: "เลือกไปแล้ว " + s + " จาก " + cf + " คะแนน ครบแล้ว" };
+    if (s < cf) return { tone: "no", text: "เลือกไปแล้ว " + s + " จาก " + cf + " คะแนน · ยังขาดอีก " + Math.round((cf - s) * 100) / 100 };
+    return { tone: "over", text: "เลือกไปแล้ว " + s + " จาก " + cf + " คะแนน · เกินมา " + Math.round((s - cf) * 100) / 100 + " ลดคะแนนที่ให้บางงานลงก่อน" };
+  }
+  function partProblem(pk) {
+    var cards = window.ExamSplit && window.ExamSplit.config();
+    if (!ctx || !cards) return null;
+    var live = fromCards();
+    if (live.parts[pk]) return null;
+    var L = pk === "mid" ? "กลางภาค" : "ปลายภาค";
+    return live.problems.filter(function (t) { return t.indexOf(L + ":") === 0; })[0] || null;
   }
 
   // ---------- หน้าตา ----------
@@ -439,7 +487,7 @@
     } else if (saved.state === "ok") {
       row.appendChild(h("span", "gb-none", same || !live.cfg ? "ตอนนี้รวมและเกรดที่นักเรียนเห็น คิดจากหน้าตัดเกรด" : "ที่ตั้งไว้ตอนนี้ต่างจากที่บันทึกไว้ นักเรียนยังเห็นเกรดชุดเดิม"));
     }
-    if (calc && !same && saved.state !== "unknown") {
+    if (calc && !same && !live.block && saved.state !== "unknown") {
       var sb = row.appendChild(btn("ใช้ตารางนี้เป็นเกรดที่นักเรียนเห็น", "gb-btn", function () { save(sb, live.cfg); }));
     }
     if (saved.state === "ok" || saved.state === "broken") {
@@ -644,5 +692,5 @@
     scoresBtn.insertAdjacentElement("afterend", b);
   }
 
-  window.GradeBook = { resolve: resolve, attach: attach, refresh: refresh, showResult: showResult, indicatorScores: indicatorScores };
+  window.GradeBook = { resolve: resolve, attach: attach, refresh: refresh, showResult: showResult, indicatorScores: indicatorScores, weightOf: weightOf, pickedInfo: pickedInfo, partProblem: partProblem };
 })();
