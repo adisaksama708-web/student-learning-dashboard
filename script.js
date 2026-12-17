@@ -4936,13 +4936,7 @@ if (document.readyState === "loading") {
     const s4 = section(4, "ส่งเข้าช่องคะแนนไหน");
     const destField = el("div"); destField.append(lab("ช่องปลายทาง"), dest);
     const modeField = el("div"); modeField.append(lab("ถ้าช่องนั้นมีคะแนนอยู่แล้ว"), seg(mode, { skip: "ข้ามที่มีแล้ว", over: "เขียนทับ", add: "บวกเพิ่ม" }), modeHint);
-    const destFull = el("input", "wc-input"); destFull.type = "number"; destFull.min = "0"; destFull.step = "any"; destFull.inputMode = "decimal";
-    destFull.placeholder = "เช่น 15";
-    let destFullDirty = false;
-    destFull.addEventListener("input", function () { destFullDirty = true; });
-    const destFullWrap = el("div", "wc-input-wrap"); destFullWrap.append(destFull, el("span", "wc-unit", "คะแนน"));
-    const destFullField = el("div"); destFullField.append(lab("ช่องนี้คะแนนเต็มเท่าไหร่ (นักเรียนจะเห็น)"), destFullWrap);
-    s4.root.append(destField, newName, destFullField, modeField);
+    s4.root.append(destField, newName, modeField);
 
     // ---------- 5) ตัวอย่างผล ----------
     const stats = el("div", "wc-stats");
@@ -4999,7 +4993,6 @@ if (document.readyState === "loading") {
       lateLabelText.textContent = cfg.lateMode === "pct" ? "ได้กี่เปอร์เซ็นต์ของชิ้นนั้น" : "หักชิ้นละกี่คะแนน";
       lateUnit.textContent = cfg.lateMode === "pct" ? "%" : "คะแนน";
       const col = isNew ? null : colOf(dest.value);
-      if (!destFullDirty) destFull.value = (col && window.ScoreFull.get(room, col.title)) || (how === "add" ? "" : cfg.total || "");
       const added = how === "add" && col ? wcReadAdded(room, col.id) : {};
       const oldOf = {};
       (table.students || []).forEach(function (s) { oldOf[String(s.id)] = col ? s.scores && s.scores[col.column] : ""; });
@@ -5151,7 +5144,6 @@ if (document.readyState === "loading") {
     // เปลี่ยนโหมดส่งช้า → ตั้งค่าเริ่มต้นของโหมดนั้นก่อน แล้วค่อยคำนวณใหม่
     lateMode.addEventListener("change", function () { lateVal.value = lateMode.value === "pct" ? 50 : 0.5; });
     [total, lateVal].forEach(function (e) { e.addEventListener("input", onChange); });
-    dest.addEventListener("change", function () { destFullDirty = false; });
     [lateMode, absentMode, useDelta, mode, dest, newName].forEach(function (e) { e.addEventListener("change", onChange); });
     newName.addEventListener("input", onChange);
     boxes.forEach(function (c) { c.addEventListener("change", onChange); });
@@ -5179,8 +5171,9 @@ if (document.readyState === "loading") {
       }
       if (!isNew && mode.value === "over" && !confirm("เขียนทับคะแนนในช่อง \"" + dest.options[dest.selectedIndex].text + "\" จำนวน " + plan.length + " คน ?")) return;
       if (adding && !confirm("บวกคะแนนเพิ่มเข้าช่อง \"" + dest.options[dest.selectedIndex].text + "\" จำนวน " + plan.length + " คน ?")) return;
-      const fullValue = Number(destFull.value) > 0 ? Number(destFull.value) : null;
-      const controls = [go, closeBtn, xBtn, destFull, total, lateMode, lateVal, absentMode, useDelta, dest, newName, mode, allBtn, noneBtn].concat(quickBtns.map(function (q) { return q.b; }), boxes);
+      // คะแนนเต็มของช่อง = คะแนนเก็บเต็มด้านบน (บวกเพิ่มเข้าช่องเดิม ไม่เปลี่ยนคะแนนเต็มของช่องนั้น)
+      const fullValue = !adding && cfg.total > 0 ? cfg.total : null;
+      const controls = [go, closeBtn, xBtn, total, lateMode, lateVal, absentMode, useDelta, dest, newName, mode, allBtn, noneBtn].concat(quickBtns.map(function (q) { return q.b; }), boxes);
       busy = true;
       controls.forEach(function (c) { c.disabled = true; });
       syncSegs();
