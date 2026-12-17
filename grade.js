@@ -18,7 +18,8 @@
     { key: "final", label: "ปลายภาค", ind: "post", exam: "fin" }
   ];
   var ctx = null;       // ข้อมูลห้องที่เปิดอยู่
-  var formOpen = false; // กำลังเปิดฟอร์มเลือกช่องสอบ
+  var analyzed = false; // ครูกด "วิเคราะห์" แล้วหรือยัง
+  var quiet = false;    // กำลังพิมพ์ในช่องตั้งค่า ไม่ต้องวาดส่วนบนใหม่
 
   function h(tag, cls, text) {
     var n = document.createElement(tag);
@@ -102,7 +103,7 @@
       PARTS.forEach(function (part) {
         var x = cfg.p[part.key];
         if (!x) return;
-        if (!usable(x.ids.concat(x.ex ? [x.ex] : []))) { ok = false; return; }
+        if (!usable(x.ids) || (x.ex && !byId[x.ex])) { ok = false; return; }
         var collectFull = x.full - x.exam;
         x.pts.forEach(function (p, i) {
           items.push({ sec: part.ind, name: "ตัวชี้วัด " + (i + 1), m: p });
@@ -111,7 +112,8 @@
           return x.ids.length ? allocate(scaled(st, x.ids, collectFull, cfg.f, byId), x.pts) : x.pts.map(function () { return null; });
         });
         items.push({ sec: part.exam, name: "สอบ", m: x.exam });
-        fns.push(function (st) { return [x.ex ? scaled(st, [x.ex], x.exam, cfg.f, byId) : null]; });
+        // คะแนนสอบใช้ตามที่กรอกจริง ไม่ปรับสัดส่วน
+        fns.push(function (st) { return [x.ex ? numberIn(st, byId[x.ex]) : null]; });
       });
     } else {
       SECTIONS.forEach(function (sec) {
@@ -128,7 +130,7 @@
     }
     return {
       state: "ok", cfg: cfg, items: items, scores: scores,
-      total: function (st) { return scores(st).reduce(function (a, b) { return a + (b || 0); }, 0); }
+      total: function (st) { return Math.round(scores(st).reduce(function (a, b) { return a + (b || 0); }, 0) * 100) / 100; }
     };
   }
 
@@ -199,8 +201,9 @@
     var p = {}, f = {}, any = false;
     PARTS.forEach(function (part) {
       var c = cards[part.key], L = part.label;
-      if (!c.ids.length) { out.problems.push(L + ": ติ๊กช่องคะแนนที่อยู่ใน" + L); return; }
-      if (!c.full || !c.exam || c.exam >= c.full) { out.problems.push(L + ": ใส่คะแนนเต็มและคะแนนสอบให้ถูกต้อง"); return; }
+      var before = part.key === "mid" ? "ก่อนกลางภาค" : "หลังกลางภาค";
+      if (!c.full || !c.exam) { out.problems.push(L + ": กรอกคะแนน" + before + "และคะแนน" + L + "ในข้อ 1"); return; }
+      if (!c.ids.length) { out.problems.push(L + ": ติ๊กงานที่เป็นคะแนนเก็บ" + before + "ในข้อ 3"); return; }
       var cf = c.full - c.exam, pts;
       if (c.ind.length) {
         pts = c.ind.map(function (x) { return x.pts; });
@@ -212,11 +215,15 @@
         for (var i = 0; i < n; i++) pts.push(each + (i < extra ? 1 : 0));
       }
       var noFull = c.ids.filter(function (id) { return !(out.f[id] > 0); });
-      if (noFull.length) { out.problems.push(L + ": กด “ตั้งค่าช่องคะแนน” แล้วใส่คะแนนเต็มของ " + noFull.map(colTitle).join(", ")); return; }
+      if (noFull.length) { out.problems.push(L + ": ใส่คะแนนเต็มของช่อง " + noFull.map(colTitle).join(", ")); return; }
       var ex = c.examCol || "";
-      if (!ex) out.problems.push(L + ": ยังไม่ได้เลือกช่องคะแนนสอบ (กด “ตั้งค่าช่องคะแนน”) ตอนนี้คะแนนสอบยังว่าง");
-      else if (!(out.f[ex] > 0)) { out.problems.push(L + ": ใส่คะแนนเต็มของช่อง " + colTitle(ex)); ex = ""; }
-      c.ids.concat(ex ? [ex] : []).forEach(function (id) { f[id] = out.f[id]; });
+      if (!ex) out.problems.push(L + ": ยังไม่ได้เลือกคะแนนสอบ" + L + "ในข้อ 2 ตอนนี้คะแนนสอบยังว่าง");
+      else {
+        var exCol = ctx.cols.filter(function (x) { return String(x.id) === ex; })[0];
+        var over = exCol ? ctx.students.filter(function (st) { return numberIn(st, exCol) > c.exam; }).length : 0;
+        if (over) out.problems.push(L + ": มี " + over + " คนที่คะแนนสอบมากกว่า " + c.exam + " ลองเช็กช่อง " + colTitle(ex));
+      }
+      c.ids.forEach(function (id) { f[id] = out.f[id]; });
       p[part.key] = { full: c.full, exam: c.exam, ids: c.ids.slice(), ex: ex, pts: pts };
       out.parts[part.key] = p[part.key];
       any = true;
@@ -237,14 +244,25 @@
 
   // ---------- หน้าตา ----------
   var css = [
-    "#teacher-room-detail:not([data-mode=grade]) #teacher-grade-panel,#teacher-room-detail:not([data-mode=grade]) #teacher-exam-split-panel{display:none!important}",
+    "#teacher-room-detail:not([data-mode=grade]) #teacher-grade-panel,#teacher-room-detail:not([data-mode=grade]) #teacher-grade-result,#teacher-room-detail:not([data-mode=grade]) #teacher-exam-split-panel{display:none!important}",
     "#teacher-room-detail[data-gb-calc] #teacher-scores-control-panel::after{content:'ห้องนี้ใช้คะแนนรวมจากหน้าตัดเกรดอยู่ ช่องรวมคะแนนจึงยังไม่มีผล เปลี่ยนกลับได้ในหน้าตัดเกรด';display:block;padding:0 1rem .75rem;font-size:.78rem;color:#92400e}",
     "#teacher-room-detail[data-mode=grade] #teacher-scores-view:not(.hidden){display:flex!important;flex-direction:column}",
     "#teacher-room-detail[data-mode=grade] #teacher-scores-view>:first-child{order:-3}",
-    "#teacher-room-detail[data-mode=grade] #teacher-exam-split-panel{order:-2}",
-    "#teacher-room-detail[data-mode=grade] #teacher-scores-control-panel{order:-1}",
-    "#teacher-room-detail[data-mode=grade] #teacher-scores-view>*:not(:first-child):not(#teacher-grade-panel):not(#teacher-scores-control-panel):not(#teacher-exam-split-panel){display:none!important}",
-    "#teacher-grade-panel{margin-bottom:1rem;color:#1f2937;font-size:.88rem}",
+    "#teacher-room-detail[data-mode=grade] #teacher-grade-panel{order:-2}",
+    "#teacher-room-detail[data-mode=grade] #teacher-exam-split-panel{order:-1}",
+    "#teacher-room-detail[data-mode=grade] #teacher-scores-view>*:not(:first-child):not(#teacher-grade-panel):not(#teacher-grade-result):not(#teacher-exam-split-panel){display:none!important}",
+    "#teacher-exam-split-panel .es-scorerow{display:none!important}",
+    "#teacher-exam-split-panel .es-body>.es-row:last-child{display:none!important}",
+    "#teacher-grade-panel,#teacher-grade-result{font-size:.88rem;color:#1f2937}",
+    ".gb-card{box-sizing:border-box;border:1.5px solid #ddd6fe;border-radius:1.1rem;background:#faf8ff;padding:1rem;margin-bottom:.9rem}",
+    ".gb-h{margin:0 0 .75rem;font-size:1.05rem;font-weight:600;color:#4c1d95}",
+    ".gb-grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(10rem,100%),1fr));gap:.6rem}",
+    ".gb-field{display:flex;flex-direction:column;gap:.35rem;padding:.65rem;border-radius:.8rem;font-weight:600}",
+    ".gb-field input,.gb-field select{box-sizing:border-box;width:100%;min-height:2.6rem;padding:.4rem .6rem;border:1.5px solid #ddd6fe;border-radius:.6rem;background:#fff;font:inherit;font-weight:500}",
+    ".gb-field input{text-align:center;font-size:1.05rem}",
+    ".gb-field select{min-width:0;text-overflow:ellipsis}",
+    ".gb-total{margin:.75rem 0 0;padding:.6rem .9rem;border-radius:.8rem;font-weight:600;text-align:center}",
+    ".gb-total.ok{background:#dcfce7;color:#166534}.gb-total.no{background:#fef3c7;color:#92400e}.gb-total.over{background:#fef2f2;color:#991b1b}",
     ".gb-bar{display:flex;flex-wrap:wrap;gap:.5rem;align-items:center;margin-bottom:.8rem}",
     ".gb-bar .gb-sp{flex:1}",
     ".gb-btn{min-height:2.5rem;padding:.45rem 1rem;border-radius:.75rem;border:1.5px solid #ddd6fe;background:#fff;color:#5b21b6;font:inherit;font-weight:600;cursor:pointer}",
@@ -274,9 +292,11 @@
     ".gb-none{color:#9ca3af;font-size:.8rem}"
   ].join("\n");
 
-  function panel() {
-    var p = document.getElementById("teacher-grade-panel");
-    if (p) return p;
+  function detail() { return document.getElementById("teacher-room-detail"); }
+  function panels() {
+    var top = document.getElementById("teacher-grade-panel");
+    var res = document.getElementById("teacher-grade-result");
+    if (top && res) return { top: top, res: res };
     if (!document.getElementById("gb-style")) {
       var st = h("style");
       st.id = "gb-style";
@@ -284,54 +304,138 @@
       document.head.appendChild(st);
     }
     var view = document.getElementById("teacher-scores-view");
-    p = h("div");
-    p.id = "teacher-grade-panel";
-    view.insertBefore(p, view.children[1] || null);
-    return p;
-  }
-  function detail() { return document.getElementById("teacher-room-detail"); }
-
-  function shownCalc() {
-    var live = fromCards();
-    if (live.cfg) return { calc: makeCalc(live.cfg, ctx.cols), live: live };
-    return { calc: ctx.calc.state === "ok" ? ctx.calc : null, live: live };
+    top = h("div"); top.id = "teacher-grade-panel";
+    res = h("div"); res.id = "teacher-grade-result";
+    view.insertBefore(top, view.children[1] || null);
+    view.appendChild(res);
+    return { top: top, res: res };
   }
 
   function render() {
-    var p = panel(), saved = ctx.calc;
+    var p = panels();
+    renderTop(p.top);
+    renderResult(p.res);
+  }
+
+  function renderTop(p) {
+    var cards = window.ExamSplit && window.ExamSplit.config();
+    p.replaceChildren();
+    if (!cards) return;
+
+    // ข้อ 1: แบ่งคะแนนภาพรวม
+    var c1 = p.appendChild(h("div", "gb-card"));
+    c1.appendChild(h("h4", "gb-h", "1. ตั้งค่าคะแนน"));
+    var grid = c1.appendChild(h("div", "gb-grid"));
+    var inputs = {};
+    [["pre", "คะแนนก่อนกลางภาค", cards.mid.collect], ["mid", "คะแนนกลางภาค", cards.mid.exam],
+     ["post", "คะแนนหลังกลางภาค", cards.final.collect], ["fin", "คะแนนปลายภาค", cards.final.exam]].forEach(function (x) {
+      var lab = grid.appendChild(h("label", "gb-field"));
+      lab.style.background = secOf(x[0]).bg;
+      lab.appendChild(h("span", "", x[1]));
+      var i = lab.appendChild(h("input"));
+      i.type = "number"; i.min = "1"; i.step = "1"; i.inputMode = "numeric";
+      i.value = x[2] || "";
+      inputs[x[0]] = i;
+      i.addEventListener("input", function () {
+        analyzed = false;
+        quiet = true;
+        try {
+          if (x[0] === "pre" || x[0] === "mid") window.ExamSplit.setPart("mid", inputs.pre.value, inputs.mid.value);
+          else window.ExamSplit.setPart("final", inputs.post.value, inputs.fin.value);
+        } finally { quiet = false; }
+        updateTotal();
+        renderResult(panels().res);
+      });
+    });
+    var tot = c1.appendChild(h("p", "gb-total"));
+    tot.setAttribute("aria-live", "polite");
+    function updateTotal() {
+      var s = Object.keys(inputs).reduce(function (a, k) { return a + (Math.floor(Number(inputs[k].value)) > 0 ? Math.floor(Number(inputs[k].value)) : 0); }, 0);
+      tot.className = "gb-total " + (s === 100 ? "ok" : s < 100 ? "no" : "over");
+      tot.textContent = s === 100 ? "รวม 100 คะแนน ครบแล้ว" : s < 100 ? "รวม " + s + " คะแนน · ยังขาดอีก " + (100 - s) + " คะแนน" : "รวม " + s + " คะแนน · เกินมา " + (s - 100) + " คะแนน";
+    }
+    updateTotal();
+
+    // ข้อ 2: ช่องไหนคือคะแนนสอบ
+    var c2 = p.appendChild(h("div", "gb-card"));
+    c2.appendChild(h("h4", "gb-h", "2. เลือกคะแนนสอบกลางภาคและปลายภาค"));
+    var g2 = c2.appendChild(h("div", "gb-grid"));
+    PARTS.forEach(function (part) {
+      var lab = g2.appendChild(h("label", "gb-field"));
+      lab.style.background = secOf(part.exam).bg;
+      lab.appendChild(h("span", "", "คะแนนสอบ" + part.label));
+      var sel = lab.appendChild(h("select"));
+      sel.appendChild(h("option", "", "— เลือกช่องคะแนน —")).value = "";
+      var other = cards[part.key === "mid" ? "final" : "mid"].examCol;
+      ctx.cols.forEach(function (col) {
+        var id = String(col.id);
+        if (id === other || cards.mid.ids.indexOf(id) !== -1 || cards.final.ids.indexOf(id) !== -1) return;
+        sel.appendChild(h("option", "", col.title)).value = id;
+      });
+      sel.value = cards[part.key].examCol || "";
+      sel.addEventListener("change", function () {
+        analyzed = false;
+        window.ExamSplit.setExamCol(part.key, sel.value);
+      });
+    });
+
+    p.appendChild(h("h4", "gb-h", "3. ตัดคะแนนตามตัวชี้วัด")).style.margin = ".4rem 0 .6rem";
+  }
+
+  function renderResult(p) {
+    var saved = ctx.calc, live = fromCards(), cards = window.ExamSplit && window.ExamSplit.config();
     p.replaceChildren();
     detail().toggleAttribute("data-gb-calc", saved.state === "ok");
-    var cur = shownCalc(), calc = cur.calc;
+
+    // ช่องที่ติ๊กแต่ชื่อไม่บอกคะแนนเต็ม ต้องให้ครูใส่
+    if (cards) {
+      var need = cards.mid.ids.concat(cards.final.ids).filter(function (id) {
+        var col = ctx.cols.filter(function (x) { return String(x.id) === id; })[0];
+        return col && !guessFull(col.title);
+      });
+      if (need.length) {
+        var box = p.appendChild(h("div", "gb-card"));
+        box.appendChild(h("h4", "gb-h", "คะแนนเต็มของช่องเหล่านี้คือเท่าไหร่"));
+        var g = box.appendChild(h("div", "gb-grid"));
+        need.forEach(function (id) {
+          var lab = g.appendChild(h("label", "gb-field"));
+          lab.appendChild(h("span", "", colTitle(id)));
+          var f = lab.appendChild(h("input"));
+          f.type = "number"; f.min = "0"; f.step = "any";
+          f.value = live.f[id] == null ? "" : live.f[id];
+          f.addEventListener("change", function () { analyzed = false; setFull(id, f.value); renderResult(p); });
+        });
+      }
+    }
 
     var bar = p.appendChild(h("div", "gb-bar"));
-    bar.appendChild(btn(formOpen ? "ปิดการตั้งค่า" : "ตั้งค่าช่องคะแนน", "gb-btn pri", function () { formOpen = !formOpen; render(); }));
-    bar.appendChild(h("span", "gb-sp"));
+    bar.style.marginTop = ".2rem";
+    bar.appendChild(btn("วิเคราะห์", "gb-btn pri", function () { analyzed = true; renderResult(p); }));
+    var calc = analyzed && live.cfg ? makeCalc(live.cfg, ctx.cols) : null;
     if (calc) {
-      bar.appendChild(btn("ดาวน์โหลด PDF", "gb-btn", exportPdf));
-      bar.appendChild(btn("ดาวน์โหลด Excel (.csv)", "gb-btn", exportCsv));
+      bar.appendChild(h("span", "gb-sp"));
+      bar.appendChild(btn("ส่งออก PDF", "gb-btn", exportPdf));
+      bar.appendChild(btn("ส่งออก Excel", "gb-btn", exportExcel));
     }
-    if (formOpen) renderForm(p, cur.live);
 
     if (saved.state === "unknown") {
       p.appendChild(h("p", "gb-msg err", "โหลดการตั้งค่าตัดเกรดไม่ได้ ระบบจะไม่แก้คะแนนรวมและเกรดจนกว่าจะโหลดได้ ลองกลับไปเมนูแล้วเข้าใหม่"));
     } else if (saved.state === "broken") {
       p.appendChild(h("p", "gb-msg err", "มีช่องคะแนนที่ใช้ตัดเกรดถูกลบไป ระหว่างนี้ระบบจะไม่แก้คะแนนรวมและเกรด บันทึกตารางใหม่ หรือกลับไปใช้ช่องรวมคะแนน"));
     }
-    cur.live.problems.forEach(function (t) {
-      if (cur.live.cfg || saved.state !== "ok") p.appendChild(h("p", "gb-msg warn", t));
-    });
+    if (analyzed) live.problems.forEach(function (t) { p.appendChild(h("p", "gb-msg warn", t)); });
     if (calc) p.appendChild(buildTable(calc));
 
     var row = p.appendChild(h("div", "gb-bar"));
     row.style.marginTop = ".8rem";
-    var same = saved.state === "ok" && cur.live.cfg && JSON.stringify(cur.live.cfg) === JSON.stringify(saved.cfg);
+    var same = saved.state === "ok" && live.cfg && JSON.stringify(live.cfg) === JSON.stringify(saved.cfg);
     if (saved.state === "none") {
-      row.appendChild(h("span", "gb-none", "ตอนนี้รวมและเกรดที่นักเรียนเห็น ยังคิดจากช่องรวมคะแนน"));
+      row.appendChild(h("span", "gb-none", "ตอนนี้รวมและเกรดที่นักเรียนเห็น ยังคิดจากช่องรวมคะแนนในหน้าจัดการคะแนน"));
     } else if (saved.state === "ok") {
-      row.appendChild(h("span", "gb-none", same || !cur.live.cfg ? "ตอนนี้รวมและเกรดที่นักเรียนเห็น คิดจากตารางนี้" : "ตารางนี้ต่างจากที่บันทึกไว้ นักเรียนยังเห็นเกรดชุดเดิม"));
+      row.appendChild(h("span", "gb-none", same || !live.cfg ? "ตอนนี้รวมและเกรดที่นักเรียนเห็น คิดจากหน้าตัดเกรด" : "ที่ตั้งไว้ตอนนี้ต่างจากที่บันทึกไว้ นักเรียนยังเห็นเกรดชุดเดิม"));
     }
-    if (cur.live.cfg && !same && saved.state !== "unknown") {
-      var sb = row.appendChild(btn("ใช้ตารางนี้เป็นเกรดที่นักเรียนเห็น", "gb-btn", function () { save(sb, cur.live.cfg); }));
+    if (calc && !same && saved.state !== "unknown") {
+      var sb = row.appendChild(btn("ใช้ตารางนี้เป็นเกรดที่นักเรียนเห็น", "gb-btn", function () { save(sb, live.cfg); }));
     }
     if (saved.state === "ok" || saved.state === "broken") {
       var rb = row.appendChild(btn("กลับไปใช้ช่องรวมคะแนน", "gb-btn", function () { revert(rb); }));
@@ -377,51 +481,6 @@
       tr.appendChild(h("td", "sum", need80(total)));
     });
     return wrap;
-  }
-
-  // ---------- เลือกช่องคะแนนสอบ + คะแนนเต็มของแต่ละช่อง ----------
-  function renderForm(p, live) {
-    var cards = window.ExamSplit && window.ExamSplit.config();
-    if (!cards) return;
-    var taken = {};
-    PARTS.forEach(function (part) { cards[part.key].ids.forEach(function (id) { taken[id] = true; }); });
-    function fullInput(parent, id) {
-      var f = parent.appendChild(h("input", "gb-num"));
-      f.type = "number"; f.min = "0"; f.step = "any"; f.placeholder = "เต็ม";
-      f.value = live.f[id] == null ? "" : live.f[id];
-      f.setAttribute("aria-label", "คะแนนเต็มของ " + colTitle(id));
-      f.addEventListener("change", function () { setFull(id, f.value); render(); });
-    }
-    PARTS.forEach(function (part) {
-      var c = cards[part.key], sec = secOf(part.exam);
-      var box = p.appendChild(h("div", "gb-sec"));
-      box.style.background = sec.bg;
-      box.appendChild(h("h4", "", "ช่องคะแนนสอบ" + part.label));
-      var grid = box.appendChild(h("div", "gb-cols")), shown = 0;
-      ctx.cols.forEach(function (col) {
-        var id = String(col.id);
-        var other = cards[part.key === "mid" ? "final" : "mid"].examCol;
-        if (taken[id] || other === id) return;
-        shown++;
-        var on = c.examCol === id;
-        var lab = grid.appendChild(h("label", "gb-col" + (on ? " on" : "")));
-        var cb = lab.appendChild(h("input"));
-        cb.type = "checkbox"; cb.checked = on;
-        cb.addEventListener("change", function () { window.ExamSplit.setExamCol(part.key, cb.checked ? id : ""); });
-        lab.appendChild(h("span", "", col.title));
-        if (on) fullInput(lab, id);
-      });
-      if (!shown) grid.appendChild(h("span", "gb-none", "ไม่เหลือช่องให้เลือก (ช่องที่ติ๊กเป็นคะแนนเก็บแล้วจะไม่ขึ้นตรงนี้)"));
-      if (c.ids.length) {
-        box.appendChild(h("h4", "", "คะแนนเต็มของช่องเก็บที่ติ๊กไว้")).style.marginTop = ".8rem";
-        var g2 = box.appendChild(h("div", "gb-cols"));
-        c.ids.forEach(function (id) {
-          var lab = g2.appendChild(h("label", "gb-col"));
-          lab.appendChild(h("span", "", colTitle(id)));
-          fullInput(lab, id);
-        });
-      }
-    });
   }
 
   function confirmChange(totalOf, lead, notes) {
@@ -475,7 +534,7 @@
 
   // ---------- ส่งออก ----------
   function exportData() {
-    var calc = shownCalc().calc;
+    var calc = makeCalc(fromCards().cfg, ctx.cols);
     var heads = calc.items.map(function (it) {
       var sec = secOf(it.sec);
       return sec.short + (sec.many ? " " + it.name : " (สอบ)") + " [" + it.m + "]";
@@ -487,6 +546,18 @@
         .concat([total, grade(total), need80(total)]);
     });
     return { headers: ["เลขที่", "รหัส", "ชื่อ-นามสกุล"].concat(heads, ["รวม", "เกรด", "อีกกี่คะแนนได้ 80"]), rows: rows };
+  }
+  function exportExcel() {
+    if (!window.XLSX) { exportCsv(); return; }
+    var d = exportData(), X = window.XLSX;
+    var rows = d.rows.map(function (r) {
+      return r.map(function (v, i) { return i > 2 && v !== "" && !isNaN(v) ? Number(v) : v; });
+    });
+    var ws = X.utils.aoa_to_sheet([d.headers].concat(rows));
+    ws["!cols"] = d.headers.map(function (t, i) { return { wch: i === 2 ? 26 : i < 2 ? 10 : 16 }; });
+    var wb = X.utils.book_new();
+    X.utils.book_append_sheet(wb, ws, "ตัดเกรด");
+    X.writeFile(wb, ("ตัดเกรด_" + ctx.info.subj + "_ห้อง_" + ctx.info.roomLabel).replace(/[\\/:*?"<>|]/g, "-") + ".xlsx");
   }
   function exportCsv() {
     function cell(v) {
@@ -516,10 +587,11 @@
   }
 
   function attach(context) {
+    if (ctx && roomKey(ctx.room) !== roomKey(context.room)) analyzed = false;
     ctx = context;
     render();
   }
-  function refresh() { if (ctx) render(); }
+  function refresh() { if (ctx && !quiet) { analyzed = false; render(); } }
 
   // ---------- ปุ่ม "ตัดเกรด" ในเมนูห้อง ----------
   var switching = false;
@@ -527,7 +599,7 @@
     var d = detail();
     if (!d) return;
     if (mode === "grade") d.dataset.mode = "grade";
-    else { delete d.dataset.mode; formOpen = false; }
+    else { delete d.dataset.mode; analyzed = false; }
     var title = document.querySelector("#teacher-scores-view h3");
     if (title) title.textContent = mode === "grade" ? "ตัดเกรด" : "ตารางจัดการคะแนน";
   }
@@ -548,8 +620,10 @@
     b.addEventListener("click", function () {
       if (ctx && window.teacherSelectedRoom && roomKey(ctx.room) !== roomKey(window.teacherSelectedRoom)) {
         ctx = null;
-        var p = document.getElementById("teacher-grade-panel");
-        if (p) p.remove();
+        ["teacher-grade-panel", "teacher-grade-result"].forEach(function (id) {
+          var p = document.getElementById(id);
+          if (p) p.remove();
+        });
       }
       switching = true;
       try { scoresBtn.click(); } finally { switching = false; }
