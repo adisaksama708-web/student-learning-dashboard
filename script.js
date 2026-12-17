@@ -6836,6 +6836,9 @@ function renderSummaryCards(assignments) {
     });
     if (sum) sum.textContent = "เข้าดูแล้ว " + viewed + " จาก " + total + " คน • ยังไม่เคยเข้า " + (total - viewed) + " คน";
 
+    // คนที่เข้าดูล่าสุดขึ้นก่อน คนที่ยังไม่เคยเข้าอยู่ท้ายสุด
+    const ts = function (s) { const t = s.views > 0 ? Date.parse(s.last_view) : NaN; return isNaN(t) ? -1 : t; };
+    list = list.slice().sort(function (a, b) { return ts(b) - ts(a); });
     tbody.replaceChildren();
     list.forEach(function (s) {
       const id = roomKey(s) + "|" + s.student_id;
