@@ -51,6 +51,7 @@
       var s = src[p.key] || {};
       out[p.key] = {
         full: posInt(s.full),
+        collect: posInt(s.collect) || (posInt(s.full) && posInt(s.exam) && posInt(s.full) > posInt(s.exam) ? posInt(s.full) - posInt(s.exam) : null),
         exam: posInt(s.exam),
         examCol: s.examCol && valid[String(s.examCol)] ? String(s.examCol) : "",
         picked: !!s.picked,
@@ -405,13 +406,13 @@
     collapse.appendChild(inner);
     card.appendChild(collapse);
 
-    var row1 = el("div", "es-row");
+    var row1 = el("div", "es-row es-scorerow");
     row1.appendChild(el("span", "es-label", "ใส่คะแนนเต็ม" + p.label));
     row1.appendChild(intInput(c.full, function (n) { c.full = n; save(); refresh(); }));
     row1.appendChild(el("span", "es-unit", "คะแนน"));
     body.appendChild(row1);
 
-    var row2 = el("div", "es-row");
+    var row2 = el("div", "es-row es-scorerow");
     row2.appendChild(el("span", "es-label", "ใส่คะแนนสอบ" + p.label));
     row2.appendChild(intInput(c.exam, function (n) { c.exam = n; save(); refresh(); }));
     row2.appendChild(el("span", "es-unit", "คะแนน"));
@@ -420,7 +421,7 @@
     var remain = el("div", "es-remain");
     body.appendChild(remain);
 
-    body.appendChild(el("div", "es-sub", "เลือกช่องคะแนนที่อยู่ใน" + p.label));
+    body.appendChild(el("div", "es-sub", "ติ๊กงานที่เป็นคะแนนเก็บ" + (p.key === "mid" ? "ก่อนกลางภาค" : "หลังกลางภาค")));
     var chips = el("div", "es-chips");
     ctx.regularCols.forEach(function (col) {
       var id = String(col.id);
@@ -481,10 +482,10 @@
         u.remain.textContent = "คะแนนสอบต้องน้อยกว่าคะแนนเต็ม";
       } else if (cf) {
         u.remain.className = "es-remain";
-        u.remain.textContent = "คะแนนเก็บเหลือ " + cf + " คะแนน (" + c.full + " − " + c.exam + ")";
+        u.remain.textContent = "คะแนนเก็บ " + cf + " คะแนน · คะแนนสอบ " + c.exam + " คะแนน";
       } else {
         u.remain.className = "es-remain";
-        u.remain.textContent = "ใส่คะแนนเต็มและคะแนนสอบ ระบบจะคิดคะแนนเก็บที่เหลือให้";
+        u.remain.textContent = "กรอกคะแนน" + (p.key === "mid" ? "ก่อนกลางภาคและกลางภาค" : "หลังกลางภาคและปลายภาค") + "ในช่อง ตั้งค่าคะแนน ด้านบนก่อน";
       }
 
       var isum = indSum(p.key);
@@ -1042,6 +1043,13 @@
     attach: attach,
     refresh: refresh,
     config: function () { return cfg; },
+    setPart: function (pk, collect, exam) {
+      if (!cfg) return;
+      var c = cfg[pk];
+      c.collect = posInt(collect); c.exam = posInt(exam);
+      c.full = c.collect && c.exam ? c.collect + c.exam : null;
+      save(); render();
+    },
     setExamCol: function (pk, id) {
       if (!cfg) return;
       cfg[pk].examCol = id; cfg[pk].picked = true;
