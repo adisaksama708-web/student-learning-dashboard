@@ -2120,6 +2120,18 @@
       // ไม่ปัดเศษ: ตัดเก็บทศนิยม 2 ตำแหน่ง (1e-9 กันค่าคลาดของเลขทศนิยมในเครื่อง)
       return Math.floor(v * 100 + 1e-9) / 100;
     }
+    var fullRow = h("label");
+    fullRow.style.cssText = "display:flex;align-items:center;gap:.5rem;flex-wrap:wrap;font-size:.88rem";
+    fullRow.appendChild(h("span", "", "ช่องนี้คะแนนเต็ม"));
+    var fullIn = h("input"); fullIn.type = "number"; fullIn.min = "0"; fullIn.step = "any"; fullIn.inputMode = "decimal";
+    fullIn.style.cssText = "width:5.5rem;padding:.45rem .6rem;border:1px solid #d1d5db;border-radius:.5rem;font:inherit;text-align:center";
+    fullRow.appendChild(fullIn);
+    fullRow.appendChild(h("span", "", "คะแนน (นักเรียนจะเห็น)"));
+    var fullDirty = false;
+    fullIn.addEventListener("input", function () { fullDirty = true; });
+    select.addEventListener("change", function () { fullDirty = false; });
+    controls.appendChild(fullRow);
+    function savedFull(col) { return col && window.ScoreFull ? window.ScoreFull.get(room, col.title) : null; }
     box.appendChild(controls);
     var content = h("div", "tex-table-wrap");
     content.style.cssText = "max-height:40vh;overflow:auto";
@@ -2153,6 +2165,7 @@
       var scaled = op.value !== "none";
       factor.style.display = scaled ? "" : "none";
       var full = convert(a.totalPoints);
+      if (!fullDirty) fullIn.value = how === "add" ? (savedFull(col) || "") : scaled ? (full > 0 ? full : "") : (savedFull(col) || a.totalPoints || "");
       scaleInfo.textContent = !scaled ? "" : full === null ? "กรุณาใส่ตัวเลขที่มากกว่า 0" : "คะแนนเต็มหลังคิด: " + full + " คะแนน (จากเต็ม " + a.totalPoints + ")";
       var t = h("table", "tex-table");
       var head = h("tr");
@@ -2216,7 +2229,9 @@
         if ((table.columns || []).some(function (c) { return String(c.title).trim() === title; })) { note.textContent = "มีช่องชื่อนี้แล้ว เลือกจากรายการด้านบน"; return; }
       }
       if (adding && !confirm("บวกคะแนนเพิ่มเข้าช่อง \"" + select.options[select.selectedIndex].text + "\" จำนวน " + jobs.length + " คน ?")) return;
-      go.disabled = close.disabled = select.disabled = mode.disabled = newName.disabled = op.disabled = factor.disabled = true;
+      var fullValue = Number(fullIn.value) > 0 ? Number(fullIn.value) : null;
+      var fullNote = "";
+      go.disabled = close.disabled = select.disabled = mode.disabled = newName.disabled = op.disabled = factor.disabled = fullIn.disabled = true;
       var failed = [];
       var colId = select.value;
       var ready = !isNew ? Promise.resolve() : scoreRpc("dash_teacher_add_score", { p_title: title }).then(loadTable).then(function (fresh) {
@@ -2244,6 +2259,12 @@
               .catch(function () { failed.push(job.name || job.id); });
           });
         }, Promise.resolve());
+      }).then(function () {
+        var col = (table.columns || []).filter(function (c) { return String(c.id) === colId; })[0];
+        if (!fullValue || !col || !window.ScoreFull || failed.length >= jobs.length) return;
+        return window.ScoreFull.set(room, col.title, fullValue).catch(function () {
+          fullNote = " · บันทึกคะแนนเต็มไม่สำเร็จ ใส่ที่การ์ดในหน้าจัดการคะแนนได้";
+        });
       }).then(function () {
         note.textContent = "กำลังคิดรวมคะแนนและเกรด...";
         var sync = window.__syncScoreFormulas ? window.__syncScoreFormulas(room) : Promise.resolve();
