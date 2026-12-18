@@ -834,6 +834,15 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
       e.score !== 'undefined' &&
       !hiddenScoreTitles.has(String(e.name).trim())
     ), scoreOrder);
+    // โหมดตรวจสอบ: เปิดหน้าเว็บด้วย ?debug=1 แล้วจะแสดงรายการที่เซิร์ฟเวอร์ส่งมาให้นักเรียนคนนี้
+    if (/[?&]debug=1/.test(location.search)) {
+      let box = document.getElementById('debug-box');
+      if (!box) { box = document.createElement('pre'); box.id = 'debug-box'; box.style.cssText = 'white-space:pre-wrap;word-break:break-all;font-size:12px;background:#111;color:#9f9;padding:10px;margin:10px;border-radius:8px'; document.body.appendChild(box); }
+      box.textContent = 'ข้อมูลที่เซิร์ฟเวอร์ส่งมา (ชื่อ = คะแนน):\n' +
+        (data.exams || data.scores || []).map(e => '• ' + e.name + ' = ' + e.score).join('\n') +
+        '\n\nช่องที่ซ่อนจากนักเรียน:\n' + Array.from(hiddenScoreTitles).filter(t => !/^__/.test(t)).map(t => '• ' + t).join('\n') +
+        '\n\nหลังกรอง ที่จะแสดง:\n' + allExams.map(e => '• ' + e.name).join('\n');
+    }
     const grades = allExams.filter(e => /เกรด|grade/i.test(String(e.name)));
     const exams = allExams.filter(e => !/เกรด|grade/i.test(String(e.name)));
     const gradeSection = document.getElementById('grade-section');
