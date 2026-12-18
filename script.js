@@ -3408,9 +3408,12 @@ if (document.readyState === "loading") {
     });
   }
 
+  // ครั้งแรกที่เปิดห้องในรอบนี้ ให้เก็บ รวมคะแนน/เกรด ที่นักเรียนเห็นให้ตรงกับตารางเสมอ (ทำเงียบ ๆ เบื้องหลัง)
+  const formulaSyncedRooms = new Set();
   async function loadTeacherScores() {
     try {
       const room = selectedRoom();
+      const syncKey = room.subject + ":" + room.room;
       const [data, visRes] = await Promise.all([
         sendTeacherAction("teacher_get_room_scores", room),
         supabaseRpc("dash_get_score_visibility", {
@@ -3420,7 +3423,15 @@ if (document.readyState === "loading") {
       ]);
 
       // ลำดับบนเซิร์ฟเวอร์เป็นหลัก เพื่อให้ทุกเครื่องและหน้านักเรียนตรงกัน
-      if (visRes && !visRes.failed) window.ScoreFull.prime(room, visRes.hidden);
+      if (visRes && !visRes.failed) {
+        window.ScoreFull.prime(room, visRes.hidden);
+        if (!formulaSyncedRooms.has(syncKey)) {
+          formulaSyncedRooms.add(syncKey);
+          setTimeout(function () {
+            if (window.__syncScoreFormulas) window.__syncScoreFormulas(room).catch(function () { formulaSyncedRooms.delete(syncKey); });
+          }, 2500);
+        }
+      }
       const serverOrder = readScoreOrder(visRes && visRes.hidden);
       if (serverOrder) {
         try { localStorage.setItem(scoreOrderKey(room), JSON.stringify(serverOrder.map(function (p) { return String(p[0]); }))); } catch (e) {}
