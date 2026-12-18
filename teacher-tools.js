@@ -423,6 +423,8 @@
   document.head.appendChild(style);
 
   roomList.parentNode.insertBefore(review, roomList.nextSibling); // ลำดับเดียวกับปุ่มเมนู
+  var viewLog = $("teacher-viewlog-card");
+  if (viewLog) review.parentNode.insertBefore(viewLog, review.nextSibling); // ประวัติการเข้าดูอยู่ท้ายสุด
   var tc = makeCard("teacher-today-card", "ติดตามงานและคะแนนที่เลยกำหนด", "", "tt-part");
   tc.btns.appendChild(btn("รีเฟรช", "teacher-tool-button", loadToday));
   today.body = tc.body;
