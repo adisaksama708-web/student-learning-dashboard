@@ -5,6 +5,12 @@
 (function () {
   "use strict";
 
+  function f2(v) {
+    if (v === null || v === undefined) return "";
+    var s = String(v).trim();
+    return /^-?\d+(\.\d+)?$/.test(s) ? Number(s).toFixed(2) : String(v);
+  }
+
   var SB_CFG = window.__SUPABASE_CONFIG || {};
   var sb = (window.supabase && SB_CFG.url && SB_CFG.anonKey)
     ? window.supabase.createClient(SB_CFG.url, SB_CFG.anonKey)
@@ -1144,7 +1150,7 @@
       var row = h("div", "tex-row");
       var info = h("div", "tex-info");
       info.appendChild(h("p", "tex-title", ex.title));
-      info.appendChild(h("p", "tex-meta", [ex.subject, ex.count + " ข้อ", ex.duration + " นาที", "เต็ม " + ex.maxScore + " คะแนน"].filter(Boolean).join(" · ")));
+      info.appendChild(h("p", "tex-meta", [ex.subject, ex.count + " ข้อ", ex.duration + " นาที", "เต็ม " + f2(ex.maxScore) + " คะแนน"].filter(Boolean).join(" · ")));
       row.appendChild(info);
       var act = h("div", "tex-actions");
       [["มอบหมาย", "is-primary", function () { openAssign(ex); }],
@@ -1358,7 +1364,7 @@
     function updateSummary() {
       var pts = 0;
       state.questions.forEach(function (q) { pts += Number(q.points) || 0; });
-      summary.textContent = "ทั้งหมด " + state.questions.length + " ข้อ · คะแนนเต็ม " + (Math.round(pts * 100) / 100);
+      summary.textContent = "ทั้งหมด " + state.questions.length + " ข้อ · คะแนนเต็ม " + f2(Math.round(pts * 100) / 100);
     }
 
     function drawQuestions() {
@@ -2025,7 +2031,7 @@
           card.appendChild(h("span", "sv-no", String(x.s.number)));
           var sc = h("span", "sv-score");
           if (!done) sc.textContent = at ? "กำลังสอบ" : "-";
-          else { sc.textContent = String(at.total); if (!at.graded) sc.appendChild(h("small", "", " *")); }
+          else { sc.textContent = f2(at.total); if (!at.graded) sc.appendChild(h("small", "", " *")); }
           card.appendChild(sc);
           grid.appendChild(card);
         });
@@ -2153,7 +2159,7 @@
       var scaled = op.value !== "none";
       factor.style.display = scaled ? "" : "none";
       var full = convert(a.totalPoints);
-      scaleInfo.textContent = !scaled ? "" : full === null ? "กรุณาใส่ตัวเลขที่มากกว่า 0" : "คะแนนเต็มหลังคิด: " + full + " คะแนน (จากเต็ม " + a.totalPoints + ")";
+      scaleInfo.textContent = !scaled ? "" : full === null ? "กรุณาใส่ตัวเลขที่มากกว่า 0" : "คะแนนเต็มหลังคิด: " + f2(full) + " คะแนน (จากเต็ม " + f2(a.totalPoints) + ")";
       var t = h("table", "tex-table");
       var head = h("tr");
       ["ชื่อ", "คะแนนเดิม", how === "add" ? "รวมเป็น" : "คะแนนที่จะส่ง"].forEach(function (x) { head.appendChild(h("th", "", x)); });
@@ -2176,11 +2182,11 @@
         var total = score;
         if (!skip && how === "add") total = Math.round((Number(old || 0) + score) * 1e6) / 1e6;
         if (!skip) plan.push({ id: String(st.id), name: st.name, score: total, before: old });
-        var shown = scaled && at && score !== null ? at.total + " → " + score : String(score);
-        if (!skip && how === "add") shown = (old || "0") + " + " + score + " = " + total;
+        var shown = scaled && at && score !== null ? f2(at.total) + " → " + f2(score) : f2(score);
+        if (!skip && how === "add") shown = f2(old || "0") + " + " + f2(score) + " = " + f2(total);
         var tr = h("tr");
         tr.appendChild(h("td", "tex-name", st.name || st.id));
-        tr.appendChild(h("td", "", old === "" ? "-" : old));
+        tr.appendChild(h("td", "", old === "" ? "-" : f2(old)));
         tr.appendChild(h("td", skip ? "tex-last" : "tex-total", skip ? "ข้าม: " + skip : shown));
         body.appendChild(tr);
       });
@@ -2502,7 +2508,7 @@
       head.appendChild(h("strong", "", "ข้อ " + r.no));
       head.appendChild(badge(r.mcq ? "ข้อกา" : "ข้อเขียน", r.mcq ? "is-open" : "is-closed"));
       if (r.mcq) head.appendChild(h("span", "tex-meta", "ตอบถูก " + r.right + "/" + done.length + " (" + Math.round(r.pct * 100) + "%)"));
-      else head.appendChild(h("span", "tex-meta", r.avg === null ? "ยังไม่มีคะแนนที่ตรวจแล้ว" : "เฉลี่ย " + r.avg.toFixed(2) + "/" + r.q.points));
+      else head.appendChild(h("span", "tex-meta", r.avg === null ? "ยังไม่มีคะแนนที่ตรวจแล้ว" : "เฉลี่ย " + r.avg.toFixed(2) + "/" + f2(r.q.points)));
       c.appendChild(head);
       c.appendChild(h("p", "tex-q-text", r.q.question_text));
       if (r.mcq) {
@@ -2532,7 +2538,7 @@
     chartStyle();
     box.classList.add("exc-wide");
     box.appendChild(h("h3", "oe-dialog-title", "สรุปผลสอบรายห้อง"));
-    box.appendChild(h("p", "tex-meta", ex.title + " · เต็ม " + ex.maxScore + " คะแนน"));
+    box.appendChild(h("p", "tex-meta", ex.title + " · เต็ม " + f2(ex.maxScore) + " คะแนน"));
     var content = h("div", "");
     content.appendChild(h("p", "tex-meta", "กำลังโหลด..."));
     box.appendChild(content);
@@ -2566,7 +2572,7 @@
         var sum = sc.reduce(function (x, y) { return x + y; }, 0);
         return { avg: sum / sc.length, max: Math.max.apply(null, sc), min: Math.min.apply(null, sc) };
       }
-      function fmt(v) { return v === null ? "-" : String(Math.round(v * 100) / 100); }
+      function fmt(v) { return v === null ? "-" : f2(Math.round(v * 100) / 100); }
       function pct(v) { return v === null || !ex.maxScore ? "-" : Math.round(v / ex.maxScore * 1000) / 10 + "%"; }
       rows.sort(function (x, y) { return (stat(y.scores).avg || 0) - (stat(x.scores).avg || 0); });
       var total = { label: "รวมทุกห้อง", started: 0, done: 0, pending: 0, scores: all };
