@@ -7161,3 +7161,86 @@ function renderSummaryCards(assignments) {
   }
   setInterval(tick, 400);
 })();
+
+
+// ===================================================
+// สรุปว่าแต่ละห้องกำลังแสดงอะไรให้นักเรียนเห็น (คะแนน + งาน)
+// ===================================================
+(function () {
+  const WORK = "__work__:";
+  const esc = s => String(s == null ? "" : s).replace(/[&<>"]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;" }[c]));
+  const isFormula = t => /^(รวมคะแนน|เกรด|รวมกลางภาค|รวมปลายภาค)$/i.test(String(t).trim()) || /เก็บเกรด\s*4/i.test(String(t));
+  const f2 = v => (window.fmt2 ? window.fmt2(v) : String(v));
+
+  async function loadRoom(r) {
+    const room = { subject: r.subject, room: r.room };
+    const [sc, vis, wk] = await Promise.all([
+      supabaseRpc("dash_teacher_get_room_scores", { p_token: sessionStorage.getItem("teacherToken") || "", p_subject: room.subject, p_room: String(room.room) }).catch(() => null),
+      supabaseRpc("dash_get_score_visibility", { p_subject: room.subject, p_room: String(room.room) }).catch(() => null),
+      supabaseRpc("dash_teacher_get_room_work", { p_token: sessionStorage.getItem("teacherToken") || "", p_subject: room.subject, p_room: String(room.room) }).catch(() => null)
+    ]);
+    const hidden = ((vis && vis.hidden) || []).map(x => String(x).trim());
+    const hiddenScores = new Set(hidden.filter(t => !t.startsWith("__")));
+    const hiddenWorks = new Set(hidden.filter(t => t.startsWith(WORK)).map(t => t.slice(WORK.length).trim()));
+    const fulls = window.ScoreFull ? window.ScoreFull.read(hidden) : new Map();
+    const cols = ((sc && sc.columns) || []).map(c => String(c.title || "").trim()).filter(Boolean);
+    const shown = [], hid = [];
+    cols.forEach(t => { if (isFormula(t) || !hiddenScores.has(t)) shown.push(t); else hid.push(t); });
+    const works = ((wk && wk.assignments) || []).map(a => String(a.title || "").trim()).filter(Boolean);
+    const wShown = works.filter(t => !hiddenWorks.has(t)), wHid = works.filter(t => hiddenWorks.has(t));
+    return { r: r, ok: !!(sc && vis), shown: shown, hid: hid, wShown: wShown, wHid: wHid, fulls: fulls };
+  }
+
+  function chips(list, fulls, cls) {
+    if (!list.length) return '<span style="color:#9ca3af">ไม่มี</span>';
+    return list.map(t => {
+      const f = fulls && fulls.get(t);
+      return '<span style="display:inline-block;margin:2px 4px 2px 0;padding:2px 9px;border-radius:999px;font-size:.78rem;' + cls + '">' + esc(t) + (f ? ' <small style="opacity:.7">/' + f2(f) + '</small>' : '') + '</span>';
+    }).join("");
+  }
+
+  async function open() {
+    const rooms = (window.teacherRoomData || []).slice();
+    if (!rooms.length) { alert("ยังไม่มีรายการห้องเรียน กรุณารอโหลดก่อน"); return; }
+    const ov = document.createElement("div");
+    ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(17,24,39,.5);display:flex;align-items:center;justify-content:center;padding:12px";
+    const box = document.createElement("div");
+    box.style.cssText = "background:#fff;border-radius:16px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:16px 18px;box-shadow:0 20px 50px rgba(0,0,0,.3)";
+    box.innerHTML = '<div style="color:#6b7280">กำลังโหลดข้อมูลทุกห้อง...</div>';
+    ov.appendChild(box);
+    ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
+    document.body.appendChild(ov);
+    try {
+      const res = [];
+      for (let i = 0; i < rooms.length; i += 4) res.push.apply(res, await Promise.all(rooms.slice(i, i + 4).map(loadRoom)));
+      const label = r => (window.teacherSubjectLabel ? window.teacherSubjectLabel(r.subject) : r.subject) + " ห้อง " + (r.roomLabel || r.room);
+      const sig = x => JSON.stringify([x.shown, x.wShown]);
+      let html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h3 style="font-weight:700;font-size:1.05rem">สรุปสิ่งที่นักเรียนเห็นในแต่ละห้อง</h3><button type="button" id="ss-close" style="border:1px solid #d1d5db;border-radius:8px;padding:2px 12px;font-size:.85rem">ปิด</button></div>';
+      html += '<div style="font-size:.78rem;color:#6b7280;margin-bottom:10px">เขียว = นักเรียนเห็น · เทา = ซ่อนอยู่ (รวมคะแนน/เกรดแสดงเสมอ)</div>';
+      const bySubj = {};
+      res.forEach(x => { (bySubj[x.r.subject] = bySubj[x.r.subject] || []).push(x); });
+      Object.keys(bySubj).forEach(s => {
+        const list = bySubj[s].filter(x => x.ok);
+        const same = list.length > 1 && list.every(x => sig(x) === sig(list[0]));
+        html += '<div style="margin:10px 0 4px;font-weight:700;color:#5b3fd6">' + esc(window.teacherSubjectLabel ? window.teacherSubjectLabel(s) : s) +
+          (list.length > 1 ? (same ? ' <span style="font-weight:500;font-size:.78rem;color:#15803d">✓ ทุกห้องแสดงเหมือนกัน</span>' : ' <span style="font-weight:500;font-size:.78rem;color:#b45309">⚠ แต่ละห้องแสดงไม่เหมือนกัน</span>') : '') + '</div>';
+        bySubj[s].forEach(x => {
+          html += '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:8px 12px;margin-bottom:8px">';
+          html += '<div style="font-weight:600;margin-bottom:3px">' + esc(label(x.r)) + '</div>';
+          if (!x.ok) { html += '<div style="color:#b91c1c;font-size:.82rem">โหลดข้อมูลห้องนี้ไม่สำเร็จ</div></div>'; return; }
+          html += '<div style="font-size:.8rem;color:#374151">คะแนน: ' + chips(x.shown, x.fulls, "background:#dcfce7;color:#166534") + (x.hid.length ? chips(x.hid, null, "background:#f3f4f6;color:#6b7280;text-decoration:line-through") : "") + '</div>';
+          html += '<div style="font-size:.8rem;color:#374151;margin-top:2px">งาน: ';
+          html += x.wShown.length + ' แสดง' + (x.wHid.length ? ' · ' + x.wHid.length + ' ซ่อน' : '') + '</div>';
+          if (x.wShown.length || x.wHid.length) html += '<details style="font-size:.78rem;margin-top:2px"><summary style="cursor:pointer;color:#6b7280">ดูรายชื่องาน</summary>' + chips(x.wShown, null, "background:#dcfce7;color:#166534") + chips(x.wHid, null, "background:#f3f4f6;color:#6b7280;text-decoration:line-through") + '</details>';
+          html += '</div>';
+        });
+      });
+      box.innerHTML = html;
+      box.querySelector("#ss-close").onclick = () => ov.remove();
+    } catch (e) { box.innerHTML = '<div style="color:#b91c1c">โหลดไม่สำเร็จ: ' + esc(e.message || e) + '</div>'; }
+  }
+
+  document.addEventListener("click", function (e) {
+    if (e.target && e.target.closest && e.target.closest("#teacher-show-summary")) open();
+  });
+})();
