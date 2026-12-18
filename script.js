@@ -838,15 +838,6 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
       e.score !== 'undefined' &&
       (/^(รวมคะแนน|เกรด|เก็บเกรด\s*4.*|เก็บอีก.*)$/.test(String(e.name).trim()) || !hiddenScoreTitles.has(String(e.name).trim()))
     ), scoreOrder);
-    // โหมดตรวจสอบ: เปิดหน้าเว็บด้วย ?debug=1 แล้วจะแสดงรายการที่เซิร์ฟเวอร์ส่งมาให้นักเรียนคนนี้
-    if (/[?&]debug=1/.test(location.search)) {
-      let box = document.getElementById('debug-box');
-      if (!box) { box = document.createElement('pre'); box.id = 'debug-box'; box.style.cssText = 'white-space:pre-wrap;word-break:break-all;font-size:12px;background:#111;color:#9f9;padding:10px;margin:10px;border-radius:8px'; document.body.appendChild(box); }
-      box.textContent = 'ข้อมูลที่เซิร์ฟเวอร์ส่งมา (ชื่อ = คะแนน):\n' +
-        (data.exams || data.scores || []).map(e => '• ' + e.name + ' = ' + e.score).join('\n') +
-        '\n\nช่องที่ซ่อนจากนักเรียน:\n' + Array.from(hiddenScoreTitles).filter(t => !/^__/.test(t)).map(t => '• ' + t).join('\n') +
-        '\n\nหลังกรอง ที่จะแสดง:\n' + allExams.map(e => '• ' + e.name).join('\n');
-    }
     // "รวมคะแนน" ขึ้นบนสุดเสมอ ปิดไม่ได้ ไม่มีคะแนนแสดง 0
     const serverTotal = (data.exams || data.scores || []).find(e => e && /^รวมคะแนน$/.test(String(e.name).trim()));
     let totalShown = totalFromRoom;
@@ -1099,6 +1090,51 @@ window.ScoreTotals = (function () {
   return { now: now, read: read, forStudent: forStudent, fullOf: fullOf, schedule: schedule, key: keyOf };
 })();
 
+// ค่าติ๊กช่องรวมคะแนนของแต่ละห้อง เก็บบนเซิร์ฟเวอร์ (รายการ __sum__:<เวลา>:<JSON>) ใช้ได้ทุกเครื่อง
+window.SumCfg = (function () {
+  const PREFIX = '__sum__:';
+  const lsKey = room => 'teacherScoreSumCfg:' + room.subject + ':' + room.room;
+  let queue = Promise.resolve();
+  function read(hidden) {
+    let best = null;
+    (hidden || []).forEach(t => {
+      const m = String(t).trim().match(/^__sum__:(\d+):(.*)$/);
+      if (!m) return;
+      try {
+        const o = JSON.parse(m[2]);
+        if (o && typeof o === 'object' && (!best || Number(m[1]) > best.time)) best = { time: Number(m[1]), obj: o };
+      } catch (e) {}
+    });
+    return best ? best.obj : null;
+  }
+  function save(room, cfg) {
+    const run = async function () {
+      const call = (title, on) => supabaseRpc('dash_teacher_set_score_visibility', {
+        p_token: sessionStorage.getItem('teacherToken') || '', p_subject: room.subject, p_room: String(room.room),
+        p_col_title: title, p_is_hidden: on
+      }).then(res => { if (res && res.success === false) throw new Error(res.message || 'บันทึกไม่สำเร็จ'); });
+      const entry = PREFIX + Date.now() + ':' + JSON.stringify(cfg);
+      await call(entry, true);
+      const vis = await supabaseRpc('dash_get_score_visibility', { p_subject: room.subject, p_room: String(room.room) });
+      const all = ((vis && vis.hidden) || []).map(String);
+      if (all.indexOf(entry) === -1) throw new Error('เซิร์ฟเวอร์ไม่ได้เก็บค่ารวมคะแนนไว้');
+      await Promise.all(all.filter(t => t.startsWith(PREFIX) && t !== entry).map(t => call(t, false)));
+    };
+    queue = queue.then(run).catch(e => console.warn('เก็บค่ารวมคะแนนไม่สำเร็จ', e));
+    return queue;
+  }
+  // เซิร์ฟเวอร์มีค่า -> ใช้ค่านั้น / ไม่มี แต่เครื่องนี้มี -> ส่งขึ้นเซิร์ฟเวอร์
+  function prime(room, hidden) {
+    const s = read(hidden);
+    try {
+      if (s) { localStorage.setItem(lsKey(room), JSON.stringify(s)); return; }
+      const local = JSON.parse(localStorage.getItem(lsKey(room)) || 'null');
+      if (local) save(room, local);
+    } catch (e) {}
+  }
+  return { read: read, prime: prime, save: save };
+})();
+
 // คะแนนเต็มของแต่ละช่องคะแนน เก็บเป็นรายการหนึ่งในตาราง visibility ของห้อง (นักเรียนอ่านได้)
 // รูปแบบ: __full__:<เวลา>:<JSON [[ชื่อช่อง, คะแนนเต็ม], ...]>
 window.ScoreFull = (function () {
@@ -1329,7 +1365,13 @@ function initTeacherLogin() {
       heading.textContent = window.teacherSubjectLabel(subjectKey);
       const count = document.createElement("span");
       count.textContent = list.length + " ห้อง";
-      heading.appendChild(count);
+      const sumBtn = document.createElement("button");
+      sumBtn.type = "button";
+      sumBtn.className = "ss-open";
+      sumBtn.dataset.subject = subjectKey;
+      sumBtn.textContent = "สรุปที่นักเรียนเห็น";
+      sumBtn.style.cssText = "margin-left:auto;margin-right:12px;padding:.2rem .8rem;border-radius:999px;border:1px solid #c4b5fd;background:#fff;color:#5b3fd6;font-size:.8rem;font-weight:600";
+      heading.append(sumBtn, count);
       section.appendChild(heading);
 
       const row = document.createElement("div");
@@ -2304,6 +2346,7 @@ if (document.readyState === "loading") {
     try {
       localStorage.setItem(getSumConfigKey(room), JSON.stringify(cfg));
     } catch (e) {}
+    if (window.SumCfg) window.SumCfg.save(room, cfg);
     if (window.__scheduleTotals) window.__scheduleTotals(room);
   }
 
@@ -2380,6 +2423,10 @@ if (document.readyState === "loading") {
   // คิดคะแนนรวมของนักเรียนทุกคนในห้อง (วิธีเดียวกับช่องรวมคะแนน) แล้วเก็บให้หน้านักเรียนอ่าน
   async function computeRoomTotals(room) {
     const data = await sendTeacherAction("teacher_get_room_scores", room);
+    try {
+      const v0 = await supabaseRpc("dash_get_score_visibility", { p_subject: room.subject, p_room: String(room.room) });
+      if (v0 && Array.isArray(v0.hidden)) window.SumCfg.prime(room, v0.hidden);
+    } catch (e) {}
     const columns = data.columns || [];
     const regular = columns.filter(function (c) { return !isFormulaColTitle(c.title); });
     const included = getIncludedRegularCols(regular, loadSumConfig(room, regular));
@@ -3565,6 +3612,7 @@ if (document.readyState === "loading") {
       // ลำดับบนเซิร์ฟเวอร์เป็นหลัก เพื่อให้ทุกเครื่องและหน้านักเรียนตรงกัน
       if (visRes && !visRes.failed) {
         window.ScoreFull.prime(room, visRes.hidden);
+        window.SumCfg.prime(room, visRes.hidden);
         if (!formulaSyncedRooms.has(syncKey)) {
           formulaSyncedRooms.add(syncKey);
           setTimeout(function () {
@@ -7210,6 +7258,7 @@ function renderSummaryCards(assignments) {
     cols.forEach(t => { if (isHard(t)) return; if (isMF(t)) { extra.push(t); return; } if (!hiddenScores.has(t)) shown.push(t); else hid.push(t); });
     const colsAll = cols.filter(t => !isHard(t) && !isMF(t));
     let incl = [];
+    try { if (vis && vis.hidden) window.SumCfg.prime(room, vis.hidden); } catch (e) {}
     try { incl = window.__includedTitles ? window.__includedTitles(room, (sc && sc.columns) || []) : []; } catch (e) {}
     const works = ((wk && wk.assignments) || []).map(a => String(a.title || "").trim()).filter(Boolean);
     const wShown = works.filter(t => !hiddenWorks.has(t)), wHid = works.filter(t => hiddenWorks.has(t));
@@ -7224,14 +7273,14 @@ function renderSummaryCards(assignments) {
     }).join("");
   }
 
-  async function open() {
-    const rooms = (window.teacherRoomData || []).slice();
+  async function open(subject) {
+    const rooms = (window.teacherRoomData || []).filter(r => String(r.subject) === String(subject));
     if (!rooms.length) { alert("ยังไม่มีรายการห้องเรียน กรุณารอโหลดก่อน"); return; }
     const ov = document.createElement("div");
     ov.style.cssText = "position:fixed;inset:0;z-index:99999;background:rgba(17,24,39,.5);display:flex;align-items:center;justify-content:center;padding:12px";
     const box = document.createElement("div");
-    box.style.cssText = "background:#fff;border-radius:16px;max-width:760px;width:100%;max-height:88vh;overflow:auto;padding:16px 18px;box-shadow:0 20px 50px rgba(0,0,0,.3)";
-    box.innerHTML = '<div style="color:#6b7280">กำลังโหลดข้อมูลทุกห้อง...</div>';
+    box.style.cssText = "background:#fff;border-radius:18px;max-width:780px;width:100%;max-height:90vh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.35)";
+    box.innerHTML = '<div style="padding:24px;color:#6b7280">กำลังโหลดข้อมูล...</div>';
     ov.appendChild(box);
     ov.addEventListener("click", e => { if (e.target === ov) ov.remove(); });
     document.body.appendChild(ov);
@@ -7241,18 +7290,19 @@ function renderSummaryCards(assignments) {
       const label = r => (window.teacherSubjectLabel ? window.teacherSubjectLabel(r.subject) : r.subject) + " ห้อง " + (r.roomLabel || r.room);
       const srt = a => a.slice().sort();
       const sig = x => JSON.stringify([srt(x.shown), srt(x.wShown), srt(x.wHid), srt(x.hid), srt(x.extra)]);
-      let html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h3 style="font-weight:700;font-size:1.05rem">สรุปสิ่งที่นักเรียนเห็นในแต่ละห้อง</h3><button type="button" id="ss-close" style="border:1px solid #d1d5db;border-radius:8px;padding:2px 12px;font-size:.85rem">ปิด</button></div>';
-      html += '<div style="font-size:.78rem;color:#6b7280;margin-bottom:10px">เขียว = นักเรียนเห็น · เทา = ซ่อนอยู่ (แสดงเฉพาะช่องที่ครูซ่อนได้)</div>';
-      const bySubj = {};
-      res.forEach(x => { (bySubj[x.r.subject] = bySubj[x.r.subject] || []).push(x); });
-      Object.keys(bySubj).forEach(s => {
-        const list = bySubj[s].filter(x => x.ok);
-        const same = list.length > 1 && list.every(x => sig(x) === sig(list[0]));
-        html += '<div style="margin:10px 0 4px;font-weight:700;color:#5b3fd6">' + esc(window.teacherSubjectLabel ? window.teacherSubjectLabel(s) : s) +
-          (list.length > 1 ? (same ? ' <span style="font-weight:500;font-size:.78rem;color:#15803d">✓ เหมือนกันทุกห้อง</span>' : ' <span style="font-weight:500;font-size:.78rem;color:#b45309">⚠ แต่ละห้องแสดงไม่เหมือนกัน</span>') : '') + '</div>';
-        bySubj[s].forEach(x => {
-          html += '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:8px 12px;margin-bottom:8px">';
-          html += '<div style="font-weight:600;margin-bottom:3px">' + esc(label(x.r)) + '</div>';
+      const subjName = window.teacherSubjectLabel ? window.teacherSubjectLabel(subject) : subject;
+      const okList = res.filter(x => x.ok);
+      const same = okList.length > 1 && okList.every(x => sig(x) === sig(okList[0]));
+      const badge = okList.length > 1 ? (same
+        ? '<span style="background:#dcfce7;color:#166534;border-radius:999px;padding:2px 12px;font-size:.78rem;font-weight:600">✓ เหมือนกันทุกห้อง</span>'
+        : '<span style="background:#fef3c7;color:#92400e;border-radius:999px;padding:2px 12px;font-size:.78rem;font-weight:600">⚠ แต่ละห้องแสดงไม่เหมือนกัน</span>') : '';
+      let html = '<div style="position:sticky;top:0;z-index:2;background:linear-gradient(135deg,#7c5ce6,#4527a0);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div style="font-size:.74rem;opacity:.85">สรุปสิ่งที่นักเรียนเห็น</div><div style="font-weight:700;font-size:1.2rem">' + esc(subjName) + '</div></div><button type="button" id="ss-close" style="border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:10px;padding:4px 16px;font-size:.88rem">ปิด</button></div>';
+      html += '<div style="padding:14px 20px 20px">';
+      html += '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;font-size:.78rem;color:#6b7280">' + badge + '<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#86efac;vertical-align:middle"></span> นักเรียนเห็น</span><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#d1d5db;vertical-align:middle"></span> ซ่อนอยู่</span><span>· ติ๊กเพื่อเปลี่ยนได้เลย</span></div>';
+      {
+        res.forEach(x => {
+          html += '<div style="border:1px solid #e7e2f8;background:#fcfbff;border-radius:14px;padding:10px 14px;margin-bottom:10px;box-shadow:0 1px 3px rgba(80,60,160,.08)">';
+          html += '<div style="font-weight:700;margin-bottom:5px;color:#3b2a8f">ห้อง ' + esc(x.r.roomLabel || x.r.room) + '</div>';
           if (!x.ok) { html += '<div style="color:#b91c1c;font-size:.82rem">โหลดข้อมูลห้องนี้ไม่สำเร็จ</div></div>'; return; }
           html += '<div style="font-size:.8rem;color:#374151">คะแนน: ' + x.cols.map(t => {
             const on = x.shown.indexOf(t) !== -1, f = x.fulls.get(t);
@@ -7272,7 +7322,8 @@ function renderSummaryCards(assignments) {
           }).join('') + '</details>';
           html += '</div>';
         });
-      });
+      }
+      html += '</div>';
       box.innerHTML = html;
       box.querySelector("#ss-close").onclick = () => ov.remove();
       box.querySelectorAll(".ss-s").forEach(cb => cb.onchange = async function () {
@@ -7317,6 +7368,7 @@ function renderSummaryCards(assignments) {
   }
 
   document.addEventListener("click", function (e) {
-    if (e.target && e.target.closest && e.target.closest("#teacher-show-summary")) open();
+    const b = e.target && e.target.closest && e.target.closest(".ss-open");
+    if (b) { e.stopPropagation(); open(b.dataset.subject); }
   });
 })();
