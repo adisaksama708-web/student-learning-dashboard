@@ -834,7 +834,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
       e.name &&
       e.score !== undefined &&
       e.score !== 'undefined' &&
-      !hiddenScoreTitles.has(String(e.name).trim())
+      (/^(รวมคะแนน|เกรด|เก็บเกรด\s*4.*|เก็บอีก.*)$/.test(String(e.name).trim()) || !hiddenScoreTitles.has(String(e.name).trim()))
     ), scoreOrder);
     // โหมดตรวจสอบ: เปิดหน้าเว็บด้วย ?debug=1 แล้วจะแสดงรายการที่เซิร์ฟเวอร์ส่งมาให้นักเรียนคนนี้
     if (/[?&]debug=1/.test(location.search)) {
@@ -893,7 +893,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
           eCard.style.display = 'flex';
           eCard.style.alignItems = 'center';
           eCard.style.justifyContent = 'space-between';
-          eCard.innerHTML = `<p class="font-semibold text-gray-800">${e.name}</p><p class="font-bold text-purple-600" style="font-size:1.9rem;line-height:1.1">${fmt2(e.score)}</p>`;
+          eCard.innerHTML = `<p class="font-semibold text-gray-800">${e.name}</p><p class="font-bold text-purple-600" style="font-size:1.6rem;line-height:1.1">${fmt2(e.score)}</p>`;
           examGrid.appendChild(eCard);
           return;
         }
@@ -902,7 +902,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
           : `คะแนนเฉลี่ยห้อง ${fmt2(e.classAverage)}`;
         eCard.innerHTML = `
           <p class="font-medium text-gray-800 text-sm">${e.name}</p>
-          <p class="font-bold text-purple-600 mt-0.5 score-line" style="font-size:2.4rem;line-height:1.1">${fmt2(e.score)}</p>
+          <p class="font-bold text-purple-600 mt-0.5 score-line" style="font-size:1.6rem;line-height:1.1">${fmt2(e.score)}</p>
           <p class="text-xs text-gray-500 mt-1 leading-snug">${classAverage}</p>
         `;
         const fullScore = scoreFulls.get(String(e.name).trim());
@@ -2200,10 +2200,7 @@ if (document.readyState === "loading") {
 
   // ถ้าห้องนี้ตั้งค่าหน้าตัดเกรดแล้ว ใช้คะแนนรวมจากตัวชี้วัด ไม่อย่างนั้นคิดแบบเดิม
   function gradeAwareTotal(gb, student, includedCols) {
-    if (gb && gb.state === "ok") return gb.total(student);
-    if (gb && gb.state !== "none") {
-      throw new Error("ตอนนี้คิดคะแนนรวมไม่ได้ เปิดหน้าตัดเกรดของห้องนี้เพื่อดูสาเหตุ");
-    }
+    // รวมคะแนนที่นักเรียนเห็น คิดจากช่องที่ติ๊กไว้เท่านั้น ไม่เกี่ยวกับหน้าตัดเกรด
     return calcTotalScore(student, includedCols);
   }
 
@@ -3802,6 +3799,7 @@ if (document.readyState === "loading") {
         headCell.style.textAlign = "center";
         headCell.style.verticalAlign = "middle";
 
+        if (dCol.kind !== "regular" || isFormulaColTitle(dCol.title)) { headCell.appendChild(actions); return; }
         // กล่องสี่เหลี่ยมติ๊ก นักเรียนเห็น / นักเรียนไม่เห็น บนหัวตาราง
         const visLabel = document.createElement("label");
         const visCheckbox = document.createElement("input");
