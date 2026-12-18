@@ -2528,7 +2528,7 @@ if (document.readyState === "loading") {
       ".score-card-btn.is-rename:hover{background:#f5f3ff}" +
       ".score-card-btn:disabled{opacity:.5}" +
       ".score-card-full{display:flex;align-items:center;flex-wrap:wrap;gap:.25rem .5rem;margin-top:.55rem;font-size:.78rem;color:#4b5563;cursor:text}" +
-      ".score-card-full input{box-sizing:border-box;width:4.2rem;min-height:2rem;padding:.2rem;border:1.5px solid #c4b5fd;border-radius:.6rem;background:#fff;text-align:center;font:inherit;font-size:16px;color:#1f2937;-webkit-user-select:text;user-select:text}" +
+      ".score-card-full input{box-sizing:border-box;width:6.2rem;min-height:2rem;padding:.2rem;border:1.5px solid #c4b5fd;border-radius:.6rem;background:#fff;text-align:center;font:inherit;font-size:16px;color:#1f2937;-webkit-user-select:text;user-select:text}" +
       ".score-card-full small{flex:1 1 100%;font-size:.7rem}" +
       ".score-card-full small:empty{display:none}" +
       "#teacher-work-cards .score-card-actions{margin-top:0}" +
@@ -3998,6 +3998,7 @@ if (document.readyState === "loading") {
             if (on) c.card.classList.add("border-purple-500", "bg-purple-50", "ring-2", "ring-purple-200");
             else c.card.classList.add("border-gray-200", "bg-white", "hover:border-purple-300", "hover:bg-purple-50");
             c.label.textContent = on ? "กำลังเลือกหัวข้อนี้" : "เลือกดูหัวข้อ";
+            if (on && c.col) window.__tapSelColId = String(c.col.id);
           });
         }
 
@@ -4124,7 +4125,7 @@ if (document.readyState === "loading") {
           card.addEventListener("keydown", function (e) {
             if (e.target === card && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); go(); }
           });
-          cardEls.push({ card: card, label: label });
+          cardEls.push({ card: card, label: label, col: col });
         });
         cardEls.forEach(function (c) { row.appendChild(c.card); });
         applySel(0);
@@ -4446,7 +4447,7 @@ if (document.readyState === "loading") {
     }
     function clean(v) { return v == null ? "" : String(v).trim(); }
 
-    let column = columns.find(function (c) { return String(c.id) === tapScoreColumnId; }) || columns[columns.length - 1];
+    let column = columns.find(function (c) { return String(c.id) === String(window.__tapSelColId); }) || columns.find(function (c) { return String(c.id) === tapScoreColumnId; }) || columns[columns.length - 1];
     const list = sortByNumber(lastScores.students || []);
     let mode = "each";      // each = กรอกทีละคน, same = แตะให้คะแนนเท่ากัน
     let summary = false;
@@ -4464,7 +4465,12 @@ if (document.readyState === "loading") {
     select.setAttribute("aria-label", "ช่องคะแนน");
     columns.forEach(function (c) { select.appendChild(new Option(c.title, String(c.id))); });
     select.value = String(column.id);
+    // ใช้หัวข้อที่เลือกไว้ในการ์ดด้านบน ไม่ต้องเลือกซ้ำ
+    select.style.display = "none";
+    const colName = make("p", "tap-colname", column.title);
+    colName.style.cssText = "margin:.1rem 0 0;font-weight:700;color:#5b21b6;font-size:1.05rem";
     head.appendChild(select);
+    head.appendChild(colName);
     const fullInfo = make("p", "tap-full");
     head.appendChild(fullInfo);
     const legend = make("div", "tap-legend");
@@ -4682,6 +4688,7 @@ if (document.readyState === "loading") {
       commit();
       column = columns.find(function (c) { return String(c.id) === select.value; });
       tapScoreColumnId = String(column.id);
+      colName.textContent = column.title;
       picked = null;
       typed = null;
       undo = {};
