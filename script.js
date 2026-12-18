@@ -645,6 +645,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
     let hiddenWorkTitles = new Set();
     let scoreOrder = null;
     let scoreFulls = new Map();
+    let totalFromRoom = null;
     try {
       const visRes = await supabaseRpc('dash_get_score_visibility', {
         p_subject: subject,
@@ -653,6 +654,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
       if (visRes && Array.isArray(visRes.hidden)) {
         scoreOrder = readScoreOrder(visRes.hidden);
         scoreFulls = window.ScoreFull.read(visRes.hidden);
+        totalFromRoom = window.ScoreTotals.forStudent(visRes.hidden, subject, room, studentId);
         visRes.hidden.forEach(t => {
           const raw = String(t).trim();
           if (raw.startsWith(WORK_VIS_PREFIX)) {
@@ -843,6 +845,12 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
         '\n\nช่องที่ซ่อนจากนักเรียน:\n' + Array.from(hiddenScoreTitles).filter(t => !/^__/.test(t)).map(t => '• ' + t).join('\n') +
         '\n\nหลังกรอง ที่จะแสดง:\n' + allExams.map(e => '• ' + e.name).join('\n');
     }
+    // "รวมคะแนน" ขึ้นบนสุดเสมอ ปิดไม่ได้ ไม่มีคะแนนแสดง 0
+    const serverTotal = (data.exams || data.scores || []).find(e => e && /^รวมคะแนน$/.test(String(e.name).trim()));
+    let totalShown = totalFromRoom;
+    if (totalShown === null && serverTotal && /^-?\d+(\.\d+)?$/.test(String(serverTotal.score).trim())) totalShown = Number(serverTotal.score);
+    for (let i = allExams.length - 1; i >= 0; i--) if (/^รวมคะแนน$/.test(String(allExams[i].name).trim())) allExams.splice(i, 1);
+    allExams.unshift({ name: 'รวมคะแนน', score: String(totalShown === null ? 0 : totalShown) });
     const grades = allExams.filter(e => /เกรด|grade/i.test(String(e.name)));
     const exams = allExams.filter(e => !/เกรด|grade/i.test(String(e.name)));
     const gradeSection = document.getElementById('grade-section');
@@ -1009,6 +1017,71 @@ function sortScoresForStudent(list, pairs) {
   let n = 0;
   return list.map(e => rank.has(key(e)) ? moving[n++] : e);
 }
+
+// คะแนนรวมของนักเรียน เก็บเป็นรายการหนึ่งในตาราง visibility ของห้อง ให้หน้านักเรียนอ่านไปแสดงเป็นแท็บ "รวมคะแนน"
+// รูปแบบ: __total__:<เวลา>:<JSON {รหัสย่อของนักเรียน: คะแนนรวม}>  (ไม่เก็บรหัสนักเรียนตรง ๆ)
+window.ScoreTotals = (function () {
+  const PREFIX = '__total__:';
+  function hash(text) {
+    let h1 = 0xdeadbeef, h2 = 0x41c6ce57;
+    for (let i = 0; i < text.length; i++) {
+      const ch = text.charCodeAt(i);
+      h1 = Math.imul(h1 ^ ch, 2654435761);
+      h2 = Math.imul(h2 ^ ch, 1597334677);
+    }
+    h1 = Math.imul(h1 ^ (h1 >>> 16), 2246822507) ^ Math.imul(h2 ^ (h2 >>> 13), 3266489909);
+    h2 = Math.imul(h2 ^ (h2 >>> 16), 2246822507) ^ Math.imul(h1 ^ (h1 >>> 13), 3266489909);
+    return (4294967296 * (2097151 & h2) + (h1 >>> 0)).toString(36);
+  }
+  const keyOf = (subject, room, id) => hash(String(subject) + ':' + String(room) + ':' + String(id).trim());
+  function read(hidden) {
+    let best = null;
+    (hidden || []).forEach(t => {
+      const m = String(t).match(/^__total__:(\d+):(.*)$/);
+      if (!m) return;
+      try {
+        const obj = JSON.parse(m[2]);
+        if (obj && typeof obj === 'object' && (!best || Number(m[1]) > best.time)) best = { time: Number(m[1]), obj: obj };
+      } catch (e) {}
+    });
+    return best ? best.obj : {};
+  }
+  function forStudent(hidden, subject, room, id) {
+    const v = read(hidden)[keyOf(subject, room, id)];
+    return v === undefined || v === null || v === '' ? null : Number(v);
+  }
+  let queue = Promise.resolve();
+  let timer = null;
+  async function publish(room, totalsById) {
+    const obj = {};
+    Object.keys(totalsById).forEach(id => { obj[keyOf(room.subject, room.room, id)] = Math.round(totalsById[id] * 100) / 100; });
+    const call = (title, on) => supabaseRpc('dash_teacher_set_score_visibility', {
+      p_token: sessionStorage.getItem('teacherToken') || '',
+      p_subject: room.subject, p_room: String(room.room), p_col_title: title, p_is_hidden: on
+    }).then(res => { if (res && res.success === false) throw new Error(res.message || 'บันทึกไม่สำเร็จ'); });
+    const vis = await supabaseRpc('dash_get_score_visibility', { p_subject: room.subject, p_room: String(room.room) });
+    if (!vis || !Array.isArray(vis.hidden)) throw new Error('โหลดข้อมูลไม่สำเร็จ');
+    const old = read(vis.hidden);
+    if (JSON.stringify(old) === JSON.stringify(obj)) return;
+    const entry = PREFIX + Date.now() + ':' + JSON.stringify(obj);
+    await call(entry, true);
+    const after = await supabaseRpc('dash_get_score_visibility', { p_subject: room.subject, p_room: String(room.room) });
+    const all = ((after && after.hidden) || []).map(String);
+    if (all.indexOf(entry) === -1) throw new Error('เซิร์ฟเวอร์ไม่ได้เก็บคะแนนรวมไว้');
+    await Promise.all(all.filter(t => t.startsWith(PREFIX) && t !== entry).map(t => call(t, false)));
+  }
+  // compute(room) -> Promise<{id: total}>  (ผู้เรียกกำหนดวิธีคิด)
+  function schedule(room, compute) {
+    clearTimeout(timer);
+    timer = setTimeout(function () {
+      queue = queue.then(async function () {
+        const totals = await compute(room);
+        if (totals) await publish(room, totals);
+      }).catch(function (e) { console.warn('เก็บคะแนนรวมไม่สำเร็จ', e); });
+    }, 2500);
+  }
+  return { read: read, forStudent: forStudent, schedule: schedule, key: keyOf };
+})();
 
 // คะแนนเต็มของแต่ละช่องคะแนน เก็บเป็นรายการหนึ่งในตาราง visibility ของห้อง (นักเรียนอ่านได้)
 // รูปแบบ: __full__:<เวลา>:<JSON [[ชื่อช่อง, คะแนนเต็ม], ...]>
@@ -2208,6 +2281,7 @@ if (document.readyState === "loading") {
     try {
       localStorage.setItem(getSumConfigKey(room), JSON.stringify(cfg));
     } catch (e) {}
+    if (window.__scheduleTotals) window.__scheduleTotals(room);
   }
 
   function getIncludedRegularCols(regularCols, cfg) {
@@ -2280,6 +2354,25 @@ if (document.readyState === "loading") {
   }
 
   // ใช้โดย exam.js: คิดช่อง รวมคะแนน / เกรด / เก็บเกรด 4 ใหม่ หลังส่งคะแนนสอบเข้าตาราง
+  // คิดคะแนนรวมของนักเรียนทุกคนในห้อง (วิธีเดียวกับช่องรวมคะแนน) แล้วเก็บให้หน้านักเรียนอ่าน
+  async function computeRoomTotals(room) {
+    const data = await sendTeacherAction("teacher_get_room_scores", room);
+    const columns = data.columns || [];
+    const regular = columns.filter(function (c) { return !isFormulaColTitle(c.title); });
+    const included = getIncludedRegularCols(regular, loadSumConfig(room, regular));
+    let gb = { state: "none" };
+    if (window.GradeBook) {
+      gb = window.GradeBook.resolve(await supabaseRpc("dash_get_score_visibility", {
+        p_subject: room.subject, p_room: String(room.room)
+      }), regular);
+    }
+    const out = {};
+    for (const student of data.students || []) out[String(student.id)] = Number(gradeAwareTotal(gb, student, included)) || 0;
+    return out;
+  }
+  function scheduleTotals(room) { window.ScoreTotals.schedule(room, computeRoomTotals); }
+  window.__scheduleTotals = scheduleTotals;
+
   window.__syncScoreFormulas = async function (room) {
     const data = await sendTeacherAction("teacher_get_room_scores", room);
     const columns = data.columns || [];
@@ -2392,6 +2485,7 @@ if (document.readyState === "loading") {
         });
 
       case "teacher_update_score":
+        if (window.__scheduleTotals) window.__scheduleTotals(values);
         return await supabaseRpc("dash_teacher_update_score", {
           p_token: token,
           p_subject: subject,
@@ -3423,6 +3517,7 @@ if (document.readyState === "loading") {
     try {
       const room = selectedRoom();
       const syncKey = room.subject + ":" + room.room;
+      scheduleTotals(room);
       const [data, visRes] = await Promise.all([
         sendTeacherAction("teacher_get_room_scores", room),
         supabaseRpc("dash_get_score_visibility", {
