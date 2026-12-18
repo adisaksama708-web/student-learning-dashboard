@@ -7232,8 +7232,7 @@ function renderSummaryCards(assignments) {
       const res = [];
       for (let i = 0; i < rooms.length; i += 4) res.push.apply(res, await Promise.all(rooms.slice(i, i + 4).map(loadRoom)));
       const label = r => (window.teacherSubjectLabel ? window.teacherSubjectLabel(r.subject) : r.subject) + " ห้อง " + (r.roomLabel || r.room);
-      const srt = a => a.slice().sort();
-      const sig = x => JSON.stringify([srt(x.shown), srt(x.wShown), srt(x.wHid), srt(x.hid), srt(x.extra)]);
+      const sig = x => JSON.stringify([x.shown, x.wShown, x.extra]);
       let html = '<div style="display:flex;justify-content:space-between;align-items:center;margin-bottom:6px"><h3 style="font-weight:700;font-size:1.05rem">สรุปสิ่งที่นักเรียนเห็นในแต่ละห้อง</h3><button type="button" id="ss-close" style="border:1px solid #d1d5db;border-radius:8px;padding:2px 12px;font-size:.85rem">ปิด</button></div>';
       html += '<div style="font-size:.78rem;color:#6b7280;margin-bottom:10px">เขียว = นักเรียนเห็น · เทา = ซ่อนอยู่ (แสดงเฉพาะช่องที่ครูซ่อนได้)</div>';
       const bySubj = {};
