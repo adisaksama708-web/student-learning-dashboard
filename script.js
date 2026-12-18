@@ -2450,6 +2450,7 @@ if (document.readyState === "loading") {
   }
   function scheduleTotals(room) { window.ScoreTotals.schedule(room, computeRoomTotals); }
   window.__scheduleTotals = scheduleTotals;
+  window.__roomTotalsMap = computeRoomTotals;
   window.__includedTitles = function (room, columns) {
     const regular = (columns || []).filter(function (c) { return !isFormulaColTitle(c.title); });
     return getIncludedRegularCols(regular, loadSumConfig(room, regular)).map(function (c) { return String(c.title).trim(); });
@@ -2932,7 +2933,7 @@ if (document.readyState === "loading") {
 
   // การ์ดพับได้ (ช่องรวมคะแนน / งานที่นักเรียนเห็น) หน้าตาแบบเดียวกับกลางภาค/ปลายภาค
   const foldOpen = {};
-  function buildFold(container, key, titleText, hintText) {
+  function buildFold(container, key, titleText, hintText, asPopup) {
     if (!document.getElementById("fold-style")) {
       const st = document.createElement("style");
       st.id = "fold-style";
@@ -2975,12 +2976,37 @@ if (document.readyState === "loading") {
     make("span", "fold-hint", text, hintText);
     const badge = make("span", "fold-badge", toggle);
     toggle.insertAdjacentHTML("beforeend", '<svg class="fold-chev" viewBox="0 0 24 24" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>');
-    toggle.addEventListener("click", function () {
+    toggle.addEventListener("click", function (ev) {
+      if (asPopup) { ev.stopImmediatePropagation(); openFoldPopup(); return; }
       foldOpen[key] = !foldOpen[key];
       container.classList.toggle("open", foldOpen[key]);
       toggle.setAttribute("aria-expanded", String(foldOpen[key]));
     });
     const body = make("div", "fold-body", make("div", "fold-inner", make("div", "fold-collapse", container)));
+    // โหมดป๊อปอัพ: กดหัวการ์ดแล้วเนื้อหาเด้งเป็นหน้าต่าง ปิดแล้วเนื้อหากลับที่เดิม
+    function openFoldPopup() {
+      const home = body.parentNode;
+      const ov = document.createElement("div");
+      ov.style.cssText = "position:fixed;inset:0;z-index:99998;background:rgba(17,24,39,.5);display:flex;align-items:center;justify-content:center;padding:12px";
+      const box = document.createElement("div");
+      box.style.cssText = "background:#fff;border-radius:18px;max-width:640px;width:100%;max-height:88vh;overflow:auto;box-shadow:0 24px 60px rgba(0,0,0,.35)";
+      const head = document.createElement("div");
+      head.style.cssText = "position:sticky;top:0;z-index:1;display:flex;justify-content:space-between;align-items:center;gap:10px;padding:14px 20px;background:linear-gradient(135deg,#7c5ce6,#4527a0);color:#fff";
+      const t = document.createElement("div");
+      t.innerHTML = '<div style="font-weight:700;font-size:1.15rem"></div><div style="font-size:.78rem;opacity:.85"></div>';
+      t.firstChild.textContent = titleText; t.lastChild.textContent = hintText;
+      const x = document.createElement("button");
+      x.type = "button"; x.textContent = "ปิด";
+      x.style.cssText = "border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:10px;padding:4px 16px;font-size:.88rem;background:transparent";
+      head.append(t, x);
+      body.style.cssText = "display:block;border-top:0;padding:16px 20px 20px";
+      box.append(head, body);
+      ov.appendChild(box);
+      function close() { body.style.cssText = ""; home.appendChild(body); ov.remove(); }
+      x.onclick = close;
+      ov.addEventListener("click", function (e) { if (e.target === ov) close(); });
+      document.body.appendChild(ov);
+    }
     return { body: body, badge: badge, btns: make("div", "fold-btns", body) };
   }
 
@@ -3806,7 +3832,7 @@ if (document.readyState === "loading") {
         }
         controlPanel.className = "sumc mb-4 text-sm text-gray-700";
         const fold = buildFold(controlPanel, "scoreSum", "ช่องรวมคะแนน",
-          regularCols.length ? "ติ๊กช่องที่จะนำมารวม" : "ยังไม่มีหัวข้อคะแนนสำหรับรวม");
+          regularCols.length ? "ติ๊กช่องที่จะนำมารวม" : "ยังไม่มีหัวข้อคะแนนสำหรับรวม", true);
         function updateBadge() {
           const ex = new Set((sumCfg.excludedIds || []).map(String));
           const n = regularCols.filter(function (c) { return !ex.has(String(c.id)); }).length;
@@ -6488,6 +6514,10 @@ if (document.readyState === "loading") {
 
   // ข้อความรายคน = คะแนนอย่างเดียว (หัวข้ออยู่ที่หัวข้อป๊อปอัป)
   function buildScoreText(student, col) {
+    if (col.synthetic) {
+      const t = (window.__msgTotals || {})[String(student.id)];
+      return t === undefined || t === null ? "ยังไม่มีคะแนน" : fmt2(t);
+    }
     const raw = (student.scores || {})[col.column];
     const v = raw == null ? "" : String(raw).trim();
     return v === "" ? "ยังไม่มีคะแนน" : v;
@@ -6578,6 +6608,7 @@ if (document.readyState === "loading") {
         // ดึงคะแนนล่าสุดอีกครั้งก่อนส่ง เผื่อมีการแก้ในตารางระหว่างเปิดหน้านี้ค้างไว้
         msg.textContent = "กำลังดึงคะแนนล่าสุด...";
         latest = await sendTeacherAction("teacher_get_room_scores", room);
+        if (col.synthetic && window.__roomTotalsMap) window.__msgTotals = await window.__roomTotalsMap(room);
         const fresh = {};
         (latest.students || []).forEach(function (st) { fresh[String(st.id)] = st; });
         for (let i = 0; i < targets.length; i++) {
@@ -6675,7 +6706,12 @@ if (document.readyState === "loading") {
       lastMessageStudents = data.students || [];
       try {
         const sc = await sendTeacherAction("teacher_get_room_scores", room);
-        lastMessageCols = sc.columns || [];
+        lastMessageCols = (sc.columns || []).slice();
+        // ช่อง "รวมคะแนน" ไม่ได้อยู่ในข้อมูลของห้องเสมอไป จึงเพิ่มเป็นตัวเลือกพิเศษ คิดจากช่องที่ติ๊กรวมไว้
+        if (!lastMessageCols.some(function (c) { return /^รวมคะแนน$/.test(String(c.title || "").trim()); })) {
+          lastMessageCols.unshift({ id: "__sumtotal__", title: "รวมคะแนน", synthetic: true });
+        }
+        if (window.__roomTotalsMap) window.__msgTotals = await window.__roomTotalsMap(room);
       } catch (e) { lastMessageCols = []; }
       renderPickCols();
       body.replaceChildren();
