@@ -20,6 +20,12 @@
 (function () {
   "use strict";
 
+  function f2(v) {
+    if (v === null || v === undefined) return "";
+    var s = String(v).trim();
+    return /^-?\d+(\.\d+)?$/.test(s) ? Number(s).toFixed(2) : String(v);
+  }
+
   var PARTS = [
     { key: "mid", label: "กลางภาค", cls: "es-mid", colTitle: "รวมกลางภาค", examRe: /กลางภาค|midterm/i },
     { key: "final", label: "ปลายภาค", cls: "es-final", colTitle: "รวมปลายภาค", examRe: /ปลายภาค|final/i }
@@ -905,12 +911,12 @@
       var rows = ctx.students.map(function (st, i) {
         var row = [studentNo(st, i)];
         var ind = analyzed && result && result[i] ? result[i] : null;
-        c.ind.forEach(function (x, k) { row.push(ind ? ind[k] : ""); });
+        c.ind.forEach(function (x, k) { row.push(ind ? f2(ind[k]) : ""); });
         var ex = showExam ? examScore(st, p.key) : null;
-        if (showExam) row.push(ex == null ? "" : ex);
+        if (showExam) row.push(ex == null ? "" : f2(ex));
         if (showTotal) {
           var s = ind ? ind.reduce(function (a, b) { return a + b; }, 0) : 0;
-          row.push(ind ? s + (ex || 0) : "");
+          row.push(ind ? f2(s + (ex || 0)) : "");
         }
         return row;
       });
