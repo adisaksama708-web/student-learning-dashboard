@@ -6,6 +6,12 @@
 (function () {
   "use strict";
 
+  function f2(v) {
+    if (v === null || v === undefined) return "";
+    var s = String(v).trim();
+    return /^-?\d+(\.\d+)?$/.test(s) ? Number(s).toFixed(2) : String(v);
+  }
+
   var PREFIX = "__grade__:";
   var SECTIONS = [
     { key: "pre", label: "ก่อนกลางภาค", short: "ก่อนกลางภาค", many: true, bg: "#eef2ff" },
@@ -517,7 +523,7 @@
         c.style.background = sec.bg;
         c.appendChild(document.createTextNode(it.name));
         c.appendChild(h("br"));
-        c.appendChild(document.createTextNode(String(it.m)));
+        c.appendChild(document.createTextNode(f2(it.m)));
       });
     });
     th(r1, "รวม", 2, 0, "sum");
@@ -529,11 +535,11 @@
       tr.appendChild(h("td", "", String(ctx.number(st) || i + 1)));
       tr.appendChild(h("td", "nm", st.name || st.id));
       calc.scores(st).forEach(function (v) {
-        tr.appendChild(h("td", v === null ? "na" : "", v === null ? "–" : String(v)));
+        tr.appendChild(h("td", v === null ? "na" : "", v === null ? "–" : f2(v)));
       });
-      tr.appendChild(h("td", "sum", String(total)));
+      tr.appendChild(h("td", "sum", f2(total)));
       tr.appendChild(h("td", "sum", grade(total)));
-      tr.appendChild(h("td", "sum", need80(total)));
+      tr.appendChild(h("td", "sum", f2(need80(total))));
     });
     return wrap;
   }
@@ -592,13 +598,13 @@
     var calc = makeCalc(fromCards().cfg, ctx.cols);
     var heads = calc.items.map(function (it) {
       var sec = secOf(it.sec);
-      return sec.short + (sec.many ? " " + it.name : " (สอบ)") + " [" + it.m + "]";
+      return sec.short + (sec.many ? " " + it.name : " (สอบ)") + " [" + f2(it.m) + "]";
     });
     var rows = ctx.students.map(function (st, i) {
       var total = calc.total(st);
       return [ctx.number(st) || i + 1, st.id || "", st.name || ""]
-        .concat(calc.scores(st).map(function (v) { return v === null ? "" : v; }))
-        .concat([total, grade(total), need80(total)]);
+        .concat(calc.scores(st).map(function (v) { return v === null ? "" : f2(v); }))
+        .concat([f2(total), grade(total), f2(need80(total))]);
     });
     return { headers: ["เลขที่", "รหัส", "ชื่อ-นามสกุล"].concat(heads, ["รวม", "เกรด", "อีกกี่คะแนนได้ 80"]), rows: rows };
   }
@@ -609,6 +615,13 @@
       return r.map(function (v, i) { return i > 2 && v !== "" && !isNaN(v) ? Number(v) : v; });
     });
     var ws = X.utils.aoa_to_sheet([d.headers].concat(rows));
+    // เลขคะแนนแสดงทศนิยม 2 ตำแหน่ง ยกเว้นคอลัมน์เกรด
+    var gradeIdx = d.headers.length - 2;
+    Object.keys(ws).forEach(function (k) {
+      if (k[0] === "!" || ws[k].t !== "n") return;
+      var ci = X.utils.decode_cell(k).c;
+      if (ci > 2 && ci !== gradeIdx) ws[k].z = "0.00";
+    });
     ws["!cols"] = d.headers.map(function (t, i) { return { wch: i === 2 ? 26 : i < 2 ? 10 : 16 }; });
     var wb = X.utils.book_new();
     X.utils.book_append_sheet(wb, ws, "ตัดเกรด");
