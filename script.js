@@ -353,7 +353,6 @@ const closePendingWorkModal = () => {
   if (results) results.classList.remove('hidden');
 
   showResultSection('all');
-  mainMenu.classList.remove('hidden');
 };
 
 document.getElementById('pending-work-close').addEventListener('click', closePendingWorkModal);
@@ -480,8 +479,6 @@ const showResultSection = (section, filter) => {
   } else if (section === 'assignment-section') {
     setAssignmentFilter(filter || 'all');
   }
-
-  mainMenu.classList.remove('hidden');
 };
 
 document.getElementById('back-button').addEventListener('click', () => {
@@ -973,7 +970,6 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
     document.getElementById('results').classList.remove('hidden');
     resultMenuItems.classList.remove('hidden');
     showResultSection('all');
-    mainMenu.classList.remove('hidden');
   } catch (err) {
     console.error('ค้นหาไม่สำเร็จ:', err);
     document.getElementById('loading').classList.add('hidden');
