@@ -7206,7 +7206,7 @@ function renderSummaryCards(assignments) {
     cols.forEach(t => { if (isHard(t)) return; if (isMF(t)) { extra.push(t); return; } if (!hiddenScores.has(t)) shown.push(t); else hid.push(t); });
     const works = ((wk && wk.assignments) || []).map(a => String(a.title || "").trim()).filter(Boolean);
     const wShown = works.filter(t => !hiddenWorks.has(t)), wHid = works.filter(t => hiddenWorks.has(t));
-    return { r: r, extraCols: extraCols, ok: !!(sc && vis), extra: extra, shown: shown, hid: hid, wShown: wShown, wHid: wHid, fulls: fulls };
+    return { r: r, works: works, extraCols: extraCols, ok: !!(sc && vis), extra: extra, shown: shown, hid: hid, wShown: wShown, wHid: wHid, fulls: fulls };
   }
 
   function chips(list, fulls, cls) {
@@ -7247,16 +7247,33 @@ function renderSummaryCards(assignments) {
           html += '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:8px 12px;margin-bottom:8px">';
           html += '<div style="font-weight:600;margin-bottom:3px">' + esc(label(x.r)) + '</div>';
           if (!x.ok) { html += '<div style="color:#b91c1c;font-size:.82rem">โหลดข้อมูลห้องนี้ไม่สำเร็จ</div></div>'; return; }
-          html += '<div style="font-size:.8rem;color:#374151">คะแนน: ' + chips(x.shown, x.fulls, "background:#dcfce7;color:#166534") + (x.hid.length ? chips(x.hid, null, "background:#f3f4f6;color:#6b7280;text-decoration:line-through") : "") + '</div>';
+          html += '<div style="font-size:.8rem;color:#374151">คะแนน: ' + chips(x.shown, x.fulls, "background:#dcfce7;color:#166534") + (x.hid.length ? chips(x.hid, null, "background:#f3f4f6;color:#6b7280") : "") + '</div>';
           html += '<div style="font-size:.8rem;color:#374151;margin-top:2px">งาน: ';
-          html += x.wShown.length + ' แสดง' + (x.wHid.length ? ' · ' + x.wHid.length + ' ซ่อน' : '') + '</div>';
+          html += '<span class="ss-wc" data-i="' + res.indexOf(x) + '">' + x.wShown.length + ' แสดง' + (x.wHid.length ? ' · ' + x.wHid.length + ' ซ่อน' : '') + '</span></div>';
           if (x.extra.length) html += '<div style="font-size:.78rem;color:#b45309;margin-top:2px">⚠ มีช่องที่ไม่อยู่ในตารางครู (ซ่อนไม่ได้): ' + x.extra.map(esc).join(', ') + ' <button type="button" class="ss-del" data-i="' + res.indexOf(x) + '" style="margin-left:6px;border:1px solid #fca5a5;color:#b91c1c;border-radius:8px;padding:0 10px;font-size:.78rem">ลบช่องนี้</button></div>';
-          if (x.wShown.length || x.wHid.length) html += '<details style="font-size:.78rem;margin-top:2px"><summary style="cursor:pointer;color:#6b7280">ดูรายชื่องาน</summary>' + chips(x.wShown, null, "background:#dcfce7;color:#166534") + chips(x.wHid, null, "background:#f3f4f6;color:#6b7280;text-decoration:line-through") + '</details>';
+          if (x.works.length) html += '<details style="font-size:.78rem;margin-top:2px"><summary style="cursor:pointer;color:#6b7280">ดูรายชื่องาน / ติ๊กเลือกงานที่ให้นักเรียนเห็น</summary>' + x.works.map(t => {
+            const on = x.wShown.indexOf(t) !== -1;
+            return '<label style="display:inline-flex;align-items:center;gap:4px;margin:2px 4px 2px 0;padding:2px 9px;border-radius:999px;cursor:pointer;' + (on ? 'background:#dcfce7;color:#166534' : 'background:#f3f4f6;color:#6b7280') + '"><input type="checkbox" class="ss-w" data-i="' + res.indexOf(x) + '" data-t="' + esc(t) + '"' + (on ? ' checked' : '') + '>' + esc(t) + '</label>';
+          }).join('') + '</details>';
           html += '</div>';
         });
       });
       box.innerHTML = html;
       box.querySelector("#ss-close").onclick = () => ov.remove();
+      box.querySelectorAll(".ss-w").forEach(cb => cb.onchange = async function () {
+        const x = res[Number(cb.dataset.i)], t = cb.dataset.t, show = cb.checked;
+        cb.disabled = true;
+        try {
+          const r = await supabaseRpc("dash_teacher_set_score_visibility", { p_token: sessionStorage.getItem("teacherToken") || "", p_subject: x.r.subject, p_room: String(x.r.room), p_col_title: WORK + t, p_is_hidden: !show });
+          if (r && r.success === false) throw new Error(r.message || "บันทึกไม่สำเร็จ");
+          x.wShown = x.works.filter(w => w === t ? show : x.wShown.indexOf(w) !== -1);
+          x.wHid = x.works.filter(w => x.wShown.indexOf(w) === -1);
+          cb.parentElement.style.cssText += show ? ";background:#dcfce7;color:#166534" : ";background:#f3f4f6;color:#6b7280";
+          const c = box.querySelector('.ss-wc[data-i="' + cb.dataset.i + '"]');
+          if (c) c.textContent = x.wShown.length + " แสดง" + (x.wHid.length ? " · " + x.wHid.length + " ซ่อน" : "");
+        } catch (e) { cb.checked = !show; alert("บันทึกไม่สำเร็จ: " + (e.message || e)); }
+        cb.disabled = false;
+      });
       box.querySelectorAll(".ss-del").forEach(btn => btn.onclick = async function () {
         const x = res[Number(btn.dataset.i)];
         if (!confirm("ลบช่อง " + x.extra.join(", ") + " ของ " + label(x.r) + " ใช่ไหม\nข้อมูลของนักเรียนทุกคนในช่องนี้จะถูกลบ")) return;
