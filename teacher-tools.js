@@ -422,6 +422,7 @@
   style.textContent = css;
   document.head.appendChild(style);
 
+  roomList.parentNode.insertBefore(review, roomList.nextSibling); // ลำดับเดียวกับปุ่มเมนู
   var tc = makeCard("teacher-today-card", "ติดตามงานและคะแนนที่เลยกำหนด", "", "tt-part");
   tc.btns.appendChild(btn("รีเฟรช", "teacher-tool-button", loadToday));
   today.body = tc.body;
