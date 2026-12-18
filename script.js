@@ -646,6 +646,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
     let scoreOrder = null;
     let scoreFulls = new Map();
     let totalFromRoom = null;
+    let totalFull = null;
     try {
       const visRes = await supabaseRpc('dash_get_score_visibility', {
         p_subject: subject,
@@ -655,6 +656,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
         scoreOrder = readScoreOrder(visRes.hidden);
         scoreFulls = window.ScoreFull.read(visRes.hidden);
         totalFromRoom = window.ScoreTotals.forStudent(visRes.hidden, subject, room, studentId);
+        totalFull = window.ScoreTotals.fullOf(visRes.hidden);
         visRes.hidden.forEach(t => {
           const raw = String(t).trim();
           if (raw.startsWith(WORK_VIS_PREFIX)) {
@@ -893,7 +895,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
           eCard.style.display = 'flex';
           eCard.style.alignItems = 'center';
           eCard.style.justifyContent = 'space-between';
-          eCard.innerHTML = `<p class="font-semibold text-gray-800">${e.name}</p><p class="font-bold text-purple-600" style="font-size:1.6rem;line-height:1.1">${fmt2(e.score)}</p>`;
+          eCard.innerHTML = `<p class="font-semibold text-gray-800">${e.name}</p><p class="font-bold text-purple-600" style="font-size:1.6rem;line-height:1.1">${fmt2(e.score)}${totalFull ? `<span class="font-medium text-gray-500" style="font-size:.85rem"> / ${fmt2(totalFull)}</span>` : ''}</p>`;
           examGrid.appendChild(eCard);
           return;
         }
@@ -1046,6 +1048,10 @@ window.ScoreTotals = (function () {
     });
     return best ? best.obj : {};
   }
+  function fullOf(hidden) {
+    const v = read(hidden).__full;
+    return Number(v) > 0 ? Number(v) : null;
+  }
   function forStudent(hidden, subject, room, id) {
     const v = read(hidden)[keyOf(subject, room, id)];
     return v === undefined || v === null || v === '' ? null : Number(v);
@@ -1054,7 +1060,10 @@ window.ScoreTotals = (function () {
   let timer = null;
   async function publish(room, totalsById) {
     const obj = {};
-    Object.keys(totalsById).forEach(id => { obj[keyOf(room.subject, room.room, id)] = Math.round(totalsById[id] * 100) / 100; });
+    Object.keys(totalsById).forEach(id => {
+      if (id === '__full') { if (Number(totalsById[id]) > 0) obj.__full = Math.round(totalsById[id] * 100) / 100; return; }
+      obj[keyOf(room.subject, room.room, id)] = Math.round(totalsById[id] * 100) / 100;
+    });
     const call = (title, on) => supabaseRpc('dash_teacher_set_score_visibility', {
       p_token: sessionStorage.getItem('teacherToken') || '',
       p_subject: room.subject, p_room: String(room.room), p_col_title: title, p_is_hidden: on
@@ -1080,7 +1089,7 @@ window.ScoreTotals = (function () {
       }).catch(function (e) { console.warn('เก็บคะแนนรวมไม่สำเร็จ', e); });
     }, 2500);
   }
-  return { read: read, forStudent: forStudent, schedule: schedule, key: keyOf };
+  return { read: read, forStudent: forStudent, fullOf: fullOf, schedule: schedule, key: keyOf };
 })();
 
 // คะแนนเต็มของแต่ละช่องคะแนน เก็บเป็นรายการหนึ่งในตาราง visibility ของห้อง (นักเรียนอ่านได้)
@@ -1142,6 +1151,7 @@ window.ScoreFull = (function () {
       if (all.indexOf(entry) === -1) throw new Error('เซิร์ฟเวอร์ไม่ได้เก็บคะแนนเต็มไว้');
       await Promise.all(all.filter(t => t.startsWith(PREFIX) && t !== entry).map(t => set(t, false)));
       prime(room, [entry]);
+      try { if (window.__scheduleTotals) window.__scheduleTotals(room); } catch (e) {}
     };
     const result = queue.then(run);
     queue = result.catch(() => {});
@@ -2365,9 +2375,18 @@ if (document.readyState === "loading") {
     }
     const out = {};
     for (const student of data.students || []) out[String(student.id)] = Number(gradeAwareTotal(gb, student, included)) || 0;
+    // คะแนนเต็มของรวมคะแนน = ผลรวมคะแนนเต็มของช่องที่ติ๊กรวม
+    try {
+      const vis = await supabaseRpc("dash_get_score_visibility", { p_subject: room.subject, p_room: String(room.room) });
+      const fm = window.ScoreFull.read((vis && vis.hidden) || []);
+      let fsum = 0;
+      included.forEach(function (c) { fsum += Number(fm.get(String(c.title).trim())) || 0; });
+      if (fsum > 0) out.__full = fsum;
+    } catch (e) {}
     return out;
   }
   function scheduleTotals(room) { window.ScoreTotals.schedule(room, computeRoomTotals); }
+  window.__scheduleTotals = scheduleTotals;
   window.__scheduleTotals = scheduleTotals;
 
   window.__syncScoreFormulas = async function (room) {
