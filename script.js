@@ -1,3 +1,10 @@
+function fmt2(v) {
+  if (v === null || v === undefined) return "";
+  var s = String(v).trim();
+  return /^-?\d+(\.\d+)?$/.test(s) ? Number(s).toFixed(2) : String(v);
+}
+window.fmt2 = fmt2;
+
 // =====================================================
 // SUPABASE CONFIGURATION & RPC CLIENT
 // =====================================================
@@ -865,16 +872,16 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
         eCard.style.opacity = '0';
         const classAverage = e.classAverage === null || e.classAverage === undefined || e.classAverage === ''
           ? 'ยังไม่มีข้อมูลค่าเฉลี่ย'
-          : `คะแนนเฉลี่ยห้อง ${e.classAverage}`;
+          : `คะแนนเฉลี่ยห้อง ${fmt2(e.classAverage)}`;
         eCard.innerHTML = `
           <p class="font-medium text-gray-800 text-sm">${e.name}</p>
-          <p class="font-bold text-purple-600 mt-0.5 score-line" style="font-size:2.4rem;line-height:1.1">${e.score}</p>
+          <p class="font-bold text-purple-600 mt-0.5 score-line" style="font-size:2.4rem;line-height:1.1">${fmt2(e.score)}</p>
           <p class="text-xs text-gray-500 mt-1 leading-snug">${classAverage}</p>
         `;
         const fullScore = scoreFulls.get(String(e.name).trim());
         if (fullScore && String(e.score).trim() !== '') {
           const of = document.createElement('span');
-          of.textContent = `เต็ม ${fullScore} คะแนน`;
+          of.textContent = `เต็ม ${fmt2(fullScore)} คะแนน`;
           of.style.cssText = 'margin-left:.4rem;font-size:.75rem;font-weight:400;color:#6b7280;white-space:nowrap';
           eCard.querySelector('.score-line').appendChild(of);
           const myNum = Number(String(e.score).trim());
@@ -920,7 +927,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
             track.appendChild(bar);
             const num = document.createElement('span');
             num.className = 'score-compare-value';
-            num.textContent = Number.isInteger(value) ? value : value.toFixed(2);
+            num.textContent = value.toFixed(2);
             row.append(name, track, num);
             chart.appendChild(row);
           });
@@ -930,8 +937,8 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
           note.style.margin = '0';
           note.textContent = Math.abs(diff) < 0.005
             ? 'เท่ากับค่าเฉลี่ยห้อง'
-            : diff > 0 ? `สูงกว่าค่าเฉลี่ยห้อง ${diff.toFixed(2).replace(/\.?0+$/, '')} คะแนน`
-                       : `ต่ำกว่าค่าเฉลี่ยห้อง ${Math.abs(diff).toFixed(2).replace(/\.?0+$/, '')} คะแนน`;
+            : diff > 0 ? `สูงกว่าค่าเฉลี่ยห้อง ${diff.toFixed(2)} คะแนน`
+                       : `ต่ำกว่าค่าเฉลี่ยห้อง ${Math.abs(diff).toFixed(2)} คะแนน`;
           chart.appendChild(note);
           eCard.appendChild(chart);
         }
@@ -1628,7 +1635,7 @@ if (document.readyState === "loading") {
   // หัวคอลัมน์ในไฟล์ส่งออก: ใส่คะแนนเต็มต่อท้าย เช่น "แผนที่ (เต็ม 8)"
   function exportTitle(col) {
     const f = lastScores && window.ScoreFull ? window.ScoreFull.get(lastScores.room, col.title) : null;
-    return f && !isFormulaColTitle(col.title) ? col.title + " (เต็ม " + f + ")" : col.title;
+    return f && !isFormulaColTitle(col.title) ? col.title + " (เต็ม " + fmt2(f) + ")" : col.title;
   }
   // หน้าต่างให้เลือกว่าจะส่งออกช่องไหนบ้าง แล้วเรียก run(รายการ id ที่เลือก)
   function pickExportCols(run) {
@@ -1802,16 +1809,16 @@ if (document.readyState === "loading") {
         { t: student.name || "", left: true }
       ];
       columns.forEach(function (col) {
-        if (isTotalColTitle(col.title)) { cells.push({ t: total }); return; }
+        if (isTotalColTitle(col.title)) { cells.push({ t: fmt2(total) }); return; }
         if (isGradeColTitle(col.title)) { cells.push({ t: grade }); return; }
-        if (isNeed4ColTitle(col.title)) { cells.push({ t: need4 }); return; }
+        if (isNeed4ColTitle(col.title)) { cells.push({ t: fmt2(need4) }); return; }
         const raw = (student.scores || {})[col.column];
         const str = raw == null ? "" : String(raw).trim();
-        cells.push({ t: str });
+        cells.push({ t: fmt2(str) });
       });
-      if (!hasTotalDb) cells.push({ t: total });
+      if (!hasTotalDb) cells.push({ t: fmt2(total) });
       if (!hasGradeDb) cells.push({ t: grade });
-      if (!hasNeed4Db) cells.push({ t: need4 });
+      if (!hasNeed4Db) cells.push({ t: fmt2(need4) });
       return cells;
     });
 
@@ -2225,20 +2232,19 @@ if (document.readyState === "loading") {
       const need4 = calcNeed4FromTotal(total);
 
       const scoreCells = columns.map(function (col) {
-        if (isTotalColTitle(col.title)) return total;
+        if (isTotalColTitle(col.title)) return fmt2(total);
         if (isGradeColTitle(col.title)) return grade;
-        if (isNeed4ColTitle(col.title)) return Number(need4);
+        if (isNeed4ColTitle(col.title)) return fmt2(need4);
 
         const raw = (student.scores || {})[col.column];
         const str = raw == null ? "" : String(raw).trim();
-        if (str !== "" && /^-?\d+(\.\d+)?$/.test(str)) return Number(str);
-        return str;
+        return fmt2(str);
       });
 
       const extraCells = [];
-      if (!hasTotalDb) extraCells.push(total);
+      if (!hasTotalDb) extraCells.push(fmt2(total));
       if (!hasGradeDb) extraCells.push(grade);
-      if (!hasNeed4Db) extraCells.push(Number(need4));
+      if (!hasNeed4Db) extraCells.push(fmt2(need4));
 
       rows.push([
         index + 1,
@@ -3543,7 +3549,7 @@ if (document.readyState === "loading") {
             // คิดเกรดไม่ได้ตอนนี้: แสดงค่าที่บันทึกไว้เดิม และไม่เขียนทับ
             [[ref.totalEl, totalDbCol], [ref.gradeEl, gradeDbCol], [ref.need4El, need4DbCol]].forEach(function (x) {
               const v = x[1] ? (ref.student.scores || {})[x[1].column] : null;
-              if (x[0]) x[0].textContent = v == null || v === "" ? "-" : String(v);
+              if (x[0]) x[0].textContent = v == null || v === "" ? "-" : (x[0] === ref.gradeEl ? String(v) : fmt2(v));
             });
             return;
           }
@@ -3551,15 +3557,15 @@ if (document.readyState === "loading") {
           const grade = calcGradeFromTotal(total);
           const need4 = calcNeed4FromTotal(total);
 
-          if (ref.totalEl) ref.totalEl.textContent = String(total);
+          if (ref.totalEl) ref.totalEl.textContent = fmt2(total);
           if (ref.gradeEl) ref.gradeEl.textContent = grade;
-          if (ref.need4El) ref.need4El.textContent = need4;
+          if (ref.need4El) ref.need4El.textContent = fmt2(need4);
 
           // รวมกลางภาค / รวมปลายภาค (คำนวณจาก exam-split.js) — บันทึกลงช่องจริงเพื่อให้นักเรียนเห็นได้
           if (window.ExamSplit) {
             [["mid", ref.midEl, midDbCol], ["final", ref.finalEl, finalDbCol]].forEach(function (x) {
               const v = window.ExamSplit.value(ref.student, x[0]);
-              if (x[1]) x[1].textContent = v == null ? "-" : String(v);
+              if (x[1]) x[1].textContent = v == null ? "-" : fmt2(v);
               if (syncFormulasToDb && v != null && x[2]) queueSaveDbCell(ref.student, x[2], String(v), null);
             });
           }
@@ -3739,7 +3745,7 @@ if (document.readyState === "loading") {
             input.dataset.regIdx = String(rowInputs.length);
 
             let original = (student.scores || {})[column.column];
-            input.value = original == null ? "" : original;
+            input.value = original == null ? "" : fmt2(original);
             input.dataset.fullTitle = column.title;
             checkOverFull(input);
 
@@ -3754,6 +3760,7 @@ if (document.readyState === "loading") {
               (student.scores || (student.scores = {}))[column.column] = value;
               recalculateAllRows(true);
 
+              input.value = fmt2(value);
               if (String(value) === String(original == null ? "" : original)) return;
               input.classList.add("teacher-saving");
               const key = student.id + "::" + column.id;
@@ -3770,7 +3777,7 @@ if (document.readyState === "loading") {
                   original = value;
                 } catch (error) {
                   showError(error);
-                  input.value = original == null ? "" : original;
+                  input.value = original == null ? "" : fmt2(original);
                   (student.scores || (student.scores = {}))[column.column] = original;
                   recalculateAllRows(true);
                 } finally {
@@ -4020,7 +4027,7 @@ if (document.readyState === "loading") {
           pending.textContent = n >= students.length ? "กรอกครบแล้ว" : "ยังไม่กรอก " + (students.length - n) + " คน";
           const due = document.createElement("span");
           due.className = "teacher-card-due";
-          due.textContent = n ? "คะแนนเฉลี่ย " + (sum / n).toFixed(2).replace(/\.?0+$/, "") : "";
+          due.textContent = n ? "คะแนนเฉลี่ย " + (sum / n).toFixed(2) : "";
           card.append(label, title, pending, due);
 
           const fullRow = document.createElement("label");
@@ -4032,7 +4039,7 @@ if (document.readyState === "loading") {
           fullIn.placeholder = "ใส่";
           fullIn.setAttribute("aria-label", "คะแนนเต็มของ " + col.title);
           let savedFull = window.ScoreFull.get(room, col.title);
-          fullIn.value = savedFull || "";
+          fullIn.value = savedFull ? fmt2(savedFull) : "";
           const fullMsg = document.createElement("small");
           fullMsg.setAttribute("aria-live", "polite");
           ["click", "keydown", "pointerdown"].forEach(function (ev) {
@@ -4618,7 +4625,9 @@ if (document.readyState === "loading") {
     }
 
     function card(x, onClick) {
-      const value = x === picked && typed !== null ? typed : scoreOf(x.st);
+      const typing = x === picked && typed !== null;
+      const value = typing ? typed : scoreOf(x.st);
+      const shownValue = typing ? value : fmt2(value);
       const full = fullOf();
       const over = full && value !== "" && Number(value) > full;
       const edited = scoreOf(x.st) !== origs.get(x.st.id + "::" + column.id);
@@ -4627,8 +4636,8 @@ if (document.readyState === "loading") {
       const b = make("button", cls);
       b.type = "button";
       b.appendChild(make("strong", "", x.no));
-      b.appendChild(make("span", value === "" ? "is-empty" : "", value === "" ? "–" : value));
-      b.setAttribute("aria-label", "เลขที่ " + x.no + " " + (x.st.name || "") + (value === "" ? " ยังไม่มีคะแนน" : " คะแนน " + value));
+      b.appendChild(make("span", value === "" ? "is-empty" : "", value === "" ? "–" : shownValue));
+      b.setAttribute("aria-label", "เลขที่ " + x.no + " " + (x.st.name || "") + (value === "" ? " ยังไม่มีคะแนน" : " คะแนน " + shownValue));
       b.onclick = function () { onClick(x); };
       return b;
     }
@@ -4637,7 +4646,7 @@ if (document.readyState === "loading") {
       const left = list.filter(function (x) { return scoreOf(x.st) === ""; });
       const fullNow = fullOf();
       fullInfo.replaceChildren();
-      if (fullNow) { fullInfo.append("คะแนนเต็ม "); fullInfo.appendChild(make("b", "", String(fullNow))); fullInfo.append(" คะแนน"); }
+      if (fullNow) { fullInfo.append("คะแนนเต็ม "); fullInfo.appendChild(make("b", "", fmt2(fullNow))); fullInfo.append(" คะแนน"); }
       else fullInfo.textContent = "ยังไม่ได้ตั้งคะแนนเต็มของช่องนี้ (ตั้งที่การ์ดในหน้าจัดการคะแนน)";
       count.textContent = "มีคะแนน " + (list.length - left.length) + " คน · เหลือ " + left.length + " คน";
       modeButtons.forEach(function (m) { m.el.setAttribute("aria-pressed", String(mode === m.key)); });
@@ -5121,7 +5130,7 @@ if (document.readyState === "loading") {
       } else if (!(cfg.total > 0)) {
         info.append(el("b", "", "เลือกแล้ว " + picked.length + " งาน"), el("span", "", "กรอกคะแนนเก็บเต็มด้านบน เพื่อให้ระบบคำนวณ"));
       } else {
-        info.append(el("b", "", "นับ " + picked.length + " งาน · ชิ้นละ " + wcFloor(cfg.total / picked.length) + " คะแนน"), el("span", "", "ส่งครบทุกชิ้นได้ " + cfg.total + " คะแนน"));
+        info.append(el("b", "", "นับ " + picked.length + " งาน · ชิ้นละ " + fmt2(wcFloor(cfg.total / picked.length)) + " คะแนน"), el("span", "", "ส่งครบทุกชิ้นได้ " + fmt2(cfg.total) + " คะแนน"));
       }
 
       // สรุปกติกาตอนพับเก็บ
@@ -5159,8 +5168,8 @@ if (document.readyState === "loading") {
         const tr = el("tr");
         tr.appendChild(el("td", "num", String(studentNumber(st))));
         tr.appendChild(el("td", "", st.name || st.id));
-        tr.appendChild(el("td", "num wc-score", r.score === null ? "-" : String(r.score)));
-        tr.appendChild(el("td", skip ? "wc-skip" : "wc-ok", skip ? "ข้าม: " + skip : (how === "add" ? (old || "0") + " + " + r.score + " = " + final : String(final))));
+        tr.appendChild(el("td", "num wc-score", r.score === null ? "-" : fmt2(r.score)));
+        tr.appendChild(el("td", skip ? "wc-skip" : "wc-ok", skip ? "ข้าม: " + skip : (how === "add" ? fmt2(old || "0") + " + " + fmt2(r.score) + " = " + fmt2(final) : fmt2(final))));
         tr.appendChild(el("td", "", r.n ? "ส่ง " + r.sub + " · ช้า " + r.late + " · ค้าง " + r.miss + (r.noperm ? " · ไม่มีสิทธิ์ " + r.noperm : "") + (r.excl ? " · ไม่นับ " + r.excl : "") : "-"));
         tb.appendChild(tr);
         expRows.push({
@@ -5773,7 +5782,7 @@ if (document.readyState === "loading") {
 
   function fmt(n) {
     if (n === null || n === undefined || !isFinite(n)) return "–";
-    return Number(n).toFixed(2).replace(/\.?0+$/, "");
+    return Number(n).toFixed(2);
   }
 
   function pct(part, whole) {
