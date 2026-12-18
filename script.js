@@ -870,6 +870,16 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
         eCard.className = 'rounded-xl px-3 py-2 border-l-4 border-purple-500 bg-purple-50 shadow-sm fade-in';
         eCard.style.animationDelay = `${(i + total) * 0.05}s`;
         eCard.style.opacity = '0';
+        // ช่อง "รวมคะแนน" แสดงเป็นแท็บยาว มีแค่ชื่อกับคะแนน
+        if (/^รวมคะแนน$/.test(String(e.name).trim())) {
+          eCard.style.gridColumn = '1 / -1';
+          eCard.style.display = 'flex';
+          eCard.style.alignItems = 'center';
+          eCard.style.justifyContent = 'space-between';
+          eCard.innerHTML = `<p class="font-semibold text-gray-800">${e.name}</p><p class="font-bold text-purple-600" style="font-size:1.9rem;line-height:1.1">${fmt2(e.score)}</p>`;
+          examGrid.appendChild(eCard);
+          return;
+        }
         const classAverage = e.classAverage === null || e.classAverage === undefined || e.classAverage === ''
           ? 'ยังไม่มีข้อมูลค่าเฉลี่ย'
           : `คะแนนเฉลี่ยห้อง ${fmt2(e.classAverage)}`;
@@ -6877,7 +6887,7 @@ function renderSummaryCards(assignments) {
   function ensureCard() {
     let card = document.getElementById("teacher-viewlog-card");
     if (card) return card;
-    const after = document.getElementById("teacher-room-selection");
+    const after = document.getElementById("teacher-review-card") || document.getElementById("teacher-room-selection");
     if (!after) return null;
     card = node("section", "teacher-card teacher-card-block");
     card.id = "teacher-viewlog-card";
