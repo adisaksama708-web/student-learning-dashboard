@@ -2403,6 +2403,10 @@ if (document.readyState === "loading") {
   }
   function scheduleTotals(room) { window.ScoreTotals.schedule(room, computeRoomTotals); }
   window.__scheduleTotals = scheduleTotals;
+  window.__includedTitles = function (room, columns) {
+    const regular = (columns || []).filter(function (c) { return !isFormulaColTitle(c.title); });
+    return getIncludedRegularCols(regular, loadSumConfig(room, regular)).map(function (c) { return String(c.title).trim(); });
+  };
   window.__publishTotalsNow = function (room) { return window.ScoreTotals.now(room, computeRoomTotals); };
 
   window.__syncScoreFormulas = async function (room) {
@@ -7204,9 +7208,12 @@ function renderSummaryCards(assignments) {
     const extraCols = ((sc && sc.columns) || []).filter(c => isMF(String(c.title || "").trim()));
     const shown = [], hid = [], extra = [];
     cols.forEach(t => { if (isHard(t)) return; if (isMF(t)) { extra.push(t); return; } if (!hiddenScores.has(t)) shown.push(t); else hid.push(t); });
+    const colsAll = cols.filter(t => !isHard(t) && !isMF(t));
+    let incl = [];
+    try { incl = window.__includedTitles ? window.__includedTitles(room, (sc && sc.columns) || []) : []; } catch (e) {}
     const works = ((wk && wk.assignments) || []).map(a => String(a.title || "").trim()).filter(Boolean);
     const wShown = works.filter(t => !hiddenWorks.has(t)), wHid = works.filter(t => hiddenWorks.has(t));
-    return { r: r, works: works, extraCols: extraCols, ok: !!(sc && vis), extra: extra, shown: shown, hid: hid, wShown: wShown, wHid: wHid, fulls: fulls };
+    return { r: r, cols: colsAll, incl: incl, works: works, extraCols: extraCols, ok: !!(sc && vis), extra: extra, shown: shown, hid: hid, wShown: wShown, wHid: wHid, fulls: fulls };
   }
 
   function chips(list, fulls, cls) {
@@ -7247,7 +7254,15 @@ function renderSummaryCards(assignments) {
           html += '<div style="border:1px solid #e5e7eb;border-radius:12px;padding:8px 12px;margin-bottom:8px">';
           html += '<div style="font-weight:600;margin-bottom:3px">' + esc(label(x.r)) + '</div>';
           if (!x.ok) { html += '<div style="color:#b91c1c;font-size:.82rem">โหลดข้อมูลห้องนี้ไม่สำเร็จ</div></div>'; return; }
-          html += '<div style="font-size:.8rem;color:#374151">คะแนน: ' + chips(x.shown, x.fulls, "background:#dcfce7;color:#166534") + (x.hid.length ? chips(x.hid, null, "background:#f3f4f6;color:#6b7280") : "") + '</div>';
+          html += '<div style="font-size:.8rem;color:#374151">คะแนน: ' + x.cols.map(t => {
+            const on = x.shown.indexOf(t) !== -1, f = x.fulls.get(t);
+            return '<label style="display:inline-flex;align-items:center;gap:4px;margin:2px 4px 2px 0;padding:2px 9px;border-radius:999px;cursor:pointer;' + (on ? 'background:#dcfce7;color:#166534' : 'background:#f3f4f6;color:#6b7280') + '"><input type="checkbox" class="ss-s" data-i="' + res.indexOf(x) + '" data-t="' + esc(t) + '"' + (on ? ' checked' : '') + '>' + esc(t) + (f ? ' <small style="opacity:.7">/' + f2(f) + '</small>' : '') + '</label>';
+          }).join('') + (x.cols.length ? '' : '<span style="color:#9ca3af">ไม่มี</span>') + '</div>';
+          const inc = x.incl.filter(t => !isHard(t) && !isMF(t));
+          if (inc.length) {
+            const fs = inc.map(t => x.fulls.get(t) || 0), sum = fs.reduce((a, b) => a + b, 0), miss = inc.filter((t, i) => !fs[i]);
+            html += '<div style="font-size:.8rem;margin-top:3px;padding:4px 10px;border-radius:8px;background:#f5f3ff;color:#4c1d95">รวมคะแนน' + (sum ? 'เต็ม <b>' + f2(sum) + '</b>' : '') + ' = ' + inc.map((t, i) => esc(t) + (fs[i] ? ' ' + f2(fs[i]) : '')).join(' + ') + (miss.length ? ' <span style="color:#b45309">(ยังไม่ตั้งคะแนนเต็ม: ' + miss.map(esc).join(', ') + ')</span>' : '') + '</div>';
+          }
           html += '<div style="font-size:.8rem;color:#374151;margin-top:2px">งาน: ';
           html += '<span class="ss-wc" data-i="' + res.indexOf(x) + '">' + x.wShown.length + ' แสดง' + (x.wHid.length ? ' · ' + x.wHid.length + ' ซ่อน' : '') + '</span></div>';
           if (x.extra.length) html += '<div style="font-size:.78rem;color:#b45309;margin-top:2px">⚠ มีช่องที่ไม่อยู่ในตารางครู (ซ่อนไม่ได้): ' + x.extra.map(esc).join(', ') + ' <button type="button" class="ss-del" data-i="' + res.indexOf(x) + '" style="margin-left:6px;border:1px solid #fca5a5;color:#b91c1c;border-radius:8px;padding:0 10px;font-size:.78rem">ลบช่องนี้</button></div>';
@@ -7260,6 +7275,18 @@ function renderSummaryCards(assignments) {
       });
       box.innerHTML = html;
       box.querySelector("#ss-close").onclick = () => ov.remove();
+      box.querySelectorAll(".ss-s").forEach(cb => cb.onchange = async function () {
+        const x = res[Number(cb.dataset.i)], t = cb.dataset.t, show = cb.checked;
+        cb.disabled = true;
+        try {
+          const r = await supabaseRpc("dash_teacher_set_score_visibility", { p_token: sessionStorage.getItem("teacherToken") || "", p_subject: x.r.subject, p_room: String(x.r.room), p_col_title: t, p_is_hidden: !show });
+          if (r && r.success === false) throw new Error(r.message || "บันทึกไม่สำเร็จ");
+          x.shown = x.cols.filter(c => c === t ? show : x.shown.indexOf(c) !== -1);
+          x.hid = x.cols.filter(c => x.shown.indexOf(c) === -1);
+          cb.parentElement.style.cssText += show ? ";background:#dcfce7;color:#166534" : ";background:#f3f4f6;color:#6b7280";
+        } catch (e) { cb.checked = !show; alert("บันทึกไม่สำเร็จ: " + (e.message || e)); }
+        cb.disabled = false;
+      });
       box.querySelectorAll(".ss-w").forEach(cb => cb.onchange = async function () {
         const x = res[Number(cb.dataset.i)], t = cb.dataset.t, show = cb.checked;
         cb.disabled = true;
