@@ -7024,7 +7024,7 @@ function renderProgressExtra(assignments) {
   }
 }
 
-// ---- ปฏิทินกำหนดส่ง (รายเดือน) กดวันที่เพื่อดูชื่องาน
+// ---- ปฏิทินรายเดือน: +ตัวเลข = งานที่ครบกำหนด · จุด = วันที่ครูเช็คงาน · กดได้ทุกวัน
 const dueCalState = { y: null, m: null, sel: '' };
 function renderDueCalendar(assignments) {
   const wrap = document.getElementById('due-calendar');
@@ -7032,28 +7032,53 @@ function renderDueCalendar(assignments) {
   if (!wrap || !list) return;
   list.replaceChildren();
 
-  const withDue = assignments.filter(a => /^\d{4}-\d{2}-\d{2}$/.test(String(a.dueDate || '')));
-  wrap.classList.toggle('hidden', !withDue.length);
-  if (!withDue.length) return;
-
-  const byDate = {};
-  withDue.forEach(a => { (byDate[a.dueDate] = byDate[a.dueDate] || []).push(a); });
-  const isDone = a => ['done', 'late'].includes(a.status) || a.status === true;
   const pad = n => String(n).padStart(2, '0');
+  const isoOf = d => `${d.getFullYear()}-${pad(d.getMonth() + 1)}-${pad(d.getDate())}`;
+  const isDone = a => ['done', 'late'].includes(a.status) || a.status === true;
+
+  // งานที่มีกำหนดส่ง จัดตามวันที่ครบกำหนด
+  const byDue = {};
+  assignments.filter(a => /^\d{4}-\d{2}-\d{2}$/.test(String(a.dueDate || '')))
+    .forEach(a => { (byDue[a.dueDate] = byDue[a.dueDate] || []).push(a); });
+  // งานที่ครูบันทึกสถานะ จัดตามวันที่ครูเช็ค (ใช้วันที่ล่าสุดที่ครูบันทึกของแต่ละงาน)
+  const byCheck = {};
+  assignments.forEach(a => {
+    const d = a.changedAt ? new Date(a.changedAt) : null;
+    if (!d || isNaN(d)) return;
+    const k = isoOf(d);
+    (byCheck[k] = byCheck[k] || []).push({ a: a, at: d });
+  });
+  Object.keys(byCheck).forEach(k => byCheck[k].sort((x, y) => x.at - y.at));
+
+  const hasAny = Object.keys(byDue).length || Object.keys(byCheck).length;
+  wrap.classList.toggle('hidden', !hasAny);
+  if (!hasAny) return;
+
   const today = new Date(); today.setHours(0, 0, 0, 0);
   if (dueCalState.y === null) { dueCalState.y = today.getFullYear(); dueCalState.m = today.getMonth(); }
 
-  function draw() {
+  function statusLabel(a) {
+    if (a.status === 'late') return 'ส่งช้า';
+    if (isDone(a)) return 'ส่งแล้ว';
+    if (a.status === 'absent') return 'ไม่มาโรงเรียน';
+    if (a.status === 'no_permission') return 'ไม่มีสิทธิ์ส่ง';
+    return 'ยังไม่ส่ง';
+  }
+
+  function draw(scrollToDetail) {
     list.replaceChildren();
     const y = dueCalState.y, m = dueCalState.m;
+    const move = delta => () => {
+      const d = new Date(y, m + delta, 1);
+      dueCalState.y = d.getFullYear(); dueCalState.m = d.getMonth(); dueCalState.sel = ''; draw(false);
+    };
+
     const head = document.createElement('div');
     head.className = 'dcal-head';
-    const prev = document.createElement('button'); prev.type = 'button'; prev.textContent = '‹'; prev.setAttribute('aria-label', 'เดือนก่อน');
-    const next = document.createElement('button'); next.type = 'button'; next.textContent = '›'; next.setAttribute('aria-label', 'เดือนถัดไป');
+    const prev = document.createElement('button'); prev.type = 'button'; prev.textContent = '‹'; prev.setAttribute('aria-label', 'เดือนก่อน'); prev.onclick = move(-1);
+    const next = document.createElement('button'); next.type = 'button'; next.textContent = '›'; next.setAttribute('aria-label', 'เดือนถัดไป'); next.onclick = move(1);
     const title = document.createElement('strong');
     title.textContent = new Date(y, m, 1).toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
-    prev.onclick = () => { const d = new Date(y, m - 1, 1); dueCalState.y = d.getFullYear(); dueCalState.m = d.getMonth(); dueCalState.sel = ''; draw(); };
-    next.onclick = () => { const d = new Date(y, m + 1, 1); dueCalState.y = d.getFullYear(); dueCalState.m = d.getMonth(); dueCalState.sel = ''; draw(); };
     head.append(prev, title, next);
     list.appendChild(head);
 
@@ -7065,50 +7090,83 @@ function renderDueCalendar(assignments) {
     const total = new Date(y, m + 1, 0).getDate();
     for (let d = 1; d <= total; d++) {
       const iso = `${y}-${pad(m + 1)}-${pad(d)}`;
-      const items = byDate[iso] || [];
+      const dues = byDue[iso] || [];
+      const checks = byCheck[iso] || [];
       const diff = Math.round((new Date(y, m, d) - today) / 86400000);
-      const cell = document.createElement(items.length ? 'button' : 'div');
+      // ทุกวันกดได้
+      const cell = document.createElement('button');
+      cell.type = 'button';
       cell.className = 'dcal-day' + (diff === 0 ? ' is-today' : '') + (diff >= 0 && diff <= 14 ? ' in-range' : '') + (dueCalState.sel === iso ? ' is-selected' : '');
+      cell.setAttribute('aria-pressed', dueCalState.sel === iso ? 'true' : 'false');
       const num = document.createElement('span'); num.textContent = String(d); cell.appendChild(num);
-      if (items.length) {
-        cell.type = 'button';
-        const pending = items.filter(a => !isDone(a));
+      if (dues.length) {
         const badge = document.createElement('em');
-        badge.textContent = '+' + items.length;
-        badge.className = !pending.length ? 'is-ok' : (diff < 0 ? 'is-over' : 'is-soon');
+        badge.textContent = '+' + dues.length;
+        badge.className = !dues.some(a => !isDone(a)) ? 'is-ok' : (diff < 0 ? 'is-over' : 'is-soon');
         cell.appendChild(badge);
-        cell.onclick = () => { dueCalState.sel = dueCalState.sel === iso ? '' : iso; draw(); };
       }
+      if (checks.length) {
+        const dot = document.createElement('i');
+        dot.className = 'dcal-dot';
+        dot.setAttribute('aria-label', 'ครูเช็คงานวันนี้');
+        cell.appendChild(dot);
+      }
+      cell.onclick = () => { dueCalState.sel = dueCalState.sel === iso ? '' : iso; draw(!!dueCalState.sel); };
       grid.appendChild(cell);
     }
     list.appendChild(grid);
 
+    const hint = document.createElement('p');
+    hint.className = 'dcal-legend';
+    hint.innerHTML = '<span><em class="is-soon">+1</em> งานที่ครบกำหนดวันนั้น</span><span><i class="dcal-dot"></i> วันที่ครูเช็คงาน</span><span><b class="dcal-swatch"></b> 14 วันข้างหน้า</span>';
+    list.appendChild(hint);
+
     const sel = dueCalState.sel;
-    if (sel && byDate[sel]) {
+    if (sel) {
+      const dues = byDue[sel] || [];
+      const checks = byCheck[sel] || [];
       const box = document.createElement('div');
       box.className = 'dcal-detail';
       const h = document.createElement('p');
       h.className = 'dcal-detail-head';
-      const days = daysUntil(sel);
-      h.textContent = `งานที่ต้องส่ง ${formatDueDate(sel)}` + (days !== null ? ` • ${dueBadgeText(days)}` : '');
+      h.textContent = formatDueDate(sel);
       box.appendChild(h);
-      byDate[sel].forEach(a => {
-        const row = document.createElement('p');
-        row.className = 'dcal-item' + (isDone(a) ? ' is-done' : '');
-        const st = a.status === 'late' ? 'ส่งช้า' : (isDone(a) ? 'ส่งแล้ว' : 'ยังไม่ส่ง');
-        const name = document.createElement('span'); name.textContent = a.name;
-        const tag = document.createElement('small'); tag.textContent = st;
-        row.append(name, tag);
-        box.appendChild(row);
-      });
+
+      if (dues.length) {
+        const sh = document.createElement('p'); sh.className = 'dcal-sub'; sh.textContent = 'งานที่ต้องส่งวันนี้'; box.appendChild(sh);
+        dues.forEach(a => {
+          const row = document.createElement('p');
+          row.className = 'dcal-item' + (isDone(a) ? ' is-done' : '');
+          const name = document.createElement('span'); name.textContent = a.name;
+          const tag = document.createElement('small'); tag.textContent = statusLabel(a);
+          row.append(name, tag);
+          box.appendChild(row);
+        });
+      }
+      if (checks.length) {
+        const sh = document.createElement('p'); sh.className = 'dcal-sub is-check'; sh.textContent = 'ครูเช็คงานวันนี้'; box.appendChild(sh);
+        checks.forEach(({ a, at }) => {
+          const row = document.createElement('p');
+          row.className = 'dcal-item is-check';
+          const name = document.createElement('span');
+          name.textContent = a.name;
+          const tag = document.createElement('small');
+          tag.textContent = statusLabel(a) + ' · ' + at.toLocaleTimeString('th-TH', { hour: '2-digit', minute: '2-digit' }) + ' น.';
+          row.append(name, tag);
+          box.appendChild(row);
+        });
+      }
+      if (!dues.length && !checks.length) {
+        const none = document.createElement('p');
+        none.className = 'dcal-none';
+        none.textContent = 'ไม่มีงานที่ครบกำหนดหรือการเช็คงานในวันนี้';
+        box.appendChild(none);
+      }
       list.appendChild(box);
+      if (scrollToDetail && box.scrollIntoView) box.scrollIntoView({ behavior: 'smooth', block: 'nearest' });
     }
-    const hint = document.createElement('p');
-    hint.className = 'due-calendar-empty';
-    hint.textContent = '+ตัวเลข = จำนวนงานที่ครบกำหนดวันนั้น (แตะวันที่เพื่อดูชื่องาน) · พื้นม่วงอ่อน = 14 วันข้างหน้า';
-    list.appendChild(hint);
   }
-  draw();
+  draw(false);
 }
 
 
