@@ -1729,3 +1729,9 @@ body.exam-active{overflow:hidden}
 .dcal-item.is-done small { background:#dcfce7; color:#166534; }
 .dcal-item.is-check small { background:#e0f2fe; color:#075985; }
 .dcal-none { margin:.3rem 0 0; font-size:.84rem; color:#6b7280; }
+
+/* หัวข้อปฏิทิน: กดเพื่อเปิด/ปิด */
+.due-calendar-title[role="button"] { display:flex; align-items:center; justify-content:space-between; gap:.5rem; margin-bottom:0; cursor:pointer; user-select:none; }
+.due-calendar-title[role="button"]::after { content:''; flex:none; width:.55rem; height:.55rem; border-right:2px solid #7c3aed; border-bottom:2px solid #7c3aed; transform:rotate(45deg); transition:transform .2s; margin-right:.2rem; }
+.due-calendar-title[aria-expanded="true"] { margin-bottom:.5rem; }
+.due-calendar-title[aria-expanded="true"]::after { transform:rotate(-135deg); }
