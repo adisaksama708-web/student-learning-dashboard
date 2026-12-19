@@ -7024,45 +7024,91 @@ function renderProgressExtra(assignments) {
   }
 }
 
-// ---- ปฏิทินกำหนดส่ง 7 วันข้างหน้า
+// ---- ปฏิทินกำหนดส่ง (รายเดือน) กดวันที่เพื่อดูชื่องาน
+const dueCalState = { y: null, m: null, sel: '' };
 function renderDueCalendar(assignments) {
   const wrap = document.getElementById('due-calendar');
   const list = document.getElementById('due-calendar-list');
   if (!wrap || !list) return;
   list.replaceChildren();
 
-  const upcoming = assignments
-    .map(a => ({ a, days: daysUntil(a.dueDate) }))
-    .filter(x => x.days !== null && ((x.days >= 0 && x.days <= 14) || (x.days < 0 && !['done', 'late'].includes(x.a.status))))
-    .sort((x, y) => x.days - y.days);
+  const withDue = assignments.filter(a => /^\d{4}-\d{2}-\d{2}$/.test(String(a.dueDate || '')));
+  wrap.classList.toggle('hidden', !withDue.length);
+  if (!withDue.length) return;
 
-  const hasAnyDue = assignments.some(a => a.dueDate);
-  wrap.classList.toggle('hidden', !hasAnyDue);
-  if (!hasAnyDue) return;
+  const byDate = {};
+  withDue.forEach(a => { (byDate[a.dueDate] = byDate[a.dueDate] || []).push(a); });
+  const isDone = a => ['done', 'late'].includes(a.status) || a.status === true;
+  const pad = n => String(n).padStart(2, '0');
+  const today = new Date(); today.setHours(0, 0, 0, 0);
+  if (dueCalState.y === null) { dueCalState.y = today.getFullYear(); dueCalState.m = today.getMonth(); }
 
-  if (!upcoming.length) {
-    const empty = document.createElement('p');
-    empty.className = 'due-calendar-empty';
-    empty.textContent = 'ไม่มีงานค้างหรืองานที่ถึงกำหนดใน 14 วันข้างหน้า';
-    list.appendChild(empty);
-    return;
-  }
+  function draw() {
+    list.replaceChildren();
+    const y = dueCalState.y, m = dueCalState.m;
+    const head = document.createElement('div');
+    head.className = 'dcal-head';
+    const prev = document.createElement('button'); prev.type = 'button'; prev.textContent = '‹'; prev.setAttribute('aria-label', 'เดือนก่อน');
+    const next = document.createElement('button'); next.type = 'button'; next.textContent = '›'; next.setAttribute('aria-label', 'เดือนถัดไป');
+    const title = document.createElement('strong');
+    title.textContent = new Date(y, m, 1).toLocaleDateString('th-TH', { month: 'long', year: 'numeric' });
+    prev.onclick = () => { const d = new Date(y, m - 1, 1); dueCalState.y = d.getFullYear(); dueCalState.m = d.getMonth(); dueCalState.sel = ''; draw(); };
+    next.onclick = () => { const d = new Date(y, m + 1, 1); dueCalState.y = d.getFullYear(); dueCalState.m = d.getMonth(); dueCalState.sel = ''; draw(); };
+    head.append(prev, title, next);
+    list.appendChild(head);
 
-  let currentDate = '';
-  upcoming.forEach(({ a, days }) => {
-    if (a.dueDate !== currentDate) {
-      currentDate = a.dueDate;
-      const head = document.createElement('p');
-      head.className = 'due-calendar-date';
-      head.textContent = `${formatDueDate(a.dueDate)} • ${dueBadgeText(days)}`;
-      list.appendChild(head);
+    const grid = document.createElement('div');
+    grid.className = 'dcal-grid';
+    ['อา', 'จ', 'อ', 'พ', 'พฤ', 'ศ', 'ส'].forEach(w => { const c = document.createElement('div'); c.className = 'dcal-dow'; c.textContent = w; grid.appendChild(c); });
+    const first = new Date(y, m, 1).getDay();
+    for (let i = 0; i < first; i++) { const c = document.createElement('div'); c.className = 'dcal-empty'; grid.appendChild(c); }
+    const total = new Date(y, m + 1, 0).getDate();
+    for (let d = 1; d <= total; d++) {
+      const iso = `${y}-${pad(m + 1)}-${pad(d)}`;
+      const items = byDate[iso] || [];
+      const diff = Math.round((new Date(y, m, d) - today) / 86400000);
+      const cell = document.createElement(items.length ? 'button' : 'div');
+      cell.className = 'dcal-day' + (diff === 0 ? ' is-today' : '') + (diff >= 0 && diff <= 14 ? ' in-range' : '') + (dueCalState.sel === iso ? ' is-selected' : '');
+      const num = document.createElement('span'); num.textContent = String(d); cell.appendChild(num);
+      if (items.length) {
+        cell.type = 'button';
+        const pending = items.filter(a => !isDone(a));
+        const badge = document.createElement('em');
+        badge.textContent = '+' + items.length;
+        badge.className = !pending.length ? 'is-ok' : (diff < 0 ? 'is-over' : 'is-soon');
+        cell.appendChild(badge);
+        cell.onclick = () => { dueCalState.sel = dueCalState.sel === iso ? '' : iso; draw(); };
+      }
+      grid.appendChild(cell);
     }
-    const done = ['done', 'late'].includes(a.status);
-    const row = document.createElement('p');
-    row.className = 'due-calendar-item' + (done ? ' is-done' : '');
-    row.textContent = (done ? '' : '• ') + a.name + (done ? ' (ส่งแล้ว)' : '');
-    list.appendChild(row);
-  });
+    list.appendChild(grid);
+
+    const sel = dueCalState.sel;
+    if (sel && byDate[sel]) {
+      const box = document.createElement('div');
+      box.className = 'dcal-detail';
+      const h = document.createElement('p');
+      h.className = 'dcal-detail-head';
+      const days = daysUntil(sel);
+      h.textContent = `งานที่ต้องส่ง ${formatDueDate(sel)}` + (days !== null ? ` • ${dueBadgeText(days)}` : '');
+      box.appendChild(h);
+      byDate[sel].forEach(a => {
+        const row = document.createElement('p');
+        row.className = 'dcal-item' + (isDone(a) ? ' is-done' : '');
+        const st = a.status === 'late' ? 'ส่งช้า' : (isDone(a) ? 'ส่งแล้ว' : 'ยังไม่ส่ง');
+        const name = document.createElement('span'); name.textContent = a.name;
+        const tag = document.createElement('small'); tag.textContent = st;
+        row.append(name, tag);
+        box.appendChild(row);
+      });
+      list.appendChild(box);
+    }
+    const hint = document.createElement('p');
+    hint.className = 'due-calendar-empty';
+    hint.textContent = '+ตัวเลข = จำนวนงานที่ครบกำหนดวันนั้น (แตะวันที่เพื่อดูชื่องาน) · พื้นม่วงอ่อน = 14 วันข้างหน้า';
+    list.appendChild(hint);
+  }
+  draw();
 }
 
 
