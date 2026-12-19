@@ -1696,3 +1696,23 @@ body.exam-active{overflow:hidden}
 .ex-save.is-error { color:#b91c1c; }
 .tex-push-controls { display:flex; flex-direction:column; gap:.5rem; margin:.6rem 0; text-align:left; }
 .tex-push-controls select, .tex-push-controls input[type=text] { width:100%; padding:.45rem .6rem; border:1px solid #d1d5db; border-radius:.5rem; font:inherit; }
+
+/* ปฏิทินกำหนดส่งรายเดือน */
+.dcal-head { display:flex; align-items:center; justify-content:space-between; margin:.2rem 0 .5rem; color:#432ba8; }
+.dcal-head button { width:2rem; height:2rem; border-radius:999px; border:1px solid #ddd6fe; background:#fff; color:#5b3fd6; font-size:1.2rem; line-height:1; }
+.dcal-grid { display:grid; grid-template-columns:repeat(7,1fr); gap:3px; }
+.dcal-dow { text-align:center; font-size:.72rem; color:#6b7280; padding:2px 0; }
+.dcal-day { position:relative; display:flex; flex-direction:column; align-items:center; justify-content:flex-start; min-height:2.9rem; padding:3px 0; border-radius:10px; border:1px solid transparent; background:#fafafa; font-size:.85rem; color:#374151; }
+.dcal-day.in-range { background:#f3efff; }
+.dcal-day.is-today { border-color:#7c3aed; font-weight:700; }
+.dcal-day.is-selected { background:#7c3aed; color:#fff; }
+button.dcal-day { cursor:pointer; }
+.dcal-day em { margin-top:2px; padding:0 6px; border-radius:999px; font-style:normal; font-size:.68rem; font-weight:700; color:#fff; background:#7c3aed; }
+.dcal-day em.is-over { background:#dc2626; }
+.dcal-day em.is-soon { background:#f59e0b; }
+.dcal-day em.is-ok { background:#16a34a; }
+.dcal-detail { margin-top:.7rem; padding:.7rem .9rem; border-radius:12px; background:#f5f3ff; }
+.dcal-detail-head { margin:0 0 .3rem; font-size:.84rem; font-weight:700; color:#432ba8; }
+.dcal-item { display:flex; justify-content:space-between; gap:.6rem; margin:.2rem 0; font-size:.86rem; color:#374151; }
+.dcal-item small { flex:none; padding:0 8px; border-radius:999px; background:#fee2e2; color:#b91c1c; font-size:.72rem; }
+.dcal-item.is-done small { background:#dcfce7; color:#166534; }
