@@ -2534,7 +2534,14 @@ if (document.readyState === "loading") {
   };
   window.__publishTotalsNow = function (room) { return window.ScoreTotals.now(room, computeRoomTotals); };
 
+  // คิดช่องรวม/เกรดในตาราง แล้วเก็บ "คะแนนรวมที่นักเรียนเห็น" ขึ้นเซิร์ฟเวอร์เสมอ (แม้ห้องนั้นไม่มีช่องรวมในตาราง หรือคิดช่องรวมไม่สำเร็จ)
   window.__syncScoreFormulas = async function (room) {
+    let err = null;
+    try { await syncScoreFormulasInner(room); } catch (e) { err = e; }
+    try { await window.ScoreTotals.now(room, computeRoomTotals); } catch (e) { if (!err) err = e; }
+    if (err) throw err;
+  };
+  async function syncScoreFormulasInner(room) {
     const data = await sendTeacherAction("teacher_get_room_scores", room);
     const columns = data.columns || [];
     const totalCol = columns.find(function (c) { return isTotalColTitle(c.title); });
@@ -2561,7 +2568,7 @@ if (document.readyState === "loading") {
         if (res && res.success === false) throw new Error(res.message || "อัปเดตช่องรวมคะแนนไม่สำเร็จ");
       }
     }
-  };
+  }
 
   async function sendTeacherAction(action, values = {}) {
     const token = sessionStorage.getItem("teacherToken") || "";
