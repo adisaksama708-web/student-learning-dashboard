@@ -7065,11 +7065,26 @@ function renderDueCalendar(assignments) {
   }
   if (titleEl && !titleEl.dataset.dcalBound) {
     titleEl.dataset.dcalBound = '1';
+    // ห่อชื่อหัวข้อ แล้วเติมวงกลมแสดงจำนวนงานที่มีกำหนดส่งต่อท้ายชื่อ
+    const label = document.createElement('span');
+    label.className = 'dcal-title-text';
+    label.textContent = titleEl.textContent.trim() + ' ';
+    const cnt = document.createElement('span');
+    cnt.className = 'dcal-count';
+    label.appendChild(cnt);
+    titleEl.replaceChildren(label);
     titleEl.setAttribute('role', 'button');
     titleEl.tabIndex = 0;
     const toggle = () => { dueCalState.open = !dueCalState.open; applyOpen(); };
     titleEl.addEventListener('click', toggle);
     titleEl.addEventListener('keydown', e => { if (e.key === 'Enter' || e.key === ' ') { e.preventDefault(); toggle(); } });
+  }
+  const cntEl = wrap.querySelector('.dcal-count');
+  if (cntEl) {
+    const dueCount = Object.keys(byDue).reduce((t, k) => t + byDue[k].length, 0);
+    cntEl.textContent = String(dueCount);
+    cntEl.hidden = !dueCount;
+    cntEl.setAttribute('aria-label', 'มีกำหนดส่ง ' + dueCount + ' งาน');
   }
   applyOpen();
 
