@@ -2090,19 +2090,36 @@
     [["skip", "คนที่มีคะแนนแล้ว: ข้าม"], ["over", "คนที่มีคะแนนแล้ว: เขียนทับ"], ["add", "คนที่มีคะแนนแล้ว: บวกเพิ่มเข้าช่องเดิม"]].forEach(function (o) { mode.appendChild(new Option(o[1], o[0])); });
     controls.appendChild(select); controls.appendChild(newName); controls.appendChild(mode);
 
-    // จำในเครื่องนี้ว่าบวกให้ใครไปแล้ว (เก็บคะแนนก่อนบวก) เพื่อไม่ให้บวกซ้ำ
+    // จำบนเซิร์ฟเวอร์ว่าบวกให้ใครไปแล้ว (เก็บคะแนนก่อนบวก) เพื่อไม่ให้บวกซ้ำ ใช้ได้ทุกเครื่อง
+    // รูปแบบ {รหัสสอบ: {รหัสช่อง: {รหัสย่อนักเรียน: คะแนนก่อนบวก}}} ไม่เก็บรหัสนักเรียนตรง ๆ
     var examId = T.monitorId;
     function addedKey(colId) { return "examAdded:" + examId + ":" + colId; }
+    function sid(id) { return window.ScoreTotals ? window.ScoreTotals.key(room.subject, room.room, id) : String(id); }
     function readAdded(colId) {
-      try { return JSON.parse(localStorage.getItem(addedKey(colId))) || {}; } catch (e) { return {}; }
+      var all = (window.RoomKV && window.RoomKV.get(room, "exadd")) || {};
+      var legacy = {};
+      try { legacy = JSON.parse(localStorage.getItem(addedKey(colId))) || {}; } catch (e) {}
+      var out = {};
+      Object.keys(legacy).forEach(function (id) { out[sid(id)] = legacy[id]; });
+      var srv = (all[String(examId)] || {})[String(colId)] || {};
+      Object.keys(srv).forEach(function (k) { out[k] = srv[k]; });
+      return out;
     }
     function markAdded(colId, id, before) {
-      try {
-        var m = readAdded(colId);
-        m[id] = before;
-        localStorage.setItem(addedKey(colId), JSON.stringify(m));
-      } catch (e) {}
+      if (!window.RoomKV) return;
+      var all = JSON.parse(JSON.stringify(window.RoomKV.get(room, "exadd") || {}));
+      var byCol = all[String(examId)] || (all[String(examId)] = {});
+      var m = byCol[String(colId)] || (byCol[String(colId)] = {});
+      Object.assign(m, readAdded(colId));
+      m[sid(id)] = before;
+      window.RoomKV.put(room, "exadd", all);
     }
+    function flushAdded() {
+      if (!window.RoomKV) return;
+      var v = window.RoomKV.get(room, "exadd");
+      if (v) window.RoomKV.save(room, "exadd", v);
+    }
+    if (window.RoomKV) window.RoomKV.load(room, "exadd").then(function () { try { if (table && table.columns && table.columns.length) preview(); } catch (e) {} });
 
     // ปรับคะแนนก่อนส่ง
     var scaleRow = h("div");
@@ -2176,7 +2193,7 @@
         else if (hasWritten && !at.graded) skip = "รอตรวจข้อเขียน";
         else if (score === null) skip = "รอใส่ตัวเลข";
         else if (how === "add" && old !== "" && isNaN(Number(old))) skip = "คะแนนเดิมไม่ใช่ตัวเลข";
-        else if (how === "add" && added.hasOwnProperty(String(st.id)) && added[String(st.id)] !== old) skip = "บวกไปแล้ว";
+        else if (how === "add" && added.hasOwnProperty(sid(st.id)) && added[sid(st.id)] !== old) skip = "บวกไปแล้ว";
         else if (how !== "add" && old !== "" && Number(old) === score) skip = "ตรงกันแล้ว";
         else if (how === "skip" && old !== "") skip = "มีคะแนนแล้ว";
         var total = score;
@@ -2255,6 +2272,7 @@
           });
         }, Promise.resolve());
       }).then(function () {
+        if (adding) flushAdded();
         var col = (table.columns || []).filter(function (c) { return String(c.id) === colId; })[0];
         if (!fullValue || !col || !window.ScoreFull || failed.length >= jobs.length) return;
         return window.ScoreFull.set(room, col.title, fullValue).catch(function () {
