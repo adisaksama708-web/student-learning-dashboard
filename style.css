@@ -1735,3 +1735,5 @@ body.exam-active{overflow:hidden}
 .due-calendar-title[role="button"]::after { content:''; flex:none; width:.55rem; height:.55rem; border-right:2px solid #7c3aed; border-bottom:2px solid #7c3aed; transform:rotate(45deg); transition:transform .2s; margin-right:.2rem; }
 .due-calendar-title[aria-expanded="true"] { margin-bottom:.5rem; }
 .due-calendar-title[aria-expanded="true"]::after { transform:rotate(-135deg); }
+.dcal-count { display:inline-flex; align-items:center; justify-content:center; min-width:1.55rem; height:1.55rem; padding:0 .45rem; margin-left:.4rem; border-radius:999px; background:#7c3aed; color:#fff; font-size:.78rem; font-weight:400; line-height:1; vertical-align:middle; }
+.dcal-count[hidden] { display:none; }
