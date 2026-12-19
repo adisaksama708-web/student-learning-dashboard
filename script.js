@@ -1131,6 +1131,87 @@ window.SumCfg = (function () {
   return { read: read, prime: prime, save: save };
 })();
 
+// ที่เก็บค่าทั่วไปบนเซิร์ฟเวอร์ ต่อห้อง ต่อชื่อ: รายการ __kv_<ชื่อ>__:<เวลา>:<JSON> ในตาราง visibility (นักเรียนอ่านได้ จึงห้ามใส่รหัสนักเรียนตรง ๆ)
+// อ่านแบบ sync จากแคช (ถ้ายังไม่ได้โหลดจากเซิร์ฟเวอร์ใช้ค่าในเบราว์เซอร์ก่อน) / โหลดครั้งแรกถ้าเซิร์ฟเวอร์ว่างแต่เครื่องนี้มี จะส่งขึ้นเซิร์ฟเวอร์ให้
+window.RoomKV = (function () {
+  const cache = {};
+  let queue = Promise.resolve();
+  const ck = (room, name) => name + '|' + room.subject + ':' + String(room.room);
+  const prefix = name => '__kv_' + name + '__:';
+  const ls = (room, name) => 'roomKV:' + ck(room, name);
+  function read(hidden, name) {
+    const re = new RegExp('^__kv_' + name + '__:(\\d+):(.*)$');
+    let best = null;
+    (hidden || []).forEach(t => {
+      const m = String(t).trim().match(re);
+      if (!m) return;
+      try {
+        const o = JSON.parse(m[2]);
+        if (o && typeof o === 'object' && (!best || Number(m[1]) > best.time)) best = { time: Number(m[1]), obj: o };
+      } catch (e) {}
+    });
+    return best ? best.obj : null;
+  }
+  function get(room, name, legacyKey) {
+    const k = ck(room, name);
+    if (cache[k]) return cache[k];
+    try {
+      const v = JSON.parse(localStorage.getItem(ls(room, name)) || localStorage.getItem(legacyKey || '__none__') || 'null');
+      if (v && typeof v === 'object') return v;
+    } catch (e) {}
+    return null;
+  }
+  function rpcSet(room, title, on) {
+    return supabaseRpc('dash_teacher_set_score_visibility', {
+      p_token: sessionStorage.getItem('teacherToken') || '', p_subject: room.subject, p_room: String(room.room),
+      p_col_title: title, p_is_hidden: on
+    }).then(res => { if (res && res.success === false) throw new Error(res.message || 'บันทึกไม่สำเร็จ'); });
+  }
+  function save(room, name, obj) {
+    cache[ck(room, name)] = obj;
+    try { localStorage.setItem(ls(room, name), JSON.stringify(obj)); } catch (e) {}
+    const run = async function () {
+      const entry = prefix(name) + Date.now() + ':' + JSON.stringify(obj);
+      await rpcSet(room, entry, true);
+      const vis = await supabaseRpc('dash_get_score_visibility', { p_subject: room.subject, p_room: String(room.room) });
+      const all = ((vis && vis.hidden) || []).map(String);
+      if (all.indexOf(entry) === -1) throw new Error('เซิร์ฟเวอร์ไม่ได้เก็บค่า ' + name + ' ไว้');
+      await Promise.all(all.filter(t => t.startsWith(prefix(name)) && t !== entry).map(t => rpcSet(room, t, false)));
+    };
+    const result = queue.then(run);
+    queue = result.catch(e => console.warn('เก็บค่าไม่สำเร็จ', name, e));
+    return queue;
+  }
+  // ใส่ค่าจากเซิร์ฟเวอร์เข้าแคช คืน true ถ้าค่าเปลี่ยนไปจากที่ใช้อยู่
+  function prime(room, hidden, name, legacyKey) {
+    const before = JSON.stringify(get(room, name, legacyKey));
+    const s = read(hidden, name);
+    if (s) {
+      cache[ck(room, name)] = s;
+      try { localStorage.setItem(ls(room, name), JSON.stringify(s)); } catch (e) {}
+      return JSON.stringify(s) !== before;
+    }
+    const local = get(room, name, legacyKey);
+    if (local && Object.keys(local).length) save(room, name, local);
+    return false;
+  }
+  function load(room, name, legacyKey) {
+    return supabaseRpc('dash_get_score_visibility', { p_subject: room.subject, p_room: String(room.room) })
+      .then(vis => { if (vis && Array.isArray(vis.hidden)) prime(room, vis.hidden, name, legacyKey); return get(room, name, legacyKey); })
+      .catch(() => get(room, name, legacyKey));
+  }
+  function update(room, name, edit, legacyKey) {
+    const cur = JSON.parse(JSON.stringify(get(room, name, legacyKey) || {}));
+    edit(cur);
+    return save(room, name, cur);
+  }
+  function put(room, name, obj) {
+    cache[ck(room, name)] = obj;
+    try { localStorage.setItem(ls(room, name), JSON.stringify(obj)); } catch (e) {}
+  }
+  return { read: read, get: get, save: save, put: put, prime: prime, load: load, update: update };
+})();
+
 // คะแนนเต็มของแต่ละช่องคะแนน เก็บเป็นรายการหนึ่งในตาราง visibility ของห้อง (นักเรียนอ่านได้)
 // รูปแบบ: __full__:<เวลา>:<JSON [[ชื่อช่อง, คะแนนเต็ม], ...]>
 window.ScoreFull = (function () {
@@ -4954,14 +5035,29 @@ if (document.readyState === "loading") {
   // คำนวณคะแนนงาน: แปลงสถานะการส่งงานเป็นคะแนนเก็บ แล้วส่งเข้าตารางคะแนน
   // ===================================================
   function wcKey(room) { return "workCalc:" + room.subject + ":" + room.room; }
-  function wcLoad(room) { try { return JSON.parse(localStorage.getItem(wcKey(room))) || null; } catch (e) { return null; } }
-  function wcSave(room, cfg) { try { localStorage.setItem(wcKey(room), JSON.stringify(cfg)); } catch (e) {} }
+  function wcLoad(room) { return window.RoomKV.get(room, "wc", wcKey(room)); }
+  function wcSave(room, cfg) { window.RoomKV.save(room, "wc", cfg); }
   function wcFloor(v) { return Math.floor(v * 100 + 1e-9) / 100; }
   function wcAddedKey(room, colId) { return "workCalcAdded:" + room.subject + ":" + room.room + ":" + colId; }
-  function wcReadAdded(room, colId) { try { return JSON.parse(localStorage.getItem(wcAddedKey(room, colId))) || {}; } catch (e) { return {}; } }
-  function wcMarkAdded(room, colId, id, before) {
-    try { const m = wcReadAdded(room, colId); m[id] = before; localStorage.setItem(wcAddedKey(room, colId), JSON.stringify(m)); } catch (e) {}
+  // บันทึกว่าบวกคะแนนให้ใครไปแล้ว เก็บบนเซิร์ฟเวอร์ รูปแบบ {รหัสช่อง: {รหัสย่อนักเรียน: คะแนนก่อนบวก}}
+  const wcSid = (room, id) => window.ScoreTotals.key(room.subject, room.room, id);
+  function wcReadAdded(room, colId) {
+    const all = window.RoomKV.get(room, "wcadd") || {};
+    let legacy = {};
+    try { legacy = JSON.parse(localStorage.getItem(wcAddedKey(room, colId))) || {}; } catch (e) {}
+    const out = {};
+    Object.keys(legacy).forEach(function (id) { out[wcSid(room, id)] = legacy[id]; });
+    Object.assign(out, all[String(colId)] || {});
+    return out;
   }
+  function wcMarkAdded(room, colId, id, before) {
+    const all = JSON.parse(JSON.stringify(window.RoomKV.get(room, "wcadd") || {}));
+    const m = all[String(colId)] || (all[String(colId)] = {});
+    Object.assign(m, wcReadAdded(room, colId));
+    m[wcSid(room, id)] = before;
+    window.RoomKV.put(room, "wcadd", all);
+  }
+  function wcFlushAdded(room) { const v = window.RoomKV.get(room, "wcadd"); if (v) window.RoomKV.save(room, "wcadd", v); }
 
   function wcPicked(cfg) {
     const all = (lastWork && lastWork.assignments) || [];
@@ -5133,6 +5229,7 @@ if (document.readyState === "loading") {
     wcStyle.textContent = WC_CSS;
     document.querySelectorAll(".wc-layer").forEach(function (n) { n.remove(); });
 
+    try { await Promise.all([window.RoomKV.load(room, "wc", wcKey(room)), window.RoomKV.load(room, "wcadd")]); } catch (e) {}
     const saved = wcLoad(room) || {};
     const hasSaved = Object.keys(saved).length > 0;
     const students = sortByNumber(lastWork.students || []).map(function (x) { return x.st; });
@@ -5397,7 +5494,7 @@ if (document.readyState === "loading") {
         let skip = "";
         if (r.score === null) skip = "รอกรอกคะแนนรวม";
         else if (how === "add" && old !== "" && isNaN(Number(old))) skip = "คะแนนเดิมไม่ใช่ตัวเลข";
-        else if (how === "add" && Object.prototype.hasOwnProperty.call(added, String(st.id)) && added[String(st.id)] !== old) skip = "บวกไปแล้ว";
+        else if (how === "add" && Object.prototype.hasOwnProperty.call(added, wcSid(room, st.id)) && added[wcSid(room, st.id)] !== old) skip = "บวกไปแล้ว";
         else if (how !== "add" && !isNew && old !== "" && Number(old) === r.score) skip = "ตรงกันแล้ว";
         else if (how === "skip" && !isNew && old !== "") skip = "มีคะแนนแล้ว";
         let final = r.score;
@@ -5561,6 +5658,7 @@ if (document.readyState === "loading") {
             if (res && res.success === false) throw new Error(res.message || "fail");
           } catch (e) { failed.push(jobs[i].name || jobs[i].id); }
         }
+        if (adding) wcFlushAdded(room);
         let syncNote = "";
         const destCol = colOf(colId);
         if (fullValue && destCol && failed.length < jobs.length) {
@@ -6106,15 +6204,32 @@ if (document.readyState === "loading") {
     return d;
   }
 
+  // เกณฑ์ผ่านเก็บบนเซิร์ฟเวอร์ ผูกกับห้องแรก (เรียงตามวิชา/ห้อง) ของข้อมูลสถิติ เพราะเกณฑ์ใช้ร่วมกันทุกห้อง
+  function passAnchor() {
+    const all = Array.isArray(analytics.data) ? analytics.data : [];
+    return all.slice().sort(function (a, b) { return String(a.subject).localeCompare(String(b.subject)) || String(a.room).localeCompare(String(b.room), "th", { numeric: true }); })[0] || null;
+  }
   function passMarks() {
+    const r = passAnchor();
+    if (r) { const v = window.RoomKV.get(r, "pass", "teacherPassMarks"); if (v) return v; }
     try { return JSON.parse(localStorage.getItem("teacherPassMarks") || "{}") || {}; } catch (e) { return {}; }
   }
   function savePassMark(title, value) {
-    try {
-      const m = passMarks();
-      if (value === "" || isNaN(Number(value))) delete m[title]; else m[title] = Number(value);
-      localStorage.setItem("teacherPassMarks", JSON.stringify(m));
-    } catch (e) {}
+    const r = passAnchor();
+    const m = JSON.parse(JSON.stringify(passMarks()));
+    if (value === "" || isNaN(Number(value))) delete m[title]; else m[title] = Number(value);
+    try { localStorage.setItem("teacherPassMarks", JSON.stringify(m)); } catch (e) {}
+    if (r) window.RoomKV.save(r, "pass", m);
+  }
+  let passLoaded = false;
+  function loadPassMarks() {
+    const r = passAnchor();
+    if (passLoaded || !r) return;
+    passLoaded = true;
+    const before = JSON.stringify(passMarks());
+    window.RoomKV.load(r, "pass", "teacherPassMarks").then(function () {
+      if (JSON.stringify(passMarks()) !== before) renderAnalytics();
+    });
   }
 
   function renderSubjectCards(box, rooms) {
@@ -6165,6 +6280,7 @@ if (document.readyState === "loading") {
     if (!box) return;
     if (!analytics.data) return;
 
+    loadPassMarks();
     const scope = currentScopeRooms();
     const rooms = scope.rooms;
     const rn = scope.mode === "subject" ? function (r) { return "ห้อง " + (r.roomLabel || r.room); } : roomName;
