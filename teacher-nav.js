@@ -3,7 +3,7 @@
 (function () {
   "use strict";
   var GROUPS = [
-    ["ภาพรวม", [["home", "หน้าแรก", 0], ["overview", "ภาพรวมสถานะงานทุกห้อง", 0], ["analytics", "สถิติเชิงลึก", 1]]],
+    ["ภาพรวม", [["home", "หน้าแรก", 0], ["overview", "สถานะงานทุกห้อง", 0], ["analytics", "สถิติเชิงลึก", 1]]],
     ["จัดการเรียนการสอน", [["rooms", "เลือกห้องเรียนจัดการ", 3], ["exams", "ข้อสอบออนไลน์", 2]]],
     ["ติดตามและตรวจสอบ", [["review", "ตรวจสอบสำหรับครู", 4], ["viewlog", "ประวัติการเข้าดูของนักเรียน", 5]]]
   ];
@@ -298,7 +298,7 @@
     host.appendChild(row);
   }
 
-  /* ---------- ภาพรวมสถานะงานทุกห้อง: ตารางสถานะรายห้อง ---------- */
+  /* ---------- สถานะงานทุกห้อง: ตารางสถานะรายห้อง ---------- */
   var ovSubject = "all", ovShow = "all";
   function renderRoomTable() {
     var host = mountAfter("ts-room-table", "teacher-card ts-room-table", "teacher-overview-card");
@@ -527,7 +527,7 @@
     if (!f && dash.hasAttribute("data-ts-home")) return "home";
     return FOCUS_TO_SEC[f] || "overview";
   }
-  var SEC_TITLE = { home: "หน้าแรก", overview: "ภาพรวมสถานะงานทุกห้อง", analytics: "สถิติเชิงลึก", rooms: "เลือกห้องเรียนจัดการ", exams: "ข้อสอบออนไลน์", review: "ตรวจสอบสำหรับครู", viewlog: "ประวัติการเข้าดูของนักเรียน" };
+  var SEC_TITLE = { home: "หน้าแรก", overview: "สถานะงานทุกห้อง", analytics: "สถิติเชิงลึก", rooms: "เลือกห้องเรียนจัดการ", exams: "ข้อสอบออนไลน์", review: "ตรวจสอบสำหรับครู", viewlog: "ประวัติการเข้าดูของนักเรียน" };
   function sync() {
     var sec = currentSec();
     var tt = document.getElementById("ts-topbar-title");
