@@ -513,7 +513,6 @@
         renderHome(); renderRoomTable(); decorateRoomButtons();
       }
       if (changed("stats", aSig + "|" + (document.querySelector("#teacher-analytics .subject-card-grid") ? 1 : 0))) renderStatsExtra();
-      if (changed("exam", eSig + "|" + rooms().length)) renderExamDash();
       if (changed("view", vSig)) renderViewTop();
     } catch (e) { console.warn("teacher-nav", e); }
   }
