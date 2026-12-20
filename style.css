@@ -1782,12 +1782,18 @@ body.exam-active{overflow:hidden}
   #teacher-dashboard.has-sidebar #teacher-dashboard-logout{display:inline-block}
 }
 
-/* แสดงทีละหมวด */
-#teacher-dashboard[data-sec]:not([data-sec="overview"]) #teacher-overview-card,
-#teacher-dashboard[data-sec]:not([data-sec="analytics"]) #teacher-analytics-card,
-#teacher-dashboard[data-sec]:not([data-sec="rooms"]) #teacher-room-selection,
-#teacher-dashboard[data-sec]:not([data-sec="rooms"]) #teacher-room-detail,
-#teacher-dashboard[data-sec]:not([data-sec="exams"]) #teacher-exam-entry,
-#teacher-dashboard[data-sec]:not([data-sec="exams"]) #teacher-exam-panel,
-#teacher-dashboard[data-sec]:not([data-sec="review"]) #teacher-review-card,
-#teacher-dashboard[data-sec]:not([data-sec="viewlog"]) #teacher-viewlog-card{display:none!important}
+/* หมวด "ภาพรวม" = แสดงเฉพาะการ์ดภาพรวม (หมวดอื่นใช้โหมด data-focus ของ class.js) */
+#teacher-dashboard.has-sidebar:not([data-focus]):not([data-page="room"]):not([data-page="exam"]):not([data-page="analytics"]) #teacher-analytics-card,
+#teacher-dashboard.has-sidebar:not([data-focus]):not([data-page="room"]):not([data-page="exam"]):not([data-page="analytics"]) #teacher-exam-entry,
+#teacher-dashboard.has-sidebar:not([data-focus]):not([data-page="room"]):not([data-page="exam"]):not([data-page="analytics"]) #teacher-review-card,
+#teacher-dashboard.has-sidebar:not([data-focus]):not([data-page="room"]):not([data-page="exam"]):not([data-page="analytics"]) #teacher-room-selection,
+#teacher-dashboard.has-sidebar:not([data-focus]):not([data-page="room"]):not([data-page="exam"]):not([data-page="analytics"]) #teacher-viewlog-card{display:none!important}
+/* ซ่อนแถบเมนูเดิมในส่วนหัว (ซ้ำกับเมนูซ้าย) */
+#teacher-dashboard.has-sidebar .class-nav-holder{display:none!important}
+
+/* หัวหน้าครูให้เรียบ และซ่อนแถบเมนูเดิมที่ซ้ำกับเมนูซ้าย */
+#teacher-dashboard .ts-flat{background:none!important;box-shadow:none!important;border:0!important;border-radius:0!important;padding:0 0 4px!important;color:#2e1065!important}
+#teacher-dashboard .ts-flat h1{color:#2e1065!important;font-size:1.9rem!important;font-weight:500!important}
+#teacher-dashboard .ts-flat p{color:#5b5870!important}
+#teacher-dashboard .ts-flat #teacher-welcome{color:#5b5870!important}
+#teacher-dashboard .ts-flat > div > p:first-child{color:#5b21b6!important;font-size:.8rem!important}
