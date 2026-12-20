@@ -2007,3 +2007,24 @@ body.exam-active{overflow:hidden}
   #teacher-dashboard.ts-collapsed #teacher-sidebar{display:none}
   #teacher-dashboard.has-sidebar > div{margin-left:0}
 }
+
+/* ===== ลดช่องว่าง / พับเมนูให้สมูทขึ้น / ลดขนาดตัวอักษร ===== */
+#teacher-dashboard.has-sidebar > div{margin-left:284px;padding-left:12px;padding-right:24px;transition:margin-left .45s cubic-bezier(.22,.61,.36,1)}
+#teacher-dashboard.ts-collapsed.has-sidebar > div{margin-left:0;padding-left:24px}
+#teacher-sidebar{width:256px;will-change:transform,opacity;backface-visibility:hidden;transform-origin:calc(100% + 40px) 44px;transition:transform .45s cubic-bezier(.22,.61,.36,1),opacity .35s ease,visibility 0s linear 0s}
+#teacher-dashboard.ts-collapsed #teacher-sidebar{transform:translate(70px,-8px) scale(.18);opacity:0;visibility:hidden;transition:transform .45s cubic-bezier(.22,.61,.36,1),opacity .3s ease .1s,visibility 0s linear .45s}
+@media (max-width:1023px){#teacher-dashboard.has-sidebar > div,#teacher-dashboard.ts-collapsed.has-sidebar > div{margin-left:0;padding-left:16px;padding-right:16px}}
+#teacher-dashboard .ts-topbar-title{font-size:1.3rem}
+#teacher-dashboard .ts-h2{font-size:1.05rem}
+#teacher-dashboard .ts-sub{font-size:.8rem}
+#teacher-dashboard .ts-today-big{font-size:1.9rem}
+#teacher-dashboard .ts-today-card.is-danger .ts-today-big{font-size:1.6rem}
+#teacher-dashboard .ts-kpi-value{font-size:1.8rem}
+#teacher-dashboard .ts-table td{font-size:.88rem}
+#teacher-dashboard .ts-table th{font-size:.76rem}
+#teacher-dashboard .ts-btn,#teacher-dashboard .ts-toggle{font-size:.85rem}
+#teacher-dashboard .ts-today-label,#teacher-dashboard .ts-today-note,#teacher-dashboard .ts-kpi-label{font-size:.8rem}
+#teacher-dashboard .ts-rate-top{font-size:.88rem}
+#teacher-dashboard .teacher-card h2,#teacher-dashboard .teacher-card .text-lg{font-size:1.05rem}
+#teacher-sidebar .ts-item{font-size:14px}
+#teacher-sidebar .ts-brand b{font-size:17.5px}
