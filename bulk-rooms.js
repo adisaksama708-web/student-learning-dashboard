@@ -4,8 +4,8 @@
   "use strict";
 
   var CSS = [
-    ".bulk-card{background:#fff;border:1px solid #e9d5ff;border-radius:1rem;padding:1rem 1.25rem;margin-bottom:1rem;box-shadow:0 1px 2px rgba(0,0,0,.04)}",
-    ".bulk-card h2{font-size:1.05rem;font-weight:700;color:#1f2937;margin:0 0 .25rem}",
+    ".bulk-card{background:#faf5ff;border:1px solid #e9d5ff;border-radius:1rem;padding:.9rem 1.1rem;margin-bottom:1rem}",
+    ".bulk-card h3{font-size:1.05rem;font-weight:700;color:#1f2937;margin:0 0 .25rem}",
     ".bulk-card p{font-size:.85rem;color:#6b7280;margin:0 0 .75rem}",
     ".bulk-actions{display:flex;flex-wrap:wrap;gap:.5rem}",
     ".bulk-btn{border:1px solid #d8b4fe;background:#fff;color:#7e22ce;border-radius:.6rem;padding:.5rem .9rem;font:inherit;font-size:.9rem;cursor:pointer}",
@@ -34,7 +34,6 @@
     ".bulk-hint{font-size:.78rem;color:#6b7280}",
     ".ann-layer{position:fixed;inset:0;z-index:10000;background:rgba(17,24,39,.55);display:flex;align-items:center;justify-content:center;padding:1rem}",
     ".ann-box{background:#fff;border-radius:1.2rem;max-width:26rem;width:100%;padding:1.4rem 1.3rem 1.2rem;box-shadow:0 16px 50px rgba(0,0,0,.3);text-align:center}",
-    ".ann-icon{width:3rem;height:3rem;border-radius:50%;background:#f3e8ff;color:#7e22ce;display:flex;align-items:center;justify-content:center;font-size:1.5rem;margin:0 auto .6rem}",
     ".ann-title{font-size:1.15rem;font-weight:700;color:#1f2937;margin:0 0 .5rem}",
     ".ann-text{font-size:.98rem;color:#374151;line-height:1.6;white-space:pre-wrap;word-break:break-word;text-align:left;max-height:50vh;overflow:auto;margin:0 0 1rem}",
     ".ann-ok{border:0;background:#7e22ce;color:#fff;border-radius:.8rem;padding:.6rem 1.6rem;font:inherit;font-size:.98rem;cursor:pointer}"
@@ -84,7 +83,6 @@
     layer.setAttribute("role", "dialog");
     layer.setAttribute("aria-modal", "true");
     var box = h("div", "ann-box");
-    box.appendChild(h("div", "ann-icon", "📢"));
     box.appendChild(h("h3", "ann-title", a.title ? String(a.title) : "ประกาศจากครู"));
     box.appendChild(h("p", "ann-text", String(a.text)));
     var ok = h("button", "ann-ok", "รับทราบ");
@@ -278,13 +276,14 @@
         prog.set(i, targets.length, "กำลังทำ " + (i + 1) + "/" + targets.length + " · " + roomName(r));
         try {
           await window.RoomKV.saveStrict(roomObj(r), ANN, data);
-          ok++; prog.add("bulk-ok", "✓ " + roomName(r));
+          ok++; prog.add("bulk-ok", "สำเร็จ: " + roomName(r));
           picker.note(r, kind === "send" ? "ส่งแล้ว" : "ยกเลิกแล้ว");
         } catch (e) {
-          bad.push(r); prog.add("bulk-bad", "✗ " + roomName(r) + " — " + ((e && e.message) || "ไม่สำเร็จ"));
+          bad.push(r); prog.add("bulk-bad", "ไม่สำเร็จ: " + roomName(r) + " — " + ((e && e.message) || "ไม่สำเร็จ"));
         }
       }
       prog.set(targets.length, targets.length, "เสร็จแล้ว: สำเร็จ " + ok + " ห้อง" + (bad.length ? " · ไม่สำเร็จ " + bad.length + " ห้อง (ติ๊กเฉพาะห้องที่ไม่สำเร็จแล้วกดอีกครั้งได้)" : ""));
+      histAdd(kind === "send" ? "ประกาศ" : "ยกเลิกประกาศ", kind === "send" ? (data.title || data.text).slice(0, 40) : targets.length + " ห้อง", { ok: ok, bad: bad.length, badRooms: bad.map(function (r) { return r.label; }) });
       setBusy(false);
     }
     bPrev.addEventListener("click", function () {
@@ -387,15 +386,15 @@
             var missing = srcReg.map(function (c) { return String(c.title).trim(); }).filter(function (x) { return tTitles.indexOf(x) === -1; });
             plan.push({ r: t, info: ti, matched: matched, missing: missing });
             var line = roomName(t) + " — ช่องที่ตรงชื่อกัน " + matched.length + "/" + known.size + " ช่อง" + (missing.length ? " (ห้องนี้ไม่มี: " + missing.slice(0, 4).join(", ") + (missing.length > 4 ? " …" : "") + ")" : "");
-            prog.add(matched.length ? "bulk-ok" : "bulk-warn", (matched.length ? "• " : "⚠ ") + line);
+            prog.add(matched.length ? "bulk-ok" : "bulk-warn", (matched.length ? "" : "ข้าม: ") + line);
           } catch (e) {
-            prog.add("bulk-bad", "✗ " + roomName(t) + " — " + ((e && e.message) || "โหลดไม่สำเร็จ") + " (จะข้ามห้องนี้)");
+            prog.add("bulk-bad", "ไม่สำเร็จ: " + roomName(t) + " — " + ((e && e.message) || "โหลดไม่สำเร็จ") + " (จะข้ามห้องนี้)");
           }
         }
         previewData = { s: s, known: known, included: included, fulls: fulls, plan: plan.filter(function (p) { return p.matched.length; }) };
         prog.set(targets.length + 1, targets.length + 1, previewData.plan.length ? "พร้อมใช้กับ " + previewData.plan.length + " ห้อง ตรวจรายการด้านล่างแล้วกด \"ใช้ค่านี้\"" : "ไม่มีห้องที่ชื่อช่องตรงกัน จึงไม่มีอะไรให้ใช้");
       } catch (e) {
-        prog.add("bulk-bad", "✗ " + ((e && e.message) || "ตรวจสอบไม่สำเร็จ"));
+        prog.add("bulk-bad", "ไม่สำเร็จ: " + ((e && e.message) || "ตรวจสอบไม่สำเร็จ"));
       }
       setBusy(false);
     }
@@ -429,12 +428,13 @@
             for (var k = 0; k < titles.length; k++) await window.ScoreFull.set(room, titles[k], pd.fulls.get(titles[k]));
           }
           await window.__syncScoreFormulas(room);
-          ok++; prog.add("bulk-ok", "✓ " + roomName(p.r));
+          ok++; prog.add("bulk-ok", "สำเร็จ: " + roomName(p.r));
         } catch (e) {
-          bad++; prog.add("bulk-bad", "✗ " + roomName(p.r) + " — " + ((e && e.message) || "ไม่สำเร็จ"));
+          bad++; prog.add("bulk-bad", "ไม่สำเร็จ: " + roomName(p.r) + " — " + ((e && e.message) || "ไม่สำเร็จ"));
         }
       }
       prog.set(pd.plan.length, pd.plan.length, "เสร็จแล้ว: สำเร็จ " + ok + " ห้อง" + (bad ? " · ไม่สำเร็จ " + bad + " ห้อง" : ""));
+      histAdd("ใช้ค่าตั้ง", what2 + " จาก " + roomName(pd.s), { ok: ok, bad: bad, badRooms: [] });
       previewData = null;
       setBusy(false);
     }
@@ -445,19 +445,422 @@
     buildPicker();
   }
 
+  // ---------- ตัวช่วยกลาง: ทำทีละห้อง รายงานผลรายห้อง ----------
+  function hintP(text) { return h("p", "bulk-hint", text); }
+  function opt(sel, pairs) { pairs.forEach(function (o) { sel.appendChild(new Option(o[1], o[0])); }); return sel; }
+  function reasonText(reasons) {
+    var ks = Object.keys(reasons || {});
+    return ks.length ? ks.map(function (k) { return k + " " + reasons[k]; }).join(", ") : "";
+  }
+  // items: [{r, ...}], fn(item) คืนข้อความสั้น ๆ หรือ throw; คืน {ok, bad, badRooms}
+  async function runBatch(prog, items, fn) {
+    var ok = 0, bad = 0, badRooms = [];
+    for (var i = 0; i < items.length; i++) {
+      var it = items[i];
+      prog.set(i, items.length, "กำลังทำ " + (i + 1) + "/" + items.length + " · " + roomName(it.r));
+      try {
+        var text = await fn(it);
+        ok++; prog.add("bulk-ok", "สำเร็จ: " + roomName(it.r) + (text ? " — " + text : ""));
+      } catch (e) {
+        bad++; badRooms.push(it.r.label); prog.add("bulk-bad", "ไม่สำเร็จ: " + roomName(it.r) + " — " + ((e && e.message) || "ไม่สำเร็จ"));
+      }
+    }
+    prog.set(items.length, items.length, "เสร็จแล้ว: สำเร็จ " + ok + " ห้อง" + (bad ? " · ไม่สำเร็จ " + bad + " ห้อง" : ""));
+    return { ok: ok, bad: bad, badRooms: badRooms };
+  }
+
+  // ---------- ประวัติการสั่งงาน (เก็บ 20 รายการล่าสุด ไม่มีชื่อนักเรียน) ----------
+  var HIST = "hist";
+  function histAnchor() {
+    return allRooms().sort(function (a, b) { return String(a.subject).localeCompare(String(b.subject)) || String(a.room).localeCompare(String(b.room), "th", { numeric: true }); })[0] || null;
+  }
+  function histAdd(kind, text, res) {
+    var an = histAnchor();
+    if (!an || !window.RoomKV) return;
+    var o = roomObj(an);
+    window.RoomKV.load(o, HIST).then(function (cur) {
+      var items = ((cur && cur.items) || []).slice();
+      items.unshift({ t: Date.now(), k: kind, x: String(text).slice(0, 90), ok: res.ok, bad: res.bad, br: (res.badRooms || []).slice(0, 8) });
+      return window.RoomKV.save(o, HIST, { items: items.slice(0, 20) });
+    }).catch(function () {});
+  }
+  function openHistory() {
+    var an = histAnchor();
+    var m = openModal("ประวัติการสั่งงาน (ล่าสุด 20 รายการ)");
+    var list = h("ul", "bulk-log"); list.style.maxHeight = "24rem";
+    m.box.appendChild(list);
+    list.appendChild(h("li", "", "กำลังโหลด..."));
+    var foot = h("div", "bulk-foot"); var c = h("button", "bulk-btn", "ปิด"); c.type = "button"; c.addEventListener("click", m.close);
+    foot.appendChild(c); m.box.appendChild(foot);
+    if (!an) { list.replaceChildren(h("li", "", "ยังไม่มีข้อมูลห้อง")); return; }
+    window.RoomKV.load(roomObj(an), HIST).then(function (cur) {
+      var items = (cur && cur.items) || [];
+      list.replaceChildren();
+      if (!items.length) { list.appendChild(h("li", "", "ยังไม่มีประวัติ")); return; }
+      items.forEach(function (it) {
+        var d = new Date(it.t);
+        var when = d.toLocaleDateString("th-TH", { day: "numeric", month: "short", year: "2-digit" }) + " " + d.toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
+        var li = h("li", it.bad ? "bulk-warn" : "bulk-ok", when + " · " + it.k + " · " + it.x + " · สำเร็จ " + it.ok + (it.bad ? " ไม่สำเร็จ " + it.bad + (it.br && it.br.length ? " (ห้อง " + it.br.join(", ") + ")" : "") : ""));
+        list.appendChild(li);
+      });
+    });
+  }
+
+  // ---------- 1) รวมคะแนนจากงานหลายห้อง ----------
+  function openWorkSum() {
+    var rooms = allRooms();
+    var m = openModal("รวมคะแนนจากงานหลายห้อง");
+    var box = m.box;
+    box.appendChild(hintP("ตั้งกติกาที่ห้องต้นทางก่อนด้วยปุ่ม “คำนวณคะแนนจากงาน” ของห้องนั้นหนึ่งครั้ง (คะแนนเก็บเต็ม งานที่นับ ส่งช้า ฯลฯ) ระบบจะใช้กติกาเดียวกันกับห้องอื่น โดยจับคู่งานตามชื่อ ห้องที่มีงานไม่ครบจะถูกข้าม"));
+    var src = opt(h("select"), rooms.map(function (r, i) { return [String(i), roomName(r)]; }));
+    box.appendChild(field("ห้องต้นทาง (ใช้กติกาจากห้องนี้)", src));
+    var info = hintP("กำลังอ่านกติกา...");
+    box.appendChild(info);
+    var dest = h("input"); dest.type = "text"; dest.maxLength = 80;
+    var how = opt(h("select"), [["skip", "ถ้ามีช่องชื่อนี้อยู่แล้ว: ข้ามคนที่มีคะแนน"], ["over", "ถ้ามีช่องชื่อนี้อยู่แล้ว: เขียนทับ"], ["add", "ถ้ามีช่องชื่อนี้อยู่แล้ว: บวกเพิ่มเข้าช่องเดิม"]]);
+    box.appendChild(field("ชื่อช่องคะแนนปลายทาง (ไม่มีช่องนี้จะสร้างให้)", dest));
+    box.appendChild(field("วิธีเขียนคะแนน", how));
+    var pickerHost = h("div"); box.appendChild(field("ห้องปลายทาง", pickerHost, true));
+    var prog = progressUi(box);
+    var foot = h("div", "bulk-foot");
+    var bClose = h("button", "bulk-btn", "ปิด"); bClose.type = "button";
+    var bPrev = h("button", "bulk-btn", "ตรวจสอบก่อนส่ง"); bPrev.type = "button";
+    var bGo = h("button", "bulk-btn is-primary", "ส่งคะแนน"); bGo.type = "button"; bGo.disabled = true;
+    [bClose, bPrev, bGo].forEach(function (b) { foot.appendChild(b); }); box.appendChild(foot);
+    var picker = null, tmpl = null, approved = null;
+    function reset() { approved = null; bGo.disabled = true; }
+    function setBusy(b) { m.busy = b; bPrev.disabled = b; bGo.disabled = b || !approved; }
+    function buildPicker() {
+      var s = rooms[Number(src.value)];
+      pickerHost.replaceChildren();
+      picker = roomPicker({ rooms: rooms, checked: function (r) { return r.subject === s.subject && roomKey(r) !== roomKey(s); }, disabled: function (r) { return roomKey(r) === roomKey(s); }, onChange: reset });
+      pickerHost.appendChild(picker.el); reset();
+    }
+    async function loadTmpl() {
+      var s = rooms[Number(src.value)];
+      tmpl = null; reset(); info.textContent = "กำลังอ่านกติกาของ " + roomName(s) + "...";
+      try {
+        var t = await window.__bulkWork.template(roomObj(s));
+        if (!t) { info.textContent = "ห้องนี้ยังไม่เคยตั้งกติกา เปิดห้องนี้แล้วกด “คำนวณคะแนนจากงาน” ตั้งค่าหนึ่งครั้งก่อน"; return; }
+        tmpl = t; dest.value = t.cfg.destTitle || "";
+        info.textContent = "คะแนนเก็บเต็ม " + t.cfg.total + " · นับ " + t.titles.length + " งาน: " + t.titles.slice(0, 6).join(", ") + (t.titles.length > 6 ? " …" : "");
+      } catch (e) { info.textContent = "อ่านกติกาไม่สำเร็จ: " + ((e && e.message) || e); }
+    }
+    src.addEventListener("change", function () { buildPicker(); loadTmpl(); });
+    [dest, how].forEach(function (e) { e.addEventListener("input", reset); e.addEventListener("change", reset); });
+    function options() { return { destTitle: dest.value.trim(), how: how.value }; }
+    bPrev.addEventListener("click", async function () {
+      if (!tmpl) { alert("ยังไม่มีกติกาจากห้องต้นทาง"); return; }
+      var o = options();
+      if (!o.destTitle) { alert("ตั้งชื่อช่องคะแนนปลายทาง"); return; }
+      var targets = picker.selected();
+      if (!targets.length) { alert("เลือกห้องปลายทางอย่างน้อย 1 ห้อง"); return; }
+      setBusy(true); prog.clear(); approved = null;
+      var good = [];
+      for (var i = 0; i < targets.length; i++) {
+        var r = targets[i];
+        prog.set(i, targets.length, "ตรวจสอบ " + (i + 1) + "/" + targets.length + " · " + roomName(r));
+        try {
+          var p = await window.__bulkWork.plan(roomObj(r), tmpl, o);
+          if (p.missing.length) { prog.add("bulk-warn", "ข้าม: " + roomName(r) + " — ไม่มีงาน " + p.missing.slice(0, 3).join(", ") + (p.missing.length > 3 ? " …" : "")); continue; }
+          if (!p.plan.length) { prog.add("bulk-warn", "" + roomName(r) + " — ไม่มีคะแนนที่ต้องส่ง" + (reasonText(p.reasons) ? " (" + reasonText(p.reasons) + ")" : "")); continue; }
+          good.push({ r: r }); prog.add("bulk-ok", "" + roomName(r) + " — จะส่ง " + p.plan.length + " คน " + (p.isNew ? "(สร้างช่องใหม่)" : "(ช่องเดิม)") + (reasonText(p.reasons) ? " · ข้าม " + reasonText(p.reasons) : ""));
+        } catch (e) { prog.add("bulk-bad", "ไม่สำเร็จ: " + roomName(r) + " — " + ((e && e.message) || "ตรวจสอบไม่สำเร็จ")); }
+      }
+      approved = good.length ? good : null;
+      prog.set(targets.length, targets.length, good.length ? "พร้อมส่ง " + good.length + " ห้อง ตรวจรายการแล้วกด “ส่งคะแนน”" : "ไม่มีห้องที่ส่งได้");
+      setBusy(false);
+    });
+    bGo.addEventListener("click", async function () {
+      if (!approved) return;
+      var o = options(), list = approved;
+      var warn = o.how === "over" ? "\n\nระวัง: ถ้ามีช่องชื่อนี้อยู่แล้ว จะเขียนทับคะแนนเดิม" : o.how === "add" ? "\n\nถ้ามีช่องชื่อนี้อยู่แล้ว จะบวกเพิ่มเข้าคะแนนเดิม (ระบบกันบวกซ้ำ)" : "";
+      if (!confirm("ส่งคะแนนจากงานเข้าช่อง “" + o.destTitle + "” ของ " + list.length + " ห้อง?" + warn)) return;
+      setBusy(true); prog.clear(); approved = null;
+      var res = await runBatch(prog, list, async function (it) {
+        var r = await window.__bulkWork.run(roomObj(it.r), tmpl, o);
+        if (r.failed.length) throw new Error("ส่งสำเร็จ " + r.sent + " คน ไม่สำเร็จ " + r.failed.length + " คน (" + r.failed.slice(0, 3).join(", ") + ")");
+        return "ส่ง " + r.sent + " คน" + (r.note ? " · " + r.note : "");
+      });
+      histAdd("รวมคะแนนจากงาน", "ช่อง “" + o.destTitle + "” จาก " + roomName(rooms[Number(src.value)]), res);
+      setBusy(false);
+    });
+    bClose.addEventListener("click", m.close);
+    buildPicker(); loadTmpl();
+  }
+
+  // ---------- 2) ส่งคะแนนสอบหลายห้อง ----------
+  function openExamPush() {
+    var m = openModal("ส่งคะแนนสอบเข้าตารางหลายห้อง");
+    var box = m.box;
+    var loading = hintP("กำลังโหลดรายการข้อสอบ...");
+    box.appendChild(loading);
+    var foot0 = h("div", "bulk-foot"); var c0 = h("button", "bulk-btn", "ปิด"); c0.type = "button"; c0.addEventListener("click", m.close);
+    foot0.appendChild(c0); box.appendChild(foot0);
+    if (!window.__bulkExam) { loading.textContent = "ระบบข้อสอบยังไม่พร้อม รีเฟรชหน้าแล้วลองใหม่"; return; }
+    window.__bulkExam.list().then(function (exams) {
+      exams = exams.filter(function (e) { return e.assignments.length; });
+      if (!exams.length) { loading.textContent = "ยังไม่มีข้อสอบที่มอบหมายให้ห้องใด"; return; }
+      loading.remove(); foot0.remove();
+      var sel = opt(h("select"), exams.map(function (e, i) { return [String(i), e.title + " (" + e.assignments.length + " ห้อง)"]; }));
+      box.appendChild(field("ข้อสอบ", sel));
+      var dest = h("input"); dest.type = "text"; dest.maxLength = 80;
+      var how = opt(h("select"), [["skip", "ถ้ามีช่องชื่อนี้อยู่แล้ว: ข้ามคนที่มีคะแนน"], ["over", "ถ้ามีช่องชื่อนี้อยู่แล้ว: เขียนทับ"], ["add", "ถ้ามีช่องชื่อนี้อยู่แล้ว: บวกเพิ่มเข้าช่องเดิม"]]);
+      var op = opt(h("select"), [["none", "ใช้คะแนนสอบตามเดิม"], ["full", "เทียบเป็นคะแนนเต็ม"], ["div", "หารด้วย"], ["mul", "คูณด้วย"]]);
+      var factor = h("input"); factor.type = "text"; factor.inputMode = "decimal"; factor.placeholder = "ตัวเลข (เช่น 10)";
+      box.appendChild(field("ชื่อช่องคะแนนปลายทาง (ไม่มีช่องนี้จะสร้างให้)", dest));
+      box.appendChild(field("วิธีเขียนคะแนน", how));
+      box.appendChild(field("วิธีคิดคะแนน", op));
+      var fWrap = field("ตัวเลขที่ใช้คิด", factor); fWrap.style.display = "none"; box.appendChild(fWrap);
+      var pickerHost = h("div"); box.appendChild(field("ห้องที่จะส่ง", pickerHost, true));
+      var prog = progressUi(box);
+      var foot = h("div", "bulk-foot");
+      var bClose = h("button", "bulk-btn", "ปิด"); bClose.type = "button";
+      var bPrev = h("button", "bulk-btn", "ตรวจสอบก่อนส่ง"); bPrev.type = "button";
+      var bGo = h("button", "bulk-btn is-primary", "ส่งคะแนน"); bGo.type = "button"; bGo.disabled = true;
+      [bClose, bPrev, bGo].forEach(function (b) { foot.appendChild(b); }); box.appendChild(foot);
+      var picker = null, approved = null;
+      function reset() { approved = null; bGo.disabled = true; fWrap.style.display = op.value === "none" ? "none" : ""; }
+      function setBusy(b) { m.busy = b; bPrev.disabled = b; bGo.disabled = b || !approved; }
+      function cur() { return exams[Number(sel.value)]; }
+      function buildPicker() {
+        var e = cur();
+        dest.value = e.title;
+        pickerHost.replaceChildren();
+        var rs = e.assignments.map(function (a) { return { subject: a.subject, room: a.room, label: a.label, assignId: a.assignId, status: a.status }; });
+        picker = roomPicker({ rooms: rs, checked: function () { return true; }, onChange: reset });
+        pickerHost.appendChild(picker.el);
+        rs.forEach(function (r) { if (r.status === "active") picker.note(r, "ยังเปิดรับอยู่"); });
+        reset();
+      }
+      sel.addEventListener("change", buildPicker);
+      [dest, how, op, factor].forEach(function (x) { x.addEventListener("input", reset); x.addEventListener("change", reset); });
+      function options() { return { destTitle: dest.value.trim(), how: how.value, op: op.value, factor: factor.value.replace(",", ".") }; }
+      bPrev.addEventListener("click", async function () {
+        var o = options(); var targets = picker.selected();
+        if (!o.destTitle) { alert("ตั้งชื่อช่องคะแนนปลายทาง"); return; }
+        if (o.op !== "none" && !(Number(o.factor) > 0)) { alert("ใส่ตัวเลขที่มากกว่า 0 สำหรับวิธีคิดคะแนน"); return; }
+        if (!targets.length) { alert("เลือกห้องอย่างน้อย 1 ห้อง"); return; }
+        setBusy(true); prog.clear(); approved = null;
+        var good = [];
+        for (var i = 0; i < targets.length; i++) {
+          var r = targets[i];
+          prog.set(i, targets.length, "ตรวจสอบ " + (i + 1) + "/" + targets.length + " · " + roomName(r));
+          try {
+            var p = await window.__bulkExam.plan(r.assignId, o);
+            if (!p.plan.length) { prog.add("bulk-warn", "" + roomName(r) + " — ไม่มีคะแนนที่ต้องส่ง" + (reasonText(p.reasons) ? " (" + reasonText(p.reasons) + ")" : "")); continue; }
+            good.push(r); prog.add("bulk-ok", "" + roomName(r) + " — จะส่ง " + p.plan.length + " คน " + (p.isNew ? "(สร้างช่องใหม่)" : "(ช่องเดิม)") + (reasonText(p.reasons) ? " · ข้าม " + reasonText(p.reasons) : ""));
+          } catch (e) { prog.add("bulk-bad", "ไม่สำเร็จ: " + roomName(r) + " — " + ((e && e.message) || "ตรวจสอบไม่สำเร็จ")); }
+        }
+        approved = good.length ? good : null;
+        prog.set(targets.length, targets.length, good.length ? "พร้อมส่ง " + good.length + " ห้อง ตรวจรายการแล้วกด “ส่งคะแนน”" : "ไม่มีห้องที่ส่งได้");
+        setBusy(false);
+      });
+      bGo.addEventListener("click", async function () {
+        if (!approved) return;
+        var o = options(), list = approved;
+        var warn = o.how === "over" ? "\n\nระวัง: ถ้ามีช่องชื่อนี้อยู่แล้ว จะเขียนทับคะแนนเดิม" : o.how === "add" ? "\n\nถ้ามีช่องชื่อนี้อยู่แล้ว จะบวกเพิ่มเข้าคะแนนเดิม (ระบบกันบวกซ้ำ)" : "";
+        if (!confirm("ส่งคะแนนสอบเข้าช่อง “" + o.destTitle + "” ของ " + list.length + " ห้อง?" + warn)) return;
+        setBusy(true); prog.clear(); approved = null;
+        var items = list.map(function (r) { return { r: r }; });
+        var res = await runBatch(prog, items, async function (it) {
+          var r = await window.__bulkExam.run(it.r.assignId, o);
+          if (r.failed.length) throw new Error("ส่งสำเร็จ " + r.sent + " คน ไม่สำเร็จ " + r.failed.length + " คน (" + r.failed.slice(0, 3).join(", ") + ")");
+          return "ส่ง " + r.sent + " คน" + (r.note ? " · " + r.note : "");
+        });
+        histAdd("ส่งคะแนนสอบ", "ช่อง “" + o.destTitle + "” (" + cur().title + ")", res);
+        setBusy(false);
+      });
+      bClose.addEventListener("click", m.close);
+      buildPicker();
+    }).catch(function (e) { loading.textContent = "โหลดข้อสอบไม่สำเร็จ: " + ((e && e.message) || e); });
+  }
+
+  // ---------- 3) เพิ่มงานใหม่หลายห้อง ----------
+  function openAddWork() {
+    var m = openModal("เพิ่มงานใหม่หลายห้อง");
+    var box = m.box;
+    var title = h("input"); title.type = "text"; title.maxLength = 100; title.placeholder = "ชื่อหัวข้องาน";
+    var due = h("input"); due.type = "date";
+    box.appendChild(field("ชื่องาน", title));
+    box.appendChild(field("กำหนดส่ง (ไม่ใส่ก็ได้)", due));
+    var picker = roomPicker({ rooms: allRooms(), checked: function () { return true; } });
+    box.appendChild(field("เพิ่มให้ห้อง", picker.el, true));
+    box.appendChild(hintP("ห้องที่มีงานชื่อเดียวกันอยู่แล้วจะไม่ถูกเพิ่มซ้ำ"));
+    var prog = progressUi(box);
+    var foot = h("div", "bulk-foot");
+    var bClose = h("button", "bulk-btn", "ปิด"); bClose.type = "button";
+    var bGo = h("button", "bulk-btn is-primary", "เพิ่มงาน"); bGo.type = "button";
+    foot.appendChild(bClose); foot.appendChild(bGo); box.appendChild(foot);
+    bGo.addEventListener("click", async function () {
+      var t = title.value.trim(); var targets = picker.selected();
+      if (!t) { alert("กรุณากรอกชื่องาน"); return; }
+      if (!targets.length) { alert("เลือกห้องอย่างน้อย 1 ห้อง"); return; }
+      if (!confirm("เพิ่มงาน “" + t + "”" + (due.value ? " กำหนดส่ง " + due.value : "") + " ให้ " + targets.length + " ห้อง?")) return;
+      m.busy = true; bGo.disabled = true; prog.clear();
+      var items = targets.map(function (r) { return { r: r }; });
+      var res = await runBatch(prog, items, async function (it) {
+        var o = roomObj(it.r);
+        var base = { p_token: token(), p_subject: o.subject, p_room: String(o.room) };
+        async function work() { var d = await rpc("dash_teacher_get_room_work", base); if (!d || d.success === false) throw new Error((d && d.message) || "โหลดงานไม่สำเร็จ"); return d.assignments || []; }
+        var before = await work();
+        if (before.some(function (a) { return String(a.title).trim() === t; })) return "มีงานนี้อยู่แล้ว (ข้าม)";
+        var r = await rpc("dash_teacher_add_work", Object.assign({ p_title: t }, base));
+        if (r && r.success === false) throw new Error(r.message || "เพิ่มงานไม่สำเร็จ");
+        if (!due.value) return "เพิ่มแล้ว";
+        var after = await work();
+        var made = after.filter(function (a) { return String(a.title).trim() === t; })[0];
+        if (!made) throw new Error("เพิ่มงานแล้วแต่หาไม่เจอเพื่อตั้งกำหนดส่ง");
+        var rd = await rpc("dash_teacher_set_work_due", Object.assign({ p_assign_id: made.id, p_due_date: due.value }, base));
+        if (rd && rd.success === false) throw new Error("เพิ่มงานแล้ว แต่ตั้งกำหนดส่งไม่สำเร็จ");
+        return "เพิ่มแล้ว กำหนดส่ง " + due.value;
+      });
+      histAdd("เพิ่มงาน", "“" + t + "”", res);
+      m.busy = false; bGo.disabled = false;
+    });
+    bClose.addEventListener("click", m.close);
+  }
+
+  // ---------- 4) แสดง/ซ่อนคะแนนและงานให้นักเรียนหลายห้อง ----------
+  function openVisibility() {
+    var m = openModal("แสดง/ซ่อนให้นักเรียนเห็น (หลายห้อง)");
+    var box = m.box;
+    var WORK = "__work__:";
+    var hard = /^(รวมคะแนน|เกรด)$/i, hard4 = /เก็บเกรด\s*4/i, mf = /^(รวมกลางภาค|รวมปลายภาค)$/i;
+    var picker = roomPicker({ rooms: allRooms(), checked: function () { return true; } });
+    box.appendChild(field("ห้องที่จะทำ", picker.el, true));
+    var bLoad = h("button", "bulk-btn", "โหลดรายการคะแนนและงานจากห้องที่เลือก"); bLoad.type = "button";
+    box.appendChild(bLoad);
+    var listHost = h("div"); box.appendChild(listHost);
+    var act = opt(h("select"), [["show", "แสดงให้นักเรียนเห็น"], ["hide", "ซ่อนจากนักเรียน"]]);
+    var prog = progressUi(box);
+    var foot = h("div", "bulk-foot");
+    var bClose = h("button", "bulk-btn", "ปิด"); bClose.type = "button";
+    var bGo = h("button", "bulk-btn is-primary", "ทำกับรายการที่เลือก"); bGo.type = "button"; bGo.disabled = true;
+    foot.appendChild(bClose); foot.appendChild(bGo);
+    var data = null; // [{r, hidden:[...], scores:Set, works:Set}]
+    var checks = [];
+    bLoad.addEventListener("click", async function () {
+      var targets = picker.selected();
+      if (!targets.length) { alert("เลือกห้องอย่างน้อย 1 ห้อง"); return; }
+      m.busy = true; bLoad.disabled = true; prog.clear(); listHost.replaceChildren(); checks = []; data = [];
+      for (var i = 0; i < targets.length; i++) {
+        var r = targets[i], o = roomObj(r);
+        prog.set(i, targets.length, "โหลด " + (i + 1) + "/" + targets.length + " · " + roomName(r));
+        try {
+          var res = await Promise.all([
+            rpc("dash_teacher_get_room_scores", { p_token: token(), p_subject: o.subject, p_room: String(o.room) }),
+            rpc("dash_teacher_get_room_work", { p_token: token(), p_subject: o.subject, p_room: String(o.room) }),
+            rpc("dash_get_score_visibility", { p_subject: o.subject, p_room: String(o.room) })
+          ]);
+          var scores = new Set(((res[0] && res[0].columns) || []).map(function (c) { return String(c.title || "").trim(); }).filter(function (t) { return t && !hard.test(t) && !hard4.test(t) && !mf.test(t); }));
+          var works = new Set(((res[1] && res[1].assignments) || []).map(function (a) { return String(a.title || "").trim(); }).filter(Boolean));
+          data.push({ r: r, hidden: ((res[2] && res[2].hidden) || []).map(String), scores: scores, works: works });
+        } catch (e) { prog.add("bulk-bad", "ไม่สำเร็จ: " + roomName(r) + " — โหลดไม่สำเร็จ (ข้ามห้องนี้)"); }
+      }
+      prog.set(targets.length, targets.length, "โหลดแล้ว " + data.length + " ห้อง");
+      function section(label, kind) {
+        var map = new Map();
+        data.forEach(function (d) {
+          (kind === "s" ? d.scores : d.works).forEach(function (t) {
+            var rec = map.get(t) || { n: 0, hid: 0 }; rec.n++;
+            var key = kind === "s" ? t : WORK + t;
+            if (d.hidden.some(function (x) { return x.trim() === key; })) rec.hid++;
+            map.set(t, rec);
+          });
+        });
+        if (!map.size) return;
+        listHost.appendChild(h("div", "bulk-subj", label));
+        map.forEach(function (rec, t) {
+          var cb = h("input"); cb.type = "checkbox";
+          var row = h("label", "bulk-room"); row.style.paddingLeft = "0";
+          row.appendChild(cb); row.appendChild(h("span", "", t));
+          row.appendChild(h("small", "", " · ซ่อนอยู่ " + rec.hid + "/" + rec.n + " ห้อง"));
+          listHost.appendChild(row);
+          checks.push({ kind: kind, title: t, cb: cb });
+        });
+      }
+      section("ช่องคะแนน", "s"); section("งาน", "w");
+      if (!checks.length) listHost.appendChild(hintP("ไม่พบรายการคะแนนหรืองานในห้องที่เลือก"));
+      else { listHost.appendChild(field("ทำอะไรกับรายการที่ติ๊ก", act)); bGo.disabled = false; }
+      m.busy = false; bLoad.disabled = false;
+    });
+    bGo.addEventListener("click", async function () {
+      var chosen = checks.filter(function (c) { return c.cb.checked; });
+      if (!chosen.length) { alert("ติ๊กรายการอย่างน้อย 1 รายการ"); return; }
+      var hide = act.value === "hide";
+      if (!confirm((hide ? "ซ่อน" : "แสดง") + " " + chosen.length + " รายการ ใน " + data.length + " ห้อง?")) return;
+      m.busy = true; bGo.disabled = true; prog.clear();
+      var res = await runBatch(prog, data.map(function (d) { return { r: d.r, d: d }; }), async function (it) {
+        var o = roomObj(it.r), changed = 0;
+        for (var i = 0; i < chosen.length; i++) {
+          var c = chosen[i];
+          if (!(c.kind === "s" ? it.d.scores : it.d.works).has(c.title)) continue;
+          var key = c.kind === "s" ? c.title : WORK + c.title;
+          var raw = it.d.hidden.filter(function (x) { return x.trim() === key; });
+          var isHidden = raw.length > 0;
+          if (isHidden === hide) continue;
+          var targets = hide ? [key] : raw;
+          for (var k = 0; k < targets.length; k++) {
+            var rr = await rpc("dash_teacher_set_score_visibility", { p_token: token(), p_subject: o.subject, p_room: String(o.room), p_col_title: targets[k], p_is_hidden: hide });
+            if (rr && rr.success === false) throw new Error(rr.message || "บันทึกไม่สำเร็จ");
+          }
+          changed++;
+        }
+        var vis = await rpc("dash_get_score_visibility", { p_subject: o.subject, p_room: String(o.room) });
+        var now = ((vis && vis.hidden) || []).map(function (x) { return String(x).trim(); });
+        chosen.forEach(function (c) {
+          if (!(c.kind === "s" ? it.d.scores : it.d.works).has(c.title)) return;
+          var key = c.kind === "s" ? c.title : WORK + c.title;
+          if ((now.indexOf(key) !== -1) !== hide) throw new Error("เซิร์ฟเวอร์ยังไม่เปลี่ยน “" + c.title + "”");
+        });
+        it.d.hidden = ((vis && vis.hidden) || []).map(String);
+        return changed ? "เปลี่ยน " + changed + " รายการ" : "ไม่มีอะไรต้องเปลี่ยน";
+      });
+      histAdd(hide ? "ซ่อนจากนักเรียน" : "แสดงให้นักเรียนเห็น", chosen.length + " รายการ: " + chosen.slice(0, 3).map(function (c) { return c.title; }).join(", ") + (chosen.length > 3 ? " …" : ""), res);
+      m.busy = false; bGo.disabled = false;
+    });
+    box.appendChild(foot);
+    bClose.addEventListener("click", m.close);
+  }
+
+  // ---------- 5) คิดคะแนนรวมใหม่ทุกห้อง ----------
+  function openRecompute() {
+    var m = openModal("คิดคะแนนรวมใหม่หลายห้อง");
+    var box = m.box;
+    box.appendChild(hintP("คิดช่องรวมคะแนน/เกรดในตาราง และเก็บคะแนนรวมที่นักเรียนเห็นใหม่ทุกคน ใช้เมื่อหน้านักเรียนของห้องไหนแสดงคะแนนรวมไม่ตรง"));
+    var picker = roomPicker({ rooms: allRooms(), checked: function () { return true; } });
+    box.appendChild(field("ห้องที่จะคิดใหม่", picker.el, true));
+    var prog = progressUi(box);
+    var foot = h("div", "bulk-foot");
+    var bClose = h("button", "bulk-btn", "ปิด"); bClose.type = "button";
+    var bGo = h("button", "bulk-btn is-primary", "คิดคะแนนรวมใหม่"); bGo.type = "button";
+    foot.appendChild(bClose); foot.appendChild(bGo); box.appendChild(foot);
+    bGo.addEventListener("click", async function () {
+      var targets = picker.selected();
+      if (!targets.length) { alert("เลือกห้องอย่างน้อย 1 ห้อง"); return; }
+      m.busy = true; bGo.disabled = true; prog.clear();
+      var res = await runBatch(prog, targets.map(function (r) { return { r: r }; }), async function (it) {
+        await window.__syncScoreFormulas(roomObj(it.r));
+        return "";
+      });
+      histAdd("คิดคะแนนรวมใหม่", targets.length + " ห้อง", res);
+      m.busy = false; bGo.disabled = false;
+    });
+    bClose.addEventListener("click", m.close);
+  }
+
   // ---------- การ์ดบนหน้าครู ----------
   function mount() {
     if (document.getElementById("bulk-rooms-card")) return;
-    var anchor = document.getElementById("teacher-overview-card");
+    var anchor = document.getElementById("teacher-room-grid");
     if (!anchor || !anchor.parentNode) return;
     injectCss();
     var card = h("section", "bulk-card");
     card.id = "bulk-rooms-card";
-    card.appendChild(h("h2", "", "จัดการทุกห้อง"));
+    card.appendChild(h("h3", "", "จัดการทุกห้อง"));
     card.appendChild(h("p", "", "สั่งทำพร้อมกันหลายห้อง ไม่ต้องเปิดทีละห้อง"));
     var row = h("div", "bulk-actions");
-    var b1 = h("button", "bulk-btn is-primary", "📢 ประกาศถึงนักเรียน"); b1.type = "button";
-    var b2 = h("button", "bulk-btn", "⚙️ ใช้ค่าตั้งกับทุกห้อง"); b2.type = "button";
     function guard(fn) {
       return function () {
         if (!sessionStorage.getItem("teacherToken")) { alert("กรุณาเข้าสู่ระบบครูก่อน"); return; }
@@ -465,9 +868,20 @@
         fn();
       };
     }
-    b1.addEventListener("click", guard(openAnnounce));
-    b2.addEventListener("click", guard(openApplySettings));
-    row.appendChild(b1); row.appendChild(b2);
+    [
+      ["ประกาศถึงนักเรียน", openAnnounce, true],
+      ["เพิ่มงานหลายห้อง", openAddWork],
+      ["รวมคะแนนจากงาน", openWorkSum],
+      ["ส่งคะแนนสอบ", openExamPush],
+      ["แสดง/ซ่อนให้นักเรียน", openVisibility],
+      ["ใช้ค่าตั้งกับทุกห้อง", openApplySettings],
+      ["คิดคะแนนรวมใหม่", openRecompute],
+      ["ประวัติการสั่งงาน", openHistory]
+    ].forEach(function (x) {
+      var b = h("button", "bulk-btn" + (x[2] ? " is-primary" : ""), x[0]); b.type = "button";
+      b.addEventListener("click", guard(x[1]));
+      row.appendChild(b);
+    });
     card.appendChild(row);
     anchor.parentNode.insertBefore(card, anchor);
   }
