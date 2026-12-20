@@ -654,6 +654,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
         scoreFulls = window.ScoreFull.read(visRes.hidden);
         totalFromRoom = window.ScoreTotals.forStudent(visRes.hidden, subject, room, studentId);
         totalFull = window.ScoreTotals.fullOf(visRes.hidden);
+        try { if (window.Announce) window.Announce.maybeShow(subject, room, visRes.hidden); } catch (e) {}
         visRes.hidden.forEach(t => {
           const raw = String(t).trim();
           if (raw.startsWith(WORK_VIS_PREFIX)) {
@@ -1167,7 +1168,7 @@ window.RoomKV = (function () {
       p_col_title: title, p_is_hidden: on
     }).then(res => { if (res && res.success === false) throw new Error(res.message || 'บันทึกไม่สำเร็จ'); });
   }
-  function save(room, name, obj) {
+  function enqueue(room, name, obj) {
     cache[ck(room, name)] = obj;
     try { localStorage.setItem(ls(room, name), JSON.stringify(obj)); } catch (e) {}
     const run = async function () {
@@ -1180,8 +1181,11 @@ window.RoomKV = (function () {
     };
     const result = queue.then(run);
     queue = result.catch(e => console.warn('เก็บค่าไม่สำเร็จ', name, e));
-    return queue;
+    return { quiet: queue, strict: result };
   }
+  function save(room, name, obj) { return enqueue(room, name, obj).quiet; }
+  // เหมือน save แต่ถ้าเซิร์ฟเวอร์ไม่ได้เก็บค่าไว้จะ throw (ใช้กับงานสั่งหลายห้องที่ต้องรายงานผลรายห้อง)
+  function saveStrict(room, name, obj) { return enqueue(room, name, obj).strict; }
   // ใส่ค่าจากเซิร์ฟเวอร์เข้าแคช คืน true ถ้าค่าเปลี่ยนไปจากที่ใช้อยู่
   function prime(room, hidden, name, legacyKey) {
     const before = JSON.stringify(get(room, name, legacyKey));
@@ -1209,7 +1213,7 @@ window.RoomKV = (function () {
     cache[ck(room, name)] = obj;
     try { localStorage.setItem(ls(room, name), JSON.stringify(obj)); } catch (e) {}
   }
-  return { read: read, get: get, save: save, put: put, prime: prime, load: load, update: update };
+  return { read: read, get: get, save: save, saveStrict: saveStrict, put: put, prime: prime, load: load, update: update };
 })();
 
 // คะแนนเต็มของแต่ละช่องคะแนน เก็บเป็นรายการหนึ่งในตาราง visibility ของห้อง (นักเรียนอ่านได้)
@@ -2531,6 +2535,21 @@ if (document.readyState === "loading") {
   window.__includedTitles = function (room, columns) {
     const regular = (columns || []).filter(function (c) { return !isFormulaColTitle(c.title); });
     return getIncludedRegularCols(regular, loadSumConfig(room, regular)).map(function (c) { return String(c.title).trim(); });
+  };
+  // ใช้ใน "จัดการทุกห้อง": ตั้งค่าติ๊กรวมคะแนนของห้องนี้ตามชื่อช่อง (รหัสช่องต่างกันในแต่ละห้อง)
+  // known = ชื่อช่องที่ต้นทางมี, included = ชื่อช่องที่ต้นทางติ๊กรวม; ช่องที่ต้นทางไม่มี คงสถานะเดิมของห้องนี้
+  window.__setIncludedByTitles = function (room, columns, included, known) {
+    const regular = (columns || []).filter(function (c) { return !isFormulaColTitle(c.title); });
+    const cur = new Set(getIncludedRegularCols(regular, loadSumConfig(room, regular)).map(function (c) { return String(c.id); }));
+    const excluded = [];
+    regular.forEach(function (c) {
+      const t = String(c.title).trim();
+      const inc = known.has(t) ? included.has(t) : cur.has(String(c.id));
+      if (!inc) excluded.push(String(c.id));
+    });
+    const cfg = { startIdx: 0, endIdx: Math.max(0, regular.length - 1), excludedIds: excluded };
+    saveSumConfig(room, cfg);
+    return cfg;
   };
   window.__publishTotalsNow = function (room) { return window.ScoreTotals.now(room, computeRoomTotals); };
 
