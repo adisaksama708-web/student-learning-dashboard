@@ -2061,3 +2061,63 @@ body.exam-active{overflow:hidden}
 /* แก้: แถบบนเป็น section (ไม่ชน selector > div) และเมนูซ้ายเลื่อนดูได้เมื่อจอเตี้ย */
 #teacher-sidebar{overflow-y:auto;overflow-x:hidden}
 #teacher-dashboard.ts-collapsed #teacher-sidebar{overflow:hidden}
+
+/* ===== แก้พื้นหลังกรอบสีม่วง (บังคับสี) + จัดหน้าสำหรับมือถือ ===== */
+#teacher-dashboard.has-sidebar{position:relative;background:#2e1065!important;background-image:linear-gradient(135deg,#2e1065 0%,#3b0f86 55%,#4c1d95 100%)!important}
+#teacher-dashboard.has-sidebar::before{content:"";position:fixed;inset:0;z-index:0;background:linear-gradient(135deg,#2e1065 0%,#3b0f86 55%,#4c1d95 100%);pointer-events:none}
+#teacher-dashboard.has-sidebar > div{position:relative;z-index:1}
+#teacher-dashboard .ts-topbar{color:#fff}
+#teacher-dashboard .ts-topbar-brand{color:#fff!important;-webkit-text-fill-color:#fff}
+#teacher-dashboard .ts-toggle{color:#fff!important;background:rgba(255,255,255,.14)!important}
+#teacher-sidebar .ts-item{color:#efe7ff!important;background:transparent}
+#teacher-sidebar .ts-item[aria-current="page"]{color:#fff!important;background:rgba(255,255,255,.18)!important}
+#teacher-sidebar .ts-group-title{color:#d8c8ff!important}
+#teacher-sidebar .ts-logout{color:#fff!important;background:rgba(255,255,255,.1)!important;border-color:rgba(255,255,255,.4)!important}
+
+@media (max-width:1023px){
+  #teacher-sidebar{background:linear-gradient(180deg,#2e1065,#4c1d95)!important}
+  #teacher-dashboard.ts-collapsed #teacher-sidebar{background:none!important}
+  #teacher-dashboard .ts-topbar{height:56px;padding:0 .8rem;gap:.6rem}
+  #teacher-sidebar{top:56px}
+  #teacher-dashboard.has-sidebar > div,#teacher-dashboard.ts-collapsed.has-sidebar > div{margin:56px 6px 0 6px;padding:14px 12px 36px;border-radius:22px 22px 0 0;min-height:calc(100vh - 56px)}
+  #teacher-dashboard .ts-topbar-title{display:inline-block;font-size:.9rem;padding-left:.6rem;max-width:42vw;overflow:hidden;text-overflow:ellipsis}
+  #teacher-dashboard .ts-topbar-brand{font-size:.88rem;margin-right:0}
+  #teacher-dashboard .ts-toggle{min-height:36px;padding:.2rem .7rem;font-size:.8rem}
+  #teacher-dashboard .ts-toggle-text{display:none}
+}
+@media (max-width:640px){
+  #teacher-dashboard .ts-topbar-brand{display:none}
+  #teacher-dashboard .ts-topbar-title{max-width:70vw;font-size:.95rem;border-left:0;padding-left:0}
+  #teacher-dashboard .ts-pagehead{gap:.6rem}
+  #teacher-dashboard .ts-pagehead p{font-size:.78rem}
+  #teacher-dashboard .ts-pagehead-actions{width:100%}
+  #teacher-dashboard .ts-pagehead-actions .ts-btn{flex:1 1 auto;font-size:.78rem;padding:.35rem .7rem;min-height:40px}
+  #teacher-dashboard .ts-h2{font-size:.95rem;white-space:normal}
+  #teacher-dashboard .ts-today{grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+  #teacher-dashboard .ts-today-card{padding:.8rem .75rem;gap:.35rem}
+  #teacher-dashboard .ts-today-big{font-size:1.45rem}
+  #teacher-dashboard .ts-today-card.is-danger .ts-today-big{font-size:1.2rem}
+  #teacher-dashboard .ts-today-label,#teacher-dashboard .ts-today-note{font-size:.7rem;white-space:normal}
+  #teacher-dashboard .ts-today-card .ts-btn{font-size:.72rem;padding:.3rem .4rem;min-height:38px;white-space:normal;line-height:1.25}
+  #teacher-dashboard .ts-split{gap:.8rem}
+  #teacher-dashboard .ts-split > section:first-child,#teacher-dashboard .ts-split > .ts-side{flex:1 1 100%}
+  #teacher-dashboard .ts-card,#teacher-dashboard .teacher-card{padding:.9rem .8rem}
+  #teacher-dashboard .ts-card-head{gap:.5rem}
+  #teacher-dashboard .ts-select{font-size:.75rem}
+  #teacher-dashboard .ts-select select{min-height:38px;font-size:.78rem}
+  #teacher-dashboard .ts-table td{font-size:.76rem;padding:.45rem .5rem}
+  #teacher-dashboard .ts-table th{font-size:.68rem;padding:.45rem .5rem}
+  #teacher-dashboard .ts-table .ts-btn{font-size:.72rem;padding:.2rem .6rem;min-height:36px}
+  #teacher-dashboard .ts-pill{font-size:.68rem;padding:.12rem .55rem}
+  #teacher-dashboard .ts-rate-top{font-size:.8rem}
+  #teacher-dashboard .ts-kpis,#teacher-dashboard .ts-kpis-3{grid-template-columns:repeat(2,minmax(0,1fr));gap:.6rem}
+  #teacher-dashboard .ts-kpi{padding:.7rem .8rem}
+  #teacher-dashboard .ts-kpi-value{font-size:1.4rem}
+  #teacher-dashboard .ts-kpi-label{font-size:.7rem}
+  #teacher-dashboard .ts-chart{gap:.2rem}
+  #teacher-dashboard .ts-chart-track{height:120px}
+  #teacher-dashboard .ts-chart-val,#teacher-dashboard .ts-chart-day{font-size:.6rem}
+  #teacher-dashboard .teacher-card h2,#teacher-dashboard .teacher-card .text-lg{font-size:.95rem}
+  #teacher-dashboard .teacher-tool-button{font-size:.78rem}
+  #teacher-sidebar .ts-item{font-size:13.5px;min-height:42px}
+}
