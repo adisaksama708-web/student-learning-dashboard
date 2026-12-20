@@ -549,7 +549,7 @@
     side = document.createElement("aside");
     side.id = "teacher-sidebar";
     side.setAttribute("aria-label", "เมนูหลักของครู");
-    var html = '<div class="ts-brand"><b>แดชบอร์ดครู</b><span>ระบบติดตามงานและคะแนน</span></div><nav>';
+    var html = '<div class="ts-brand"><b>ระบบจัดการชั้นเรียน</b><span>ติดตามงาน คะแนน และข้อสอบ</span></div><nav>';
     GROUPS.forEach(function (g) {
       html += '<div class="ts-group"><p class="ts-group-title">' + g[0] + "</p>";
       g[1].forEach(function (it) {
