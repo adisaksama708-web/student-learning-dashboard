@@ -1984,3 +1984,26 @@ body.exam-active{overflow:hidden}
 #teacher-dashboard .ts-today-note{min-height:0;overflow:hidden;text-overflow:ellipsis}
 #teacher-dashboard .ts-rate-top span:first-child{overflow:hidden;text-overflow:ellipsis}
 @media (min-width:1100px){#teacher-dashboard .ts-sub{white-space:nowrap}}
+
+/* หน้าข้อสอบ: แสดงเฉพาะแผงข้อสอบจริง ไม่ให้การ์ดทางเข้า/การ์ดสรุปแวบขึ้นมาซ้อนก่อน */
+#teacher-dashboard[data-focus="exam"] #teacher-exam-entry,
+#teacher-dashboard[data-focus="exam"] #ts-exam-dash,
+#teacher-dashboard #ts-exam-dash{display:none!important}
+
+/* ===== เมนูซ้ายแบบแผงโค้งมนลอยในหน้า (เข้ากับระบบนักเรียน) ===== */
+#teacher-sidebar{top:16px;left:16px;bottom:16px;width:256px;border-radius:28px;padding:24px 14px;box-shadow:0 18px 44px rgba(46,16,101,.28),0 2px 0 rgba(255,255,255,.08) inset;border:1px solid rgba(196,181,253,.28);transform-origin:100% 36px;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .24s ease,visibility 0s linear 0s}
+#teacher-sidebar .ts-brand{padding:0 12px 16px}
+#teacher-sidebar .ts-item{border-radius:16px}
+#teacher-sidebar .ts-item[aria-current="page"]{border-radius:16px}
+#teacher-sidebar .ts-logout{border-radius:999px;text-align:center}
+#teacher-dashboard.has-sidebar > div{margin-left:292px;transition:margin-left .32s cubic-bezier(.2,.8,.2,1)}
+/* พับเก็บ: แผงหดเข้าไปที่ปุ่มเมนู แล้วเนื้อหาขยายเต็ม ไม่ซ้อนกัน */
+#teacher-dashboard.ts-collapsed #teacher-sidebar{transform:translateX(40px) scale(.12);opacity:0;visibility:hidden;pointer-events:none;box-shadow:none;transition:transform .32s cubic-bezier(.2,.8,.2,1),opacity .24s ease,visibility 0s linear .32s}
+#teacher-dashboard.ts-collapsed.has-sidebar > div{margin-left:0}
+#teacher-dashboard .ts-toggle{border-radius:999px;padding:.4rem 1.1rem;background:linear-gradient(135deg,#fff,#f5f1ff);box-shadow:0 4px 12px rgba(91,33,182,.12)}
+#teacher-dashboard .ts-topbar{border-radius:22px;margin:0 0 1.25rem;padding:.7rem 1rem;border:1px solid #e4dcfb;box-shadow:0 6px 18px rgba(91,33,182,.08);top:12px}
+@media (max-width:1023px){
+  #teacher-sidebar{position:static;width:auto;margin:10px;border-radius:22px;padding:10px 12px;transform-origin:50% 0}
+  #teacher-dashboard.ts-collapsed #teacher-sidebar{display:none}
+  #teacher-dashboard.has-sidebar > div{margin-left:0}
+}
