@@ -557,26 +557,27 @@
     dash.insertBefore(side, dash.firstChild);
     dash.classList.add("has-sidebar");
 
-    // แถบหัวข้อด้านบน: ปุ่มพับเมนู + ชื่อหน้าที่ใช้งานอยู่
-    var inner = dash.firstElementChild === side ? side.nextElementSibling : dash.firstElementChild;
-    var topbar = el("div", "ts-topbar");
+    // แถบด้านบนยาวติดกับเมนูซ้าย (รูปตัว L): ชื่อระบบ + ปุ่มเมนู + ชื่อหน้าที่ใช้งาน
+    var topbar = el("section", "ts-topbar");
+    topbar.id = "teacher-topbar";
+    topbar.appendChild(el("b", "ts-topbar-brand", "ระบบจัดการชั้นเรียน"));
     var tg = el("button", "ts-toggle");
     tg.type = "button";
     tg.id = "ts-toggle";
     tg.setAttribute("aria-controls", "teacher-sidebar");
-    tg.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="ts-toggle-text">เมนู</span>';
+    tg.innerHTML = '<svg viewBox="0 0 24 24" width="20" height="20" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="ts-toggle-text">เมนู</span>';
     topbar.appendChild(tg);
     var ttl = el("h1", "ts-topbar-title", "");
     ttl.id = "ts-topbar-title";
     topbar.appendChild(ttl);
-    if (inner) inner.insertBefore(topbar, inner.firstChild);
+    dash.insertBefore(topbar, dash.firstChild);
     function applyCollapsed(c) {
       dash.classList.toggle("ts-collapsed", c);
       tg.setAttribute("aria-expanded", c ? "false" : "true");
       try { localStorage.setItem("teacherSidebarCollapsed", c ? "1" : "0"); } catch (x) {}
     }
-    var was = false;
-    try { was = localStorage.getItem("teacherSidebarCollapsed") === "1"; } catch (x) {}
+    var was = window.innerWidth < 1024;
+    try { var sv = localStorage.getItem("teacherSidebarCollapsed"); if (sv !== null) was = sv === "1"; } catch (x) {}
     applyCollapsed(was);
     tg.addEventListener("click", function () { applyCollapsed(!dash.classList.contains("ts-collapsed")); });
 
