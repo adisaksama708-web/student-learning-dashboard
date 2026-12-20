@@ -1857,3 +1857,48 @@ body.exam-active{overflow:hidden}
 #teacher-dashboard[data-page="room"] #ts-room-table,
 #teacher-dashboard[data-page="exam"] #ts-room-table,
 #teacher-dashboard[data-page="analytics"] #ts-room-table{display:none!important}
+
+/* ===== การ์ดสรุปแบบตัวอย่าง: KPI, ตาราง, กราฟ ===== */
+#teacher-dashboard .ts-card-head{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:.9rem;margin-bottom:.4rem}
+#teacher-dashboard .ts-card-tools{display:flex;flex-wrap:wrap;align-items:center;gap:.9rem}
+#teacher-dashboard .ts-select{display:flex;align-items:center;gap:.5rem;font-size:.875rem;color:#374151;font-weight:300}
+#teacher-dashboard .ts-select select{min-height:44px;box-sizing:border-box;border:1.5px solid #c4b5fd;border-radius:.75rem;background:#fff;color:#1f1b2e;padding:.4rem .8rem;font:inherit;font-size:.875rem}
+#teacher-dashboard .ts-pill{display:inline-block;border-radius:999px;padding:.2rem .8rem;font-size:.8rem;white-space:nowrap}
+#teacher-dashboard .ts-pill.is-ok{background:#dcfce7;color:#14532d}
+#teacher-dashboard .ts-pill.is-warn{background:#fef3c7;color:#713f12}
+#teacher-dashboard .ts-pill.is-bad{background:#fee2e2;color:#7f1d1d}
+#teacher-dashboard .ts-pill.is-mute{background:#f3f4f6;color:#374151}
+#teacher-dashboard .ts-ok{margin:.5rem 0 0;padding:.7rem 1rem;border-radius:.9rem;background:#f0fdf4;color:#166534;font-size:.9rem}
+#teacher-dashboard .ts-more{margin:.8rem 0 0;text-align:center}
+#teacher-dashboard .ts-link{background:none;border:0;color:#4c1d95;text-decoration:underline;font:inherit;font-size:.875rem;cursor:pointer;min-height:44px}
+#teacher-dashboard .ts-side{display:flex;flex-direction:column;gap:1.25rem;flex:1 1 280px;min-width:0}
+#teacher-dashboard .ts-split > section:first-child{flex:2 1 460px}
+#teacher-dashboard .ts-split > .ts-side{flex:1 1 280px}
+#teacher-dashboard .ts-kpis{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:1rem}
+#teacher-dashboard .ts-kpis-3{grid-template-columns:repeat(3,minmax(0,1fr))}
+#teacher-dashboard .ts-kpi{background:#fff;border:1px solid #e4dcfb;border-radius:1rem;padding:1.1rem 1.25rem}
+#teacher-dashboard .ts-kpi p{margin:0}
+#teacher-dashboard .ts-kpi-label{font-size:.875rem;color:#5b5870;font-weight:300}
+#teacher-dashboard .ts-kpi-value{margin-top:.3rem;font-size:2.1rem;line-height:1.1;color:#4c1d95;font-weight:500}
+#teacher-dashboard .ts-kpi-value span{font-size:.9rem;color:#5b5870;font-weight:300}
+#teacher-dashboard .ts-kpi.is-ok .ts-kpi-value{color:#166534}
+#teacher-dashboard .ts-kpi.is-bad .ts-kpi-value{color:#991b1b}
+#teacher-dashboard .ts-kpi.is-warn .ts-kpi-value{color:#854d0e}
+#teacher-dashboard .ts-exam-dash,#teacher-dashboard .ts-view-top,#teacher-dashboard .ts-stats-extra{display:flex;flex-direction:column;gap:1.25rem;margin-bottom:1.25rem}
+#teacher-dashboard .ts-chart{display:flex;gap:.5rem;align-items:flex-end}
+#teacher-dashboard .ts-chart-col{flex:1;min-width:0;display:flex;flex-direction:column;align-items:center;gap:.35rem}
+#teacher-dashboard .ts-chart-track{width:100%;height:180px;display:flex;align-items:flex-end}
+#teacher-dashboard .ts-chart-bar{width:100%;min-height:2px;background:#c4b5fd;border-radius:6px 6px 0 0}
+#teacher-dashboard .ts-chart-bar.is-today{background:#5b21b6}
+#teacher-dashboard .ts-chart-val{font-size:.75rem;color:#374151;min-height:1rem}
+#teacher-dashboard .ts-chart-day{font-size:.75rem;color:#5b5870}
+@media (max-width:1100px){#teacher-dashboard .ts-kpis{grid-template-columns:repeat(3,minmax(0,1fr))}}
+@media (max-width:640px){#teacher-dashboard .ts-kpis,#teacher-dashboard .ts-kpis-3{grid-template-columns:repeat(2,minmax(0,1fr))}}
+
+/* แสดงเฉพาะหมวดที่เกี่ยวข้อง */
+#teacher-dashboard:not([data-focus="exam"]) #ts-exam-dash,
+#teacher-dashboard[data-page="exam"] #ts-exam-dash,
+#teacher-dashboard:not([data-focus="teacher-viewlog-card"]) #ts-view-top,
+#teacher-dashboard[data-page="room"] #ts-view-top,
+#teacher-dashboard:not([data-focus="teacher-analytics-card"]) #ts-stats-extra,
+#teacher-dashboard[data-page="room"] #ts-stats-extra{display:none!important}
