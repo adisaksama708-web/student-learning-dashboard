@@ -654,7 +654,6 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
         scoreFulls = window.ScoreFull.read(visRes.hidden);
         totalFromRoom = window.ScoreTotals.forStudent(visRes.hidden, subject, room, studentId);
         totalFull = window.ScoreTotals.fullOf(visRes.hidden);
-        try { if (window.Announce) window.Announce.maybeShow(subject, room, visRes.hidden); } catch (e) {}
         visRes.hidden.forEach(t => {
           const raw = String(t).trim();
           if (raw.startsWith(WORK_VIS_PREFIX)) {
@@ -1168,7 +1167,7 @@ window.RoomKV = (function () {
       p_col_title: title, p_is_hidden: on
     }).then(res => { if (res && res.success === false) throw new Error(res.message || 'บันทึกไม่สำเร็จ'); });
   }
-  function enqueue(room, name, obj) {
+  function save(room, name, obj) {
     cache[ck(room, name)] = obj;
     try { localStorage.setItem(ls(room, name), JSON.stringify(obj)); } catch (e) {}
     const run = async function () {
@@ -1181,11 +1180,8 @@ window.RoomKV = (function () {
     };
     const result = queue.then(run);
     queue = result.catch(e => console.warn('เก็บค่าไม่สำเร็จ', name, e));
-    return { quiet: queue, strict: result };
+    return queue;
   }
-  function save(room, name, obj) { return enqueue(room, name, obj).quiet; }
-  // เหมือน save แต่ถ้าเซิร์ฟเวอร์ไม่ได้เก็บค่าไว้จะ throw (ใช้กับงานสั่งหลายห้องที่ต้องรายงานผลรายห้อง)
-  function saveStrict(room, name, obj) { return enqueue(room, name, obj).strict; }
   // ใส่ค่าจากเซิร์ฟเวอร์เข้าแคช คืน true ถ้าค่าเปลี่ยนไปจากที่ใช้อยู่
   function prime(room, hidden, name, legacyKey) {
     const before = JSON.stringify(get(room, name, legacyKey));
@@ -1213,7 +1209,7 @@ window.RoomKV = (function () {
     cache[ck(room, name)] = obj;
     try { localStorage.setItem(ls(room, name), JSON.stringify(obj)); } catch (e) {}
   }
-  return { read: read, get: get, save: save, saveStrict: saveStrict, put: put, prime: prime, load: load, update: update };
+  return { read: read, get: get, save: save, put: put, prime: prime, load: load, update: update };
 })();
 
 // คะแนนเต็มของแต่ละช่องคะแนน เก็บเป็นรายการหนึ่งในตาราง visibility ของห้อง (นักเรียนอ่านได้)
@@ -2535,21 +2531,6 @@ if (document.readyState === "loading") {
   window.__includedTitles = function (room, columns) {
     const regular = (columns || []).filter(function (c) { return !isFormulaColTitle(c.title); });
     return getIncludedRegularCols(regular, loadSumConfig(room, regular)).map(function (c) { return String(c.title).trim(); });
-  };
-  // ใช้ใน "จัดการทุกห้อง": ตั้งค่าติ๊กรวมคะแนนของห้องนี้ตามชื่อช่อง (รหัสช่องต่างกันในแต่ละห้อง)
-  // known = ชื่อช่องที่ต้นทางมี, included = ชื่อช่องที่ต้นทางติ๊กรวม; ช่องที่ต้นทางไม่มี คงสถานะเดิมของห้องนี้
-  window.__setIncludedByTitles = function (room, columns, included, known) {
-    const regular = (columns || []).filter(function (c) { return !isFormulaColTitle(c.title); });
-    const cur = new Set(getIncludedRegularCols(regular, loadSumConfig(room, regular)).map(function (c) { return String(c.id); }));
-    const excluded = [];
-    regular.forEach(function (c) {
-      const t = String(c.title).trim();
-      const inc = known.has(t) ? included.has(t) : cur.has(String(c.id));
-      if (!inc) excluded.push(String(c.id));
-    });
-    const cfg = { startIdx: 0, endIdx: Math.max(0, regular.length - 1), excludedIds: excluded };
-    saveSumConfig(room, cfg);
-    return cfg;
   };
   window.__publishTotalsNow = function (room) { return window.ScoreTotals.now(room, computeRoomTotals); };
 
@@ -5708,101 +5689,6 @@ if (document.readyState === "loading") {
       }
     };
   }
-
-  // ===================================================
-  // ใช้ใน "จัดการทุกห้อง": รวมคะแนนจากงานหลายห้องด้วยกติกาเดียวกัน (จับคู่งานตามชื่อ)
-  // ===================================================
-  window.__bulkWork = (function () {
-    const tok = function () { return sessionStorage.getItem("teacherToken") || ""; };
-    async function loadWork(room) {
-      const data = await supabaseRpc("dash_teacher_get_room_work", { p_token: tok(), p_subject: room.subject, p_room: String(room.room) });
-      if (!data || data.success === false) throw new Error((data && data.message) || "โหลดงานของห้องไม่สำเร็จ");
-      return { assignments: data.assignments || [], students: data.students || [] };
-    }
-    async function loadScores(room) {
-      const d = await sendTeacherAction("teacher_get_room_scores", room);
-      if (!d || d.success === false) throw new Error((d && d.message) || "โหลดตารางคะแนนไม่สำเร็จ");
-      return { columns: d.columns || [], students: d.students || [] };
-    }
-    // กติกาที่บันทึกไว้ของห้องต้นทาง (แปลงรหัสงานที่ติ๊กเป็นชื่องาน) คืน null ถ้ายังไม่เคยตั้ง
-    async function template(room) {
-      await window.RoomKV.load(room, "wc", wcKey(room));
-      const cfg = wcLoad(room);
-      if (!cfg || !(Number(cfg.total) > 0)) return null;
-      const work = await loadWork(room);
-      const ids = Array.isArray(cfg.picked) ? new Set(cfg.picked.map(String)) : null;
-      const titles = work.assignments.filter(function (a) { return !ids || ids.has(String(a.id)); }).map(function (a) { return String(a.title).trim(); });
-      if (!titles.length) return null;
-      return { cfg: cfg, titles: titles };
-    }
-    // วางแผนของห้องหนึ่ง: opt = { destTitle, how: skip|over|add }
-    async function plan(room, tmpl, opt) {
-      const loaded = await Promise.all([loadWork(room), loadScores(room), opt.how === "add" ? window.RoomKV.load(room, "wcadd") : null]);
-      const work = loaded[0], table = loaded[1];
-      const byTitle = new Map();
-      work.assignments.forEach(function (a) { byTitle.set(String(a.title).trim(), a); });
-      const out = { room: room, missing: tmpl.titles.filter(function (t) { return !byTitle.has(t); }), plan: [], reasons: {}, col: null, isNew: false, how: opt.how, destTitle: opt.destTitle, cfg: null, table: table };
-      if (out.missing.length) return out;
-      const picked = tmpl.titles.map(function (t) { return byTitle.get(t); });
-      out.cfg = Object.assign({}, tmpl.cfg, { picked: picked.map(function (a) { return a.id; }), destTitle: opt.destTitle });
-      const col = table.columns.find(function (c) { return !isFormulaColTitle(c.title) && String(c.title).trim() === opt.destTitle; });
-      out.col = col || null; out.isNew = !col;
-      const how = out.isNew ? "skip" : opt.how;
-      const added = how === "add" && col ? wcReadAdded(room, col.id) : {};
-      const oldOf = {};
-      table.students.forEach(function (s) { oldOf[String(s.id)] = col ? s.scores && s.scores[col.column] : ""; });
-      work.students.forEach(function (st) {
-        const r = wcCompute(st, picked, out.cfg);
-        const old0 = oldOf[String(st.id)];
-        const old = old0 == null ? "" : String(old0).trim();
-        let skip = "";
-        if (r.score === null) skip = "รอกรอกคะแนนรวม";
-        else if (how === "add" && old !== "" && isNaN(Number(old))) skip = "คะแนนเดิมไม่ใช่ตัวเลข";
-        else if (how === "add" && Object.prototype.hasOwnProperty.call(added, wcSid(room, st.id)) && added[wcSid(room, st.id)] !== old) skip = "บวกไปแล้ว";
-        else if (how !== "add" && !out.isNew && old !== "" && Number(old) === r.score) skip = "ตรงกันแล้ว";
-        else if (how === "skip" && !out.isNew && old !== "") skip = "มีคะแนนแล้ว";
-        let final = r.score;
-        if (!skip && how === "add") final = Math.round((Number(old || 0) + r.score) * 1e6) / 1e6;
-        if (!skip) out.plan.push({ id: String(st.id), name: st.name, score: final, before: old });
-        else out.reasons[skip] = (out.reasons[skip] || 0) + 1;
-      });
-      return out;
-    }
-    // ส่งคะแนนของห้องหนึ่ง (วางแผนใหม่ก่อนส่งเสมอ เพื่อใช้คะแนนล่าสุด)
-    async function run(room, tmpl, opt) {
-      const p = await plan(room, tmpl, opt);
-      if (p.missing.length) throw new Error("ห้องนี้ไม่มีงาน: " + p.missing.join(", "));
-      if (p.isNew && (!p.destTitle || isFormulaColTitle(p.destTitle))) throw new Error("ชื่อช่องคะแนนไม่ถูกต้อง");
-      let colId;
-      if (p.isNew) {
-        const r = await sendTeacherAction("teacher_add_score", { ...room, title: p.destTitle });
-        if (r && r.success === false) throw new Error(r.message || "สร้างช่องคะแนนไม่สำเร็จ");
-        const t2 = await loadScores(room);
-        const made = t2.columns.find(function (c) { return String(c.title).trim() === p.destTitle; });
-        if (!made) throw new Error("สร้างช่องคะแนนไม่สำเร็จ");
-        colId = String(made.id);
-      } else colId = String(p.col.id);
-      const adding = !p.isNew && p.how === "add";
-      const failed = [];
-      for (let i = 0; i < p.plan.length; i++) {
-        const job = p.plan[i];
-        if (adding) wcMarkAdded(room, colId, job.id, job.before);
-        try {
-          const res = await sendTeacherAction("teacher_update_score", { ...room, studentId: job.id, colId: colId, score: String(job.score) });
-          if (res && res.success === false) throw new Error(res.message || "fail");
-        } catch (e) { failed.push(job.name || job.id); }
-      }
-      if (adding) wcFlushAdded(room);
-      if (!adding && Number(p.cfg.total) > 0 && failed.length < p.plan.length) {
-        try { await window.ScoreFull.set(room, p.destTitle, Number(p.cfg.total)); } catch (e) {}
-      }
-      let note = "";
-      try { await window.__syncScoreFormulas(room); } catch (e) { note = "คิดช่องรวมไม่สำเร็จ"; }
-      wcSave(room, p.cfg);
-      return { sent: p.plan.length - failed.length, failed: failed, note: note };
-    }
-    return { template: template, plan: plan, run: run };
-  })();
 
   function setupWorkTools(room, assignment, body) {
     const tools = document.getElementById("teacher-work-tools");
