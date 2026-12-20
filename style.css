@@ -2210,3 +2210,30 @@ body.exam-active{overflow:hidden}
   #ts-home .ts-split > section:first-child .ts-table td:last-child{display:none}
   #teacher-dashboard .ts-chart-track{height:110px}
 }
+
+/* ===== แก้: แถบบนทึบค้างไว้เสมอ (เนื้อหาเลื่อนลอดใต้แถบ) + เมนูมือถือเปิด/ปิดได้ ===== */
+#teacher-dashboard.has-sidebar{background-image:linear-gradient(90deg,#2e1065 0%,#37107c 50%,#44198f 100%)!important}
+#teacher-dashboard.has-sidebar::before{background:linear-gradient(90deg,#2e1065 0%,#37107c 50%,#44198f 100%)!important}
+#teacher-dashboard .ts-topbar{background:linear-gradient(90deg,#2e1065 0%,#37107c 50%,#44198f 100%)!important;z-index:70;box-shadow:0 6px 14px rgba(20,8,60,.28)}
+#teacher-dashboard .ts-topbar *{position:relative}
+
+@media (max-width:1023px){
+  #teacher-dashboard.ts-collapsed #teacher-sidebar{transform:translateY(-130%)!important;opacity:0!important;visibility:hidden!important;pointer-events:none!important}
+  #teacher-sidebar{z-index:60}
+  /* ปุ่มห้องในหน้าเลือกห้อง: ตัวหนังสือไม่ตัด ลดขนาดให้พอดี */
+  #teacher-room-selection .teacher-room-button,#teacher-room-selection .teacher-room-button *{white-space:nowrap}
+  #teacher-room-selection .teacher-room-button{padding:.8rem .7rem!important}
+  #teacher-room-selection .teacher-room-button .text-lg{font-size:.95rem!important}
+  #teacher-room-selection .ts-room-meta,#teacher-room-selection .teacher-room-count{font-size:.68rem!important;margin-top:.1rem!important}
+  #teacher-room-selection .teacher-room-group-title{font-size:.9rem}
+  #teacher-room-selection .teacher-room-group-title .ss-open{font-size:.68rem!important;padding:.15rem .6rem!important;margin-right:6px!important}
+  #teacher-create-room-open,#teacher-backup-all{float:none!important;margin:0 6px 8px 0!important;font-size:.72rem!important;padding:.3rem .8rem!important;min-height:34px!important}
+  #teacher-room-selection h2{clear:both;font-size:.95rem!important}
+  #teacher-room-selection p{font-size:.7rem!important}
+  /* ตารางประวัติการเข้าดู: ไม่ตัดบรรทัด เลื่อนดูได้ */
+  #teacher-viewlog-card{overflow-x:auto}
+  #teacher-viewlog-card .overflow-x-auto{overflow-x:auto;-webkit-overflow-scrolling:touch}
+  #teacher-viewlog-card .teacher-viewlog-table th,#teacher-viewlog-card .teacher-viewlog-table td{white-space:nowrap!important;font-size:.72rem;padding:.4rem .6rem}
+  #teacher-viewlog-card h2{font-size:.95rem;white-space:nowrap}
+  #teacher-viewlog-card select,#teacher-viewlog-card input,#teacher-viewlog-card button{font-size:.72rem!important;min-height:34px}
+}
