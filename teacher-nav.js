@@ -38,10 +38,15 @@
     var denom = sub + late + miss;
     return { works: Number(w.totalWork || 0), sub: sub, late: late, miss: miss, rate: denom ? Math.round((sub + late) * 100 / denom) : 0, has: denom > 0 };
   }
+  function roomNo(r) {
+    var m = String(normRoom(r.room)).match(/\d+(\.\d+)?/);
+    return m ? parseFloat(m[0]) : 1e9;
+  }
+  function subjRank(k) { return window.teacherSubjectRank ? window.teacherSubjectRank(k) : 99; }
   function sortedRooms() {
     return rooms().slice().sort(function (a, b) {
-      if (a.subject !== b.subject) return String(a.subject).localeCompare(String(b.subject), "th");
-      return String(a.room).localeCompare(String(b.room), "th", { numeric: true });
+      if (a.subject !== b.subject) return subjRank(a.subject) - subjRank(b.subject) || String(a.subject).localeCompare(String(b.subject), "th");
+      return roomNo(a) - roomNo(b) || String(a.room).localeCompare(String(b.room), "th", { numeric: true });
     });
   }
   function openRoom(r) {
@@ -229,13 +234,13 @@
       c.appendChild(act(btnText, "ts-btn ts-btn-block" + (danger ? " is-danger" : ""), fn));
       grid.appendChild(c);
     }
-    card("งานที่ยังไม่ส่งทั้งหมด", th(totalMiss), "ชิ้น", "อยู่ใน " + roomsWithMiss + " ห้อง จากทั้งหมด " + list.length + " ห้อง", "ดูภาพรวมทุกห้อง", function () { goSec(0); });
-    card("ข้อสอบที่เปิดรับอยู่", String(openExams), "ฉบับ", openExams ? "นักเรียนกำลังเข้าสอบได้ ติดตามสดได้ในระบบข้อสอบ" : "ไม่มีข้อสอบที่เปิดรับ", "ไปที่ข้อสอบออนไลน์", function () { goSec(2); });
+    card("งานที่ยังไม่ส่งทั้งหมด", th(totalMiss), "ชิ้น", "อยู่ใน " + roomsWithMiss + " จาก " + list.length + " ห้อง", "ดูภาพรวมทุกห้อง", function () { goSec(0); });
+    card("ข้อสอบที่เปิดรับอยู่", String(openExams), "ฉบับ", openExams ? "นักเรียนเข้าสอบได้ตอนนี้" : "ไม่มีข้อสอบที่เปิดรับ", "ไปที่ข้อสอบออนไลน์", function () { goSec(2); });
     if (worst) {
       var wsm = ws(worst);
-      card("ห้องที่ค้างงานมากที่สุด", roomTitle(worst), "", subjName(worst.subject) + " · ค้างเฉลี่ย " + worstAvg.toFixed(1) + " ชิ้นต่อคน", "เปิด" + roomTitle(worst), function () { openRoom(worst); }, wsm.miss > 0);
+      card("ห้องที่ค้างงานมากที่สุด", roomTitle(worst), "", "ค้างเฉลี่ย " + worstAvg.toFixed(1) + " ชิ้นต่อคน", "เปิด" + roomTitle(worst), function () { openRoom(worst); }, wsm.miss > 0);
     } else card("ห้องที่ค้างงานมากที่สุด", "-", "", "ยังไม่มีข้อมูล", "ดูภาพรวมทุกห้อง", function () { goSec(0); });
-    card("คำขอตรวจสอบจากนักเรียน", String(reqN), "รายการ", reqN ? "นักเรียนแจ้งว่าส่งแล้วแต่ยังค้าง รอครูตรวจ" : "ไม่มีคำขอที่รอตรวจ", "ไปตรวจสอบ", function () { goSec(4); });
+    card("คำขอตรวจสอบจากนักเรียน", String(reqN), "รายการ", reqN ? "รอครูตรวจสอบ" : "ไม่มีคำขอที่รอตรวจ", "ไปตรวจสอบ", function () { goSec(4); });
     host.appendChild(grid);
 
     var row = el("div", "ts-split");
@@ -249,7 +254,7 @@
     var hd = el("div", "ts-card-head");
     var hl = el("div");
     hl.appendChild(el("h2", "ts-h2", "นักเรียนที่ควรติดตาม"));
-    hl.appendChild(el("p", "ts-sub", "เรียงจากค้างงานมากที่สุด ใช้เกณฑ์เดียวกับหน้าสถิติเชิงลึก"));
+    hl.appendChild(el("p", "ts-sub", "เรียงจากค้างงานมากที่สุด"));
     hd.appendChild(hl); hd.appendChild(tools);
     left.appendChild(hd);
     var shown = all.filter(function (x) { return homeFilter === "all" || x.r.subject === homeFilter; });
@@ -289,19 +294,6 @@
     });
     rc.appendChild(bars);
     right.appendChild(rc);
-    var sc = el("section", "ts-card");
-    sc.appendChild(el("h2", "ts-h2", "ทางลัด"));
-    var sl = el("div", "ts-shortcuts");
-    sl.appendChild(act("ข้อสอบออนไลน์", "ts-btn ts-btn-block", function () { goSec(2); }));
-    sl.appendChild(act("เลือกห้องเรียนจัดการ", "ts-btn ts-btn-block", function () { goSec(3); }));
-    sl.appendChild(act("เช็กก่อนส่งเกรด", "ts-btn ts-btn-block", function () { goSec(4); }));
-    sl.appendChild(act("ประวัติการเข้าดูของนักเรียน", "ts-btn ts-btn-block", function () { goSec(5); }));
-    sl.appendChild(act("สำรองทุกห้อง", "ts-btn ts-btn-block", function () {
-      var b = document.getElementById("teacher-backup-all");
-      if (b) b.click();
-    }));
-    sc.appendChild(sl);
-    right.appendChild(sc);
     row.appendChild(right);
     host.appendChild(row);
   }
@@ -536,8 +528,11 @@
     if (!f && dash.hasAttribute("data-ts-home")) return "home";
     return FOCUS_TO_SEC[f] || "overview";
   }
+  var SEC_TITLE = { home: "หน้าแรก", overview: "ภาพรวมสถานะงานทุกห้อง", analytics: "สถิติเชิงลึก", rooms: "เลือกห้องเรียนจัดการ", exams: "ข้อสอบออนไลน์", review: "ตรวจสอบสำหรับครู", viewlog: "ประวัติการเข้าดูของนักเรียน" };
   function sync() {
     var sec = currentSec();
+    var tt = document.getElementById("ts-topbar-title");
+    if (tt) tt.textContent = SEC_TITLE[sec] || "";
     side.querySelectorAll(".ts-item").forEach(function (b) {
       if (b.dataset.sec === sec) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current");
     });
@@ -562,6 +557,29 @@
     side.innerHTML = html;
     dash.insertBefore(side, dash.firstChild);
     dash.classList.add("has-sidebar");
+
+    // แถบหัวข้อด้านบน: ปุ่มพับเมนู + ชื่อหน้าที่ใช้งานอยู่
+    var inner = dash.firstElementChild === side ? side.nextElementSibling : dash.firstElementChild;
+    var topbar = el("div", "ts-topbar");
+    var tg = el("button", "ts-toggle");
+    tg.type = "button";
+    tg.id = "ts-toggle";
+    tg.setAttribute("aria-controls", "teacher-sidebar");
+    tg.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span class="ts-toggle-text">เมนู</span>';
+    topbar.appendChild(tg);
+    var ttl = el("h1", "ts-topbar-title", "");
+    ttl.id = "ts-topbar-title";
+    topbar.appendChild(ttl);
+    if (inner) inner.insertBefore(topbar, inner.firstChild);
+    function applyCollapsed(c) {
+      dash.classList.toggle("ts-collapsed", c);
+      tg.setAttribute("aria-expanded", c ? "false" : "true");
+      try { localStorage.setItem("teacherSidebarCollapsed", c ? "1" : "0"); } catch (x) {}
+    }
+    var was = false;
+    try { was = localStorage.getItem("teacherSidebarCollapsed") === "1"; } catch (x) {}
+    applyCollapsed(was);
+    tg.addEventListener("click", function () { applyCollapsed(!dash.classList.contains("ts-collapsed")); });
 
     side.addEventListener("click", function (e) {
       var b = e.target.closest(".ts-item");
