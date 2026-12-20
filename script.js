@@ -1958,7 +1958,7 @@ if (document.readyState === "loading") {
   // ===================================================
   const PDF_STATUS = {
     missing:       { bg: "#ffffff", fg: "#374151", mark: "",        label: "ยังไม่ส่ง" },
-    submitted:     { bg: "#93c47d", fg: "#1f2937", mark: "✓",       label: "ส่งแล้ว" },
+    submitted:     { bg: "#93c47d", fg: "#1f2937", mark: "ส่ง",     label: "ส่งแล้ว" },
     late:          { bg: "#ffe599", fg: "#78350f", mark: "ช้า",     label: "ส่งช้า" },
     absent:        { bg: "#e06666", fg: "#ffffff", mark: "ขาด",     label: "ไม่มาโรงเรียน" },
     no_permission: { bg: "#000000", fg: "#ffffff", mark: "—",       label: "ไม่มีสิทธิ์ส่ง" }
@@ -7508,10 +7508,8 @@ function renderSummaryCards(assignments) {
     if (vc) {
       const ex = document.getElementById("teacher-exam-panel");
       const rd = document.getElementById("teacher-room-detail");
-      const onMenu = rs.offsetParent !== null &&
-        !(ex && !ex.classList.contains("hidden") && ex.offsetParent !== null) &&
-        !(rd && !rd.classList.contains("hidden") && rd.offsetParent !== null);
-      vc.classList.toggle("hidden", !onMenu);
+      // การแสดง/ซ่อนการ์ดนี้ควบคุมโดยเมนูซ้าย (data-sec="viewlog")
+      vc.classList.remove("hidden");
     }
     const sel = window.teacherSelectedRoom;
     const selKey = sel ? String(sel.subject).trim() + "|" + String(sel.room).trim() : "all";
@@ -7585,8 +7583,8 @@ function renderSummaryCards(assignments) {
       const okList = res.filter(x => x.ok);
       const same = okList.length > 1 && okList.every(x => sig(x) === sig(okList[0]));
       const badge = okList.length > 1 ? (same
-        ? '<span style="background:#dcfce7;color:#166534;border-radius:999px;padding:2px 12px;font-size:.78rem;font-weight:600">✓ เหมือนกันทุกห้อง</span>'
-        : '<span style="background:#fef3c7;color:#92400e;border-radius:999px;padding:2px 12px;font-size:.78rem;font-weight:600">⚠ แต่ละห้องแสดงไม่เหมือนกัน</span>') : '';
+        ? '<span style="background:#dcfce7;color:#166534;border-radius:999px;padding:2px 12px;font-size:.78rem;font-weight:600">เหมือนกันทุกห้อง</span>'
+        : '<span style="background:#fef3c7;color:#92400e;border-radius:999px;padding:2px 12px;font-size:.78rem;font-weight:600">แต่ละห้องแสดงไม่เหมือนกัน</span>') : '';
       let html = '<div style="position:sticky;top:0;z-index:2;background:linear-gradient(135deg,#7c5ce6,#4527a0);color:#fff;padding:14px 20px;display:flex;justify-content:space-between;align-items:center;gap:10px"><div><div style="font-size:.74rem;opacity:.85">สรุปสิ่งที่นักเรียนเห็น</div><div style="font-weight:700;font-size:1.2rem">' + esc(subjName) + '</div></div><button type="button" id="ss-close" style="border:1px solid rgba(255,255,255,.5);color:#fff;border-radius:10px;padding:4px 16px;font-size:.88rem">ปิด</button></div>';
       html += '<div style="padding:14px 20px 20px">';
       html += '<div style="display:flex;flex-wrap:wrap;align-items:center;gap:8px;margin-bottom:12px;font-size:.78rem;color:#6b7280">' + badge + '<span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#86efac;vertical-align:middle"></span> นักเรียนเห็น</span><span><span style="display:inline-block;width:10px;height:10px;border-radius:3px;background:#d1d5db;vertical-align:middle"></span> ซ่อนอยู่</span><span>· ติ๊กเพื่อเปลี่ยนได้เลย</span></div>';
@@ -7606,7 +7604,7 @@ function renderSummaryCards(assignments) {
           }
           html += '<div style="font-size:.8rem;color:#374151;margin-top:2px">งาน: ';
           html += '<span class="ss-wc" data-i="' + res.indexOf(x) + '">' + x.wShown.length + ' แสดง' + (x.wHid.length ? ' · ' + x.wHid.length + ' ซ่อน' : '') + '</span></div>';
-          if (x.extra.length) html += '<div style="font-size:.78rem;color:#b45309;margin-top:2px">⚠ มีช่องที่ไม่อยู่ในตารางครู (ซ่อนไม่ได้): ' + x.extra.map(esc).join(', ') + ' <button type="button" class="ss-del" data-i="' + res.indexOf(x) + '" style="margin-left:6px;border:1px solid #fca5a5;color:#b91c1c;border-radius:8px;padding:0 10px;font-size:.78rem">ลบช่องนี้</button></div>';
+          if (x.extra.length) html += '<div style="font-size:.78rem;color:#b45309;margin-top:2px">มีช่องที่ไม่อยู่ในตารางครู (ซ่อนไม่ได้): ' + x.extra.map(esc).join(', ') + ' <button type="button" class="ss-del" data-i="' + res.indexOf(x) + '" style="margin-left:6px;border:1px solid #fca5a5;color:#b91c1c;border-radius:8px;padding:0 10px;font-size:.78rem">ลบช่องนี้</button></div>';
           if (x.works.length) html += '<details style="font-size:.78rem;margin-top:2px"><summary style="cursor:pointer;color:#6b7280">ดูรายชื่องาน / ติ๊กเลือกงานที่ให้นักเรียนเห็น</summary>' + x.works.map(t => {
             const on = x.wShown.indexOf(t) !== -1;
             return '<label style="display:inline-flex;align-items:center;gap:4px;margin:2px 4px 2px 0;padding:2px 9px;border-radius:999px;cursor:pointer;' + (on ? 'background:#dcfce7;color:#166534' : 'background:#f3f4f6;color:#6b7280') + '"><input type="checkbox" class="ss-w" data-i="' + res.indexOf(x) + '" data-t="' + esc(t) + '"' + (on ? ' checked' : '') + '>' + esc(t) + '</label>';
