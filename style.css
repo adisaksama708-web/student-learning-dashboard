@@ -2028,3 +2028,36 @@ body.exam-active{overflow:hidden}
 #teacher-dashboard .teacher-card h2,#teacher-dashboard .teacher-card .text-lg{font-size:1.05rem}
 #teacher-sidebar .ts-item{font-size:14px}
 #teacher-sidebar .ts-brand b{font-size:17.5px}
+
+/* ===== โครงรูปตัว L: แถบบนยาวนิ่งเสมอ + เมนูซ้ายไหลขึ้น/ลง ===== */
+#teacher-dashboard.has-sidebar{background:linear-gradient(135deg,#2e1065 0%,#3b0f86 55%,#4c1d95 100%);min-height:100vh}
+#teacher-dashboard .ts-topbar{position:fixed;top:0;left:0;right:0;height:64px;z-index:50;display:flex;align-items:center;gap:1.1rem;box-sizing:border-box;margin:0;padding:0 1.4rem;background:transparent;border:0;border-radius:0;box-shadow:none;backdrop-filter:none}
+#teacher-dashboard .ts-topbar-brand{font-size:1.1rem;font-weight:500;color:#fff;white-space:nowrap;margin-right:.4rem}
+#teacher-dashboard .ts-topbar-title{margin:0;font-size:1.1rem;font-weight:400;color:#e9ddff;-webkit-text-fill-color:#e9ddff;background:none;white-space:nowrap;padding-left:1.1rem;border-left:1.5px solid rgba(196,181,253,.4)}
+#teacher-dashboard .ts-toggle{background:rgba(255,255,255,.12);border:1.5px solid rgba(255,255,255,.35);color:#fff;box-shadow:none;border-radius:999px;min-height:40px;padding:.3rem 1rem}
+#teacher-dashboard .ts-toggle:hover{background:rgba(255,255,255,.22)}
+
+#teacher-sidebar{top:64px;left:0;bottom:0;width:248px;border-radius:0;background:none;border:0;box-shadow:none;padding:6px 14px 18px;overflow:hidden;transform:none!important;opacity:1!important;visibility:visible!important;transition:none;will-change:auto;z-index:30}
+#teacher-sidebar .ts-brand{display:none}
+#teacher-sidebar > nav,#teacher-sidebar > .ts-foot{transition:transform .5s cubic-bezier(.22,.61,.36,1),opacity .35s ease;will-change:transform,opacity}
+#teacher-sidebar > .ts-foot{transition-delay:.04s}
+#teacher-dashboard.ts-collapsed #teacher-sidebar{pointer-events:none}
+#teacher-dashboard.ts-collapsed #teacher-sidebar > nav,
+#teacher-dashboard.ts-collapsed #teacher-sidebar > .ts-foot{transform:translateY(-110%);opacity:0}
+#teacher-sidebar .ts-group-title{color:#d8c8ff}
+#teacher-sidebar .ts-item{border-radius:16px}
+#teacher-sidebar .ts-item[aria-current="page"]{background:rgba(255,255,255,.16);box-shadow:inset 4px 0 0 #ddd6fe}
+
+#teacher-dashboard.has-sidebar > div{margin:64px 12px 0 248px;width:auto;max-width:none;box-sizing:border-box;padding:24px 28px 48px;min-height:calc(100vh - 64px);background:linear-gradient(180deg,#f3efff 0%,#f9f7ff 38%,#f7f5ff 100%);border-radius:28px 28px 0 0;transition:margin-left .5s cubic-bezier(.22,.61,.36,1)}
+#teacher-dashboard.ts-collapsed.has-sidebar > div{margin-left:12px;padding-left:28px}
+@media (max-width:1023px){
+  #teacher-sidebar{position:fixed;width:260px;background:linear-gradient(180deg,#2e1065,#4c1d95);border-radius:0 0 22px 0;box-shadow:0 18px 40px rgba(20,8,60,.4);padding:10px 14px 18px;z-index:60}
+  #teacher-dashboard.ts-collapsed #teacher-sidebar{display:block;box-shadow:none;background:none}
+  #teacher-dashboard.has-sidebar > div,#teacher-dashboard.ts-collapsed.has-sidebar > div{margin:64px 8px 0 8px;padding:16px}
+  #teacher-dashboard .ts-topbar-brand{font-size:.95rem}
+  #teacher-dashboard .ts-topbar-title{display:none}
+}
+
+/* แก้: แถบบนเป็น section (ไม่ชน selector > div) และเมนูซ้ายเลื่อนดูได้เมื่อจอเตี้ย */
+#teacher-sidebar{overflow-y:auto;overflow-x:hidden}
+#teacher-dashboard.ts-collapsed #teacher-sidebar{overflow:hidden}
