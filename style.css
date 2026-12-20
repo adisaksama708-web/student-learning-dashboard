@@ -1957,3 +1957,30 @@ body.exam-active{overflow:hidden}
 #teacher-dashboard[data-page="exam"] #ts-view-top,
 #teacher-dashboard[data-page="exam"] #ts-exam-dash,
 #teacher-dashboard[data-page="room"] #teacher-viewlog-card{display:none!important}
+
+/* ===== แถบหัวข้อด้านบน + พับเมนู + ไม่ตัดบรรทัด ===== */
+#teacher-dashboard.has-sidebar > div > header{display:none!important}
+#teacher-dashboard .ts-pagehead h1{display:none}
+#teacher-dashboard .ts-topbar{position:sticky;top:0;z-index:25;display:flex;align-items:center;gap:1rem;margin:-1.5rem -1rem 1.25rem;padding:.85rem 1rem;background:linear-gradient(90deg,rgba(243,239,255,.96),rgba(249,247,255,.96));backdrop-filter:blur(6px);border-bottom:1px solid #e4dcfb}
+#teacher-dashboard .ts-topbar-title{margin:0;font-size:1.5rem;font-weight:500;line-height:1.3;white-space:nowrap;background:linear-gradient(90deg,#2e1065,#6d28d9);-webkit-background-clip:text;background-clip:text;color:transparent}
+#teacher-dashboard .ts-toggle{display:inline-flex;align-items:center;gap:.5rem;min-height:44px;box-sizing:border-box;padding:.4rem .9rem;border:1.5px solid #c4b5fd;border-radius:.75rem;background:#fff;color:#4c1d95;font:inherit;font-size:.9rem;cursor:pointer;white-space:nowrap}
+#teacher-dashboard .ts-toggle:hover{background:#f1ecff}
+#teacher-dashboard.has-sidebar #teacher-sidebar{transition:transform .28s ease}
+#teacher-dashboard.has-sidebar > div{transition:margin-left .28s ease}
+#teacher-dashboard.ts-collapsed #teacher-sidebar{transform:translateX(-100%);box-shadow:none;pointer-events:none}
+#teacher-dashboard.ts-collapsed.has-sidebar > div{margin-left:0}
+@media (max-width:1023px){
+  #teacher-dashboard.ts-collapsed #teacher-sidebar{display:none}
+  #teacher-dashboard .ts-topbar{margin:-1rem -1rem 1rem}
+  #teacher-dashboard .ts-topbar-title{font-size:1.2rem;white-space:normal}
+}
+
+/* ตัวอักษรในตารางและป้ายต่าง ๆ ไม่ตัดบรรทัด */
+#teacher-dashboard .ts-table td,#teacher-dashboard .ts-table th,
+#teacher-dashboard .ts-today-label,#teacher-dashboard .ts-today-note,
+#teacher-dashboard .ts-rate-top,#teacher-dashboard .ts-rate-top span,
+#teacher-dashboard .ts-kpi-label,#teacher-dashboard .ts-kpi-value,
+#teacher-dashboard .ts-select,#teacher-dashboard .ts-h2{white-space:nowrap}
+#teacher-dashboard .ts-today-note{min-height:0;overflow:hidden;text-overflow:ellipsis}
+#teacher-dashboard .ts-rate-top span:first-child{overflow:hidden;text-overflow:ellipsis}
+@media (min-width:1100px){#teacher-dashboard .ts-sub{white-space:nowrap}}
