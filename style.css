@@ -1902,3 +1902,58 @@ body.exam-active{overflow:hidden}
 #teacher-dashboard[data-page="room"] #ts-view-top,
 #teacher-dashboard:not([data-focus="teacher-analytics-card"]) #ts-stats-extra,
 #teacher-dashboard[data-page="room"] #ts-stats-extra{display:none!important}
+
+/* ===== รอบจัดสี/ตัวอักษร: ไล่สี จัดบรรทัดไทยไม่ให้ขาดกลางคำ ===== */
+#teacher-dashboard{background:linear-gradient(180deg,#f3efff 0%,#f9f7ff 38%,#f7f5ff 100%)}
+#teacher-dashboard, #teacher-sidebar{line-break:strict;word-break:normal;overflow-wrap:normal}
+#teacher-dashboard h1,#teacher-dashboard h2,#teacher-dashboard h3,#teacher-dashboard .ts-sub,#teacher-dashboard .ts-today-note,#teacher-dashboard .teacher-dialog-hint,#teacher-dashboard .text-sm{text-wrap:balance}
+#teacher-dashboard .ts-btn,#teacher-dashboard .ts-pill,#teacher-dashboard th,#teacher-dashboard .teacher-tool-button{white-space:nowrap}
+#teacher-dashboard td{overflow-wrap:break-word;word-break:normal}
+
+/* เมนูซ้าย */
+#teacher-sidebar{background:linear-gradient(180deg,#2e1065 0%,#3b0f86 55%,#4c1d95 100%);box-shadow:4px 0 24px rgba(46,16,101,.18)}
+#teacher-sidebar .ts-brand{padding:0 10px 18px;border-bottom:1px solid rgba(196,181,253,.25)}
+#teacher-sidebar .ts-brand b{font-size:19px;line-height:1.35;white-space:nowrap;letter-spacing:.2px}
+#teacher-sidebar .ts-brand span{font-size:12.5px;white-space:nowrap}
+#teacher-sidebar .ts-item{white-space:nowrap;font-size:14.5px;padding:10px 12px;transition:background .15s}
+#teacher-sidebar .ts-item > span:first-child{overflow:hidden;text-overflow:ellipsis}
+#teacher-sidebar .ts-item[aria-current="page"]{background:linear-gradient(90deg,#7c3aed 0%,#5b21b6 100%);box-shadow:inset 4px 0 0 #ddd6fe,0 6px 16px rgba(20,8,60,.35)}
+#teacher-sidebar .ts-group-title{letter-spacing:.3px;text-transform:none}
+#teacher-sidebar .ts-logout{background:rgba(255,255,255,.06)}
+
+/* หัวหน้าครูเก่า: ย่อให้เหลือบรรทัดต้อนรับ (ชื่อระบบอยู่ที่เมนูซ้ายแล้ว) */
+#teacher-dashboard .ts-flat > div > p:first-child,
+#teacher-dashboard .ts-flat h1{display:none!important}
+#teacher-dashboard .ts-flat{padding:0 0 .25rem!important}
+#teacher-dashboard .ts-flat #teacher-welcome{margin:0!important;font-size:.9rem;color:#5b5870!important}
+
+/* ปุ่มและการ์ดไล่สี */
+#teacher-dashboard .ts-btn.is-primary,
+#teacher-dashboard .teacher-tool-button.is-primary{background:linear-gradient(135deg,#7c3aed 0%,#5b21b6 55%,#4c1d95 100%);border-color:#5b21b6;color:#fff;box-shadow:0 4px 12px rgba(91,33,182,.25)}
+#teacher-dashboard .ts-btn.is-primary:hover,
+#teacher-dashboard .teacher-tool-button.is-primary:hover{background:linear-gradient(135deg,#6d28d9 0%,#4c1d95 100%)}
+#teacher-dashboard .ts-today-card,#teacher-dashboard .ts-kpi{position:relative;overflow:hidden;background:linear-gradient(160deg,#ffffff 0%,#f8f5ff 100%);box-shadow:0 6px 18px rgba(91,33,182,.06)}
+#teacher-dashboard .ts-today-card::before,#teacher-dashboard .ts-kpi::before{content:"";position:absolute;left:0;right:0;top:0;height:4px;background:linear-gradient(90deg,#8b5cf6,#5b21b6)}
+#teacher-dashboard .ts-today-card.is-danger::before,#teacher-dashboard .ts-kpi.is-bad::before{background:linear-gradient(90deg,#f87171,#b91c1c)}
+#teacher-dashboard .ts-kpi.is-ok::before{background:linear-gradient(90deg,#4ade80,#15803d)}
+#teacher-dashboard .ts-kpi.is-warn::before{background:linear-gradient(90deg,#fbbf24,#b45309)}
+#teacher-dashboard .ts-bar-fill{background:linear-gradient(90deg,#a78bfa,#5b21b6)}
+#teacher-dashboard .ts-bar.is-bad .ts-bar-fill{background:linear-gradient(90deg,#f87171,#b91c1c)}
+#teacher-dashboard .ts-chart-bar{background:linear-gradient(180deg,#c4b5fd,#a78bfa)}
+#teacher-dashboard .ts-chart-bar.is-today{background:linear-gradient(180deg,#7c3aed,#4c1d95)}
+#teacher-dashboard .teacher-card,#teacher-dashboard .ts-card{box-shadow:0 8px 24px rgba(91,33,182,.06);background:linear-gradient(180deg,#fff 0%,#fdfcff 100%)}
+
+/* หัวข้อและการจัดวางให้เรียบร้อย */
+#teacher-dashboard .ts-pagehead h1{font-size:1.75rem;background:linear-gradient(90deg,#2e1065,#6d28d9);-webkit-background-clip:text;background-clip:text;color:transparent}
+#teacher-dashboard .ts-h2{line-height:1.4}
+#teacher-dashboard .ts-today-label{min-height:1.4em}
+#teacher-dashboard .ts-today-big{white-space:nowrap}
+#teacher-dashboard .ts-today-note{min-height:2.8em}
+#teacher-dashboard .teacher-card-head,#teacher-dashboard .ts-card-head{align-items:center}
+#teacher-dashboard .teacher-card h2,#teacher-dashboard .teacher-card h3{line-height:1.4}
+
+/* ห้ามแสดงประวัติการเข้าดูในหน้าข้อสอบและหน้าห้อง */
+#teacher-dashboard[data-page="exam"] #teacher-viewlog-card,
+#teacher-dashboard[data-page="exam"] #ts-view-top,
+#teacher-dashboard[data-page="exam"] #ts-exam-dash,
+#teacher-dashboard[data-page="room"] #teacher-viewlog-card{display:none!important}
