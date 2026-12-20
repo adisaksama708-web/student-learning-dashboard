@@ -3916,7 +3916,7 @@ if (document.readyState === "loading") {
         }
         controlPanel.className = "sumc mb-4 text-sm text-gray-700";
         const fold = buildFold(controlPanel, "scoreSum", "ช่องรวมคะแนน",
-          regularCols.length ? "ติ๊กช่องที่จะนำมารวม" : "ยังไม่มีหัวข้อคะแนนสำหรับรวม", true);
+          regularCols.length ? "ติ๊กช่องที่จะนำมารวม" : "ยังไม่มีหัวข้อคะแนนสำหรับรวม");
         function updateBadge() {
           const ex = new Set((sumCfg.excludedIds || []).map(String));
           const n = regularCols.filter(function (c) { return !ex.has(String(c.id)); }).length;
