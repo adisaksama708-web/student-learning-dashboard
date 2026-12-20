@@ -1797,3 +1797,63 @@ body.exam-active{overflow:hidden}
 #teacher-dashboard .ts-flat p{color:#5b5870!important}
 #teacher-dashboard .ts-flat #teacher-welcome{color:#5b5870!important}
 #teacher-dashboard .ts-flat > div > p:first-child{color:#5b21b6!important;font-size:.8rem!important}
+
+/* ===== หน้าแรก / สถานะรายห้อง (ข้อมูลจริง) ===== */
+#teacher-dashboard .ts-home{display:flex;flex-direction:column;gap:1.25rem;margin-bottom:1.25rem}
+#teacher-dashboard .ts-pagehead{display:flex;flex-wrap:wrap;align-items:flex-end;justify-content:space-between;gap:1rem}
+#teacher-dashboard .ts-pagehead h1{margin:0;font-size:1.9rem;font-weight:500;color:#2e1065;line-height:1.25}
+#teacher-dashboard .ts-pagehead p{margin:.35rem 0 0;color:#5b5870;font-weight:300}
+#teacher-dashboard .ts-pagehead-actions{display:flex;flex-wrap:wrap;gap:.6rem}
+#teacher-dashboard .ts-h2{margin:0;font-size:1.2rem;font-weight:500;color:#2e1065}
+#teacher-dashboard .ts-sub{margin:.25rem 0 .9rem;font-size:.875rem;color:#5b5870;font-weight:300}
+#teacher-dashboard .ts-btn{min-height:44px;box-sizing:border-box;border:1.5px solid #c4b5fd;border-radius:.75rem;background:#fff;color:#4c1d95;padding:.5rem 1.1rem;font:inherit;font-size:.9rem;cursor:pointer}
+#teacher-dashboard .ts-btn:hover{background:#f1ecff}
+#teacher-dashboard .ts-btn.is-primary{background:#5b21b6;border-color:#5b21b6;color:#fff}
+#teacher-dashboard .ts-btn.is-primary:hover{background:#4c1d95}
+#teacher-dashboard .ts-btn.is-danger{background:#fee2e2;border-color:#fee2e2;color:#7f1d1d}
+#teacher-dashboard .ts-btn-block{display:block;width:100%}
+#teacher-dashboard .ts-today{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:1rem}
+#teacher-dashboard .ts-today-card{display:flex;flex-direction:column;gap:.55rem;background:#fff;border:1px solid #e4dcfb;border-radius:1rem;padding:1.25rem}
+#teacher-dashboard .ts-today-card.is-danger{border-color:#fecaca}
+#teacher-dashboard .ts-today-card p{margin:0}
+#teacher-dashboard .ts-today-label{font-size:.875rem;color:#5b5870;font-weight:300}
+#teacher-dashboard .ts-today-big{font-size:2.2rem;line-height:1.1;color:#4c1d95;font-weight:500}
+#teacher-dashboard .ts-today-card.is-danger .ts-today-big{color:#991b1b;font-size:1.9rem}
+#teacher-dashboard .ts-today-big span{font-size:1rem;color:#5b5870;font-weight:300}
+#teacher-dashboard .ts-today-note{font-size:.875rem;color:#374151;font-weight:300;flex:1}
+#teacher-dashboard .ts-split{display:flex;flex-wrap:wrap;gap:1.25rem;align-items:flex-start}
+#teacher-dashboard .ts-split > section:first-child{flex:2 1 420px;min-width:0}
+#teacher-dashboard .ts-split > section:last-child{flex:1 1 260px;min-width:0}
+#teacher-dashboard .ts-card{background:#fff;border:1px solid #e4dcfb;border-radius:1rem;padding:1.4rem;box-sizing:border-box}
+#teacher-dashboard .ts-rates{display:flex;flex-direction:column;gap:.9rem}
+#teacher-dashboard .ts-rate{display:flex;flex-direction:column;gap:.4rem;width:100%;background:none;border:0;padding:.15rem 0;font:inherit;text-align:left;cursor:pointer;color:#1f1b2e}
+#teacher-dashboard .ts-rate:hover .ts-rate-top{color:#5b21b6}
+#teacher-dashboard .ts-rate-top{display:flex;justify-content:space-between;gap:.75rem;font-size:.95rem}
+#teacher-dashboard .ts-rate-pct{color:#374151;font-weight:300}
+#teacher-dashboard .ts-bar{height:10px;border-radius:99px;background:#ede9fe;overflow:hidden;min-width:80px;flex:1}
+#teacher-dashboard .ts-bar.is-bad{background:#fee2e2}
+#teacher-dashboard .ts-bar-fill{height:100%;background:#6d28d9}
+#teacher-dashboard .ts-bar.is-bad .ts-bar-fill{background:#b91c1c}
+#teacher-dashboard .ts-shortcuts{display:flex;flex-direction:column;gap:.6rem;margin-top:.9rem}
+#teacher-dashboard .ts-shortcuts .ts-btn{text-align:left;background:#f1ecff;border-color:#f1ecff;color:#3b0764}
+#teacher-dashboard .ts-shortcuts .ts-btn:hover{background:#e4dcfb}
+#teacher-dashboard .ts-table-wrap{overflow-x:auto}
+#teacher-dashboard .ts-table{width:100%;border-collapse:collapse}
+#teacher-dashboard .ts-table th{padding:.7rem .75rem;border-bottom:1.5px solid #e4dcfb;text-align:left;font-size:.8rem;color:#5b5870;font-weight:400;white-space:nowrap}
+#teacher-dashboard .ts-table td{padding:.6rem .75rem;border-bottom:1px solid #f0ebff;font-size:.95rem;font-weight:300}
+#teacher-dashboard .ts-table td.is-miss{color:#991b1b}
+#teacher-dashboard .ts-rate-cell{display:flex;align-items:center;gap:.6rem;min-width:9rem}
+#teacher-dashboard .ts-rate-cell span{font-size:.8rem;color:#5b5870;min-width:2.5rem}
+#teacher-dashboard .ts-room-meta{display:block;margin-top:.2rem;font-size:.8rem;color:#5b5870;font-weight:300}
+@media (max-width:1100px){#teacher-dashboard .ts-today{grid-template-columns:repeat(2,minmax(0,1fr))}}
+@media (max-width:560px){#teacher-dashboard .ts-today{grid-template-columns:minmax(0,1fr)}}
+
+/* หน้าแรก: แสดงเฉพาะเมื่ออยู่หน้าแรก / สถานะรายห้อง: แสดงพร้อมการ์ดภาพรวม */
+#teacher-dashboard #ts-home{display:none}
+#teacher-dashboard[data-ts-home]:not([data-focus]):not([data-page="room"]):not([data-page="exam"]):not([data-page="analytics"]) #ts-home{display:flex}
+#teacher-dashboard[data-ts-home] #teacher-overview-card,
+#teacher-dashboard[data-ts-home] #ts-room-table,
+#teacher-dashboard[data-focus] #ts-room-table,
+#teacher-dashboard[data-page="room"] #ts-room-table,
+#teacher-dashboard[data-page="exam"] #ts-room-table,
+#teacher-dashboard[data-page="analytics"] #ts-room-table{display:none!important}
