@@ -879,6 +879,7 @@
     monitorData: null, monitorChannel: null,
     pollTimer: null, entryTimer: null, lastViol: {}, loadingList: false
   };
+  window.__examState = T;
 
   function teacherReady() { return !!sessionStorage.getItem("teacherToken"); }
 
