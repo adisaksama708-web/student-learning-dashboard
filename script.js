@@ -6101,6 +6101,8 @@ if (document.readyState === "loading") {
 
   // TEACHER ANALYTICS
   const analytics = { data: null, loadedAt: 0, loading: false, subject: null };
+  window.__analytics = analytics;
+  window.__loadAnalytics = function (force) { loadAnalytics(force); };
 
   function byRoomNo(a, b) {
     const x = parseFloat(a.room), y = parseFloat(b.room);
@@ -7358,6 +7360,8 @@ function renderSummaryCards(assignments) {
 // ===================================================
 (function () {
   const S = { data: null, loading: false, loadedAt: 0, room: "all", q: "", open: new Set(), lastSel: "" };
+  window.__viewLogState = S;
+  window.__loadViewLogs = function (force) { load(force); };
 
   function fmtTime(iso) {
     if (!iso) return "ยังไม่เคยเข้า";
