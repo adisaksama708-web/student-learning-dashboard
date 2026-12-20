@@ -1499,7 +1499,7 @@ function initTeacherLogin() {
         window.teacherSubjectLabel(selected.subject) +
         " ห้อง " + selected.room;
     } else {
-      title.textContent = "ภาพรวมสถานะงานทุกห้อง";
+      title.textContent = "สถานะงานทุกห้อง";
     }
   };
 
@@ -6252,7 +6252,7 @@ if (document.readyState === "loading") {
   function renderSubjectCards(box, rooms) {
     if (!rooms.length) { box.appendChild(el("p", "analytics-empty", "ยังไม่มีข้อมูลสถิติ")); return; }
 
-    box.appendChild(el("h3", "analytics-heading", "สถิติเชิงลึก: เลือกวิชา"));
+    box.appendChild(el("h3", "analytics-heading", "สถิติเชิงลึก เลือกวิชา"));
     const grid = el("div", "subject-card-grid");
     const order = [];
     rooms.forEach(function (r) { if (order.indexOf(r.subject) === -1) order.push(r.subject); });
@@ -6316,7 +6316,7 @@ if (document.readyState === "loading") {
     }
 
     box.appendChild(el("h3", "analytics-heading",
-      scope.mode === "subject" ? "สถิติเชิงลึก: " + rooms[0].subjectLabel : "สถิติเชิงลึก: " + roomName(rooms[0])));
+      scope.mode === "subject" ? "สถิติเชิงลึก " + rooms[0].subjectLabel : "สถิติเชิงลึก " + roomName(rooms[0])));
 
     if (scope.mode !== "room" && rooms.length > 1) {
       const rows = rooms.map(function (r) {
