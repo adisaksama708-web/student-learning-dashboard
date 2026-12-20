@@ -2121,3 +2121,92 @@ body.exam-active{overflow:hidden}
   #teacher-dashboard .teacher-tool-button{font-size:.78rem}
   #teacher-sidebar .ts-item{font-size:13.5px;min-height:42px}
 }
+
+/* ===== รอบสุดท้าย: ลดช่องว่างบน มุมโค้ง 4 มุม + มือถือเป็นแถบเมนูบนที่ไหลลงมา ===== */
+#teacher-dashboard{--ts-top:56px;--ts-strip:0px}
+#teacher-dashboard .ts-topbar{height:var(--ts-top)}
+#teacher-sidebar{top:var(--ts-top)}
+#teacher-dashboard.has-sidebar > div{margin:calc(var(--ts-top) - 4px) 12px 12px 248px;min-height:calc(100vh - var(--ts-top) - 8px);border-radius:28px;padding-top:22px}
+#teacher-dashboard.ts-collapsed.has-sidebar > div{margin-left:12px}
+
+@media (max-width:1023px){
+  #teacher-dashboard{--ts-top:52px;--ts-strip:54px}
+  #teacher-dashboard.ts-collapsed{--ts-strip:0px}
+  #teacher-dashboard .ts-topbar{padding:0 .8rem;gap:.55rem;overflow:hidden}
+  #teacher-dashboard .ts-topbar-brand{display:block!important;font-size:.82rem;margin:0;flex:none}
+  #teacher-dashboard .ts-toggle{flex:none;min-height:34px;padding:.15rem .75rem;font-size:.78rem}
+  #teacher-dashboard .ts-toggle-text{display:inline!important}
+  #teacher-dashboard .ts-topbar-title{display:block!important;font-size:.82rem;padding-left:.55rem;border-left:1.5px solid rgba(196,181,253,.4)!important;max-width:none;min-width:0;overflow:hidden;text-overflow:ellipsis;flex:1 1 auto}
+
+  /* แถบเมนูแนวนอนใต้แถบบน ไหลลง/ขึ้น ดันเนื้อหา ไม่ทับ */
+  #teacher-sidebar{position:fixed!important;top:var(--ts-top)!important;left:0;right:0;bottom:auto!important;width:auto!important;height:54px;box-sizing:border-box;display:flex!important;flex-direction:row;align-items:center;gap:8px;padding:0 12px!important;overflow-x:auto!important;overflow-y:hidden!important;background:linear-gradient(90deg,#2e1065,#4c1d95)!important;border-radius:0 0 22px 22px!important;box-shadow:0 10px 24px rgba(20,8,60,.3)!important;z-index:40;-webkit-overflow-scrolling:touch;scrollbar-width:none;transition:transform .45s cubic-bezier(.22,.61,.36,1),opacity .3s ease!important}
+  #teacher-sidebar::-webkit-scrollbar{display:none}
+  #teacher-sidebar > nav{display:flex!important;flex-direction:row!important;gap:6px!important;flex:none}
+  #teacher-sidebar .ts-group{flex-direction:row!important;gap:6px!important}
+  #teacher-sidebar .ts-group-title,#teacher-sidebar .ts-brand{display:none!important}
+  #teacher-sidebar .ts-item{flex:none;width:auto!important;white-space:nowrap;min-height:38px;padding:6px 14px;border-radius:999px;font-size:13px}
+  #teacher-sidebar .ts-item[aria-current="page"]{box-shadow:none;background:rgba(255,255,255,.22)!important}
+  #teacher-sidebar > .ts-foot{margin:0!important;padding:0!important;flex:none}
+  #teacher-sidebar .ts-logout{width:auto;min-height:38px;padding:6px 16px;white-space:nowrap;font-size:13px}
+  #teacher-dashboard.ts-collapsed #teacher-sidebar{display:flex!important;transform:translateY(-120%);opacity:0;pointer-events:none;box-shadow:none!important;background:linear-gradient(90deg,#2e1065,#4c1d95)!important}
+  #teacher-dashboard.ts-collapsed #teacher-sidebar > nav,
+  #teacher-dashboard.ts-collapsed #teacher-sidebar > .ts-foot{transform:none!important;opacity:1!important}
+
+  #teacher-dashboard.has-sidebar > div,#teacher-dashboard.ts-collapsed.has-sidebar > div{margin:calc(var(--ts-top) + var(--ts-strip) - 2px) 6px 8px 6px;padding:16px 12px 32px;border-radius:24px;min-height:calc(100vh - var(--ts-top) - var(--ts-strip));transition:margin-top .45s cubic-bezier(.22,.61,.36,1)}
+
+  /* ตัวหนังสือไม่ตัด: ใช้การเลื่อนแนวนอนแทน */
+  #teacher-dashboard .ts-today,#teacher-dashboard .ts-kpis,#teacher-dashboard .ts-kpis-3{display:flex;overflow-x:auto;gap:.65rem;padding-bottom:.4rem;scroll-snap-type:x proximity;-webkit-overflow-scrolling:touch}
+  #teacher-dashboard .ts-today-card,#teacher-dashboard .ts-kpi{flex:0 0 190px;scroll-snap-align:start}
+  #teacher-dashboard .ts-today-label,#teacher-dashboard .ts-today-note,#teacher-dashboard .ts-kpi-label{white-space:nowrap!important;overflow:visible;text-overflow:clip}
+  #teacher-dashboard .ts-today-card .ts-btn{white-space:nowrap!important;font-size:.76rem}
+  #teacher-dashboard .ts-h2,#teacher-dashboard .ts-sub,#teacher-dashboard .ts-pagehead p{white-space:nowrap!important}
+  #teacher-dashboard .ts-card,#teacher-dashboard .ts-room-table{overflow-x:auto}
+  #teacher-dashboard .ts-card-head{flex-wrap:nowrap}
+  #teacher-dashboard .ts-pagehead{flex-wrap:nowrap;overflow-x:auto;gap:.6rem;padding-bottom:.2rem}
+  #teacher-dashboard .ts-pagehead-actions{width:auto;flex:none;flex-wrap:nowrap}
+  #teacher-dashboard .ts-pagehead-actions .ts-btn{white-space:nowrap}
+  #teacher-dashboard .ts-split > section:first-child,#teacher-dashboard .ts-split > .ts-side{flex:1 1 100%;min-width:0}
+  #teacher-dashboard .ts-rate-top span{white-space:nowrap}
+}
+
+/* ===== มือถือ: ลดขนาดตัวหนังสือให้พอดีจอ (ไม่เลื่อนข้าง) — คอมพิวเตอร์ไม่เปลี่ยน ===== */
+@media (max-width:1023px){
+  #teacher-dashboard .ts-today{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;gap:.5rem;padding:0}
+  #teacher-dashboard .ts-kpis,#teacher-dashboard .ts-kpis-3{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr));overflow:visible;gap:.5rem;padding:0}
+  #teacher-dashboard .ts-today-card,#teacher-dashboard .ts-kpi{flex:none;min-width:0;padding:.65rem .6rem;gap:.3rem}
+  #teacher-dashboard .ts-card,#teacher-dashboard .ts-room-table{overflow:visible}
+  #teacher-dashboard .ts-card-head{flex-wrap:wrap}
+  #teacher-dashboard .ts-pagehead{flex-wrap:wrap;overflow:visible}
+  #teacher-dashboard .ts-pagehead p{white-space:normal!important;font-size:.7rem}
+  #teacher-dashboard .ts-pagehead-actions{width:100%;flex:1 1 100%;flex-wrap:wrap;gap:.4rem}
+  #teacher-dashboard .ts-pagehead-actions .ts-btn{flex:1 1 auto;font-size:.7rem;padding:.25rem .5rem;min-height:36px}
+  #teacher-dashboard .ts-topbar-brand{font-size:.74rem}
+  #teacher-dashboard .ts-topbar-title{font-size:.76rem}
+  #teacher-dashboard .ts-toggle{padding:.1rem .6rem;font-size:.74rem;min-height:32px}
+  #teacher-dashboard .ts-h2{font-size:.9rem}
+  #teacher-dashboard .ts-sub{font-size:.68rem}
+  #teacher-dashboard .ts-today-label,#teacher-dashboard .ts-today-note,#teacher-dashboard .ts-kpi-label{font-size:.62rem}
+  #teacher-dashboard .ts-today-big{font-size:1.25rem}
+  #teacher-dashboard .ts-today-card.is-danger .ts-today-big{font-size:1.05rem}
+  #teacher-dashboard .ts-today-big span{font-size:.7rem}
+  #teacher-dashboard .ts-kpi-value{font-size:1.25rem}
+  #teacher-dashboard .ts-today-card .ts-btn{font-size:.66rem;padding:.2rem .3rem;min-height:34px}
+  #teacher-dashboard .ts-table th{font-size:.6rem;padding:.35rem .3rem}
+  #teacher-dashboard .ts-table td{font-size:.66rem;padding:.4rem .3rem;white-space:nowrap}
+  #teacher-dashboard .ts-table td:first-child{white-space:normal}
+  #teacher-dashboard .ts-pill{font-size:.6rem;padding:.1rem .45rem}
+  #teacher-dashboard .ts-table .ts-btn{font-size:.62rem;padding:.15rem .45rem;min-height:30px}
+  #teacher-dashboard .ts-rate-cell{min-width:0;gap:.3rem}
+  #teacher-dashboard .ts-rate-cell .ts-bar{min-width:30px}
+  #teacher-dashboard .ts-rate-top{font-size:.72rem}
+  #teacher-dashboard .ts-select{font-size:.68rem}
+  #teacher-dashboard .ts-select select{font-size:.7rem;min-height:34px;padding:.2rem .5rem}
+  /* ตารางสถานะรายห้อง: ซ่อนคอลัมน์รอง ให้พอดีจอ */
+  #ts-room-table .ts-table th:nth-child(3),#ts-room-table .ts-table td:nth-child(3),
+  #ts-room-table .ts-table th:nth-child(4),#ts-room-table .ts-table td:nth-child(4),
+  #ts-room-table .ts-table th:nth-child(5),#ts-room-table .ts-table td:nth-child(5),
+  #ts-room-table .ts-table th:nth-child(6),#ts-room-table .ts-table td:nth-child(6),
+  #ts-home .ts-split > section:first-child .ts-table th:last-child,
+  #ts-home .ts-split > section:first-child .ts-table td:last-child{display:none}
+  #teacher-dashboard .ts-chart-track{height:110px}
+}
