@@ -1416,6 +1416,13 @@ function initTeacherLogin() {
     return window.teacherSubjectLabels[subject] || subject;
   };
 
+  // ลำดับวิชาที่ต้องการ: สังคมศึกษา -> ประวัติศาสตร์ -> อื่น ๆ
+  window.teacherSubjectRank = function(subject) {
+    const label = String(window.teacherSubjectLabel(subject) || subject || "").trim();
+    const i = ["สังคมศึกษา", "ประวัติศาสตร์"].indexOf(label);
+    return i < 0 ? 99 : i;
+  };
+
   window.renderTeacherRoomButtons = function(rooms) {
     const grid = document.getElementById("teacher-room-grid");
     if (!grid) return;
@@ -1428,6 +1435,7 @@ function initTeacherLogin() {
       groups[room.subject].push(room);
     });
 
+    order.sort(function(x, y) { return window.teacherSubjectRank(x) - window.teacherSubjectRank(y); });
     order.forEach(function(subjectKey) {
       const list = groups[subjectKey].slice().sort(function (a, b) {
         const x = parseFloat(a.room), y = parseFloat(b.room);
@@ -6248,6 +6256,7 @@ if (document.readyState === "loading") {
     const grid = el("div", "subject-card-grid");
     const order = [];
     rooms.forEach(function (r) { if (order.indexOf(r.subject) === -1) order.push(r.subject); });
+    if (window.teacherSubjectRank) order.sort(function (x, y) { return window.teacherSubjectRank(x) - window.teacherSubjectRank(y); });
 
     order.forEach(function (key) {
       const list = rooms.filter(function (r) { return r.subject === key; });
