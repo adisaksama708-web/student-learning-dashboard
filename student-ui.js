@@ -21,7 +21,17 @@
     var results = $("results");
     if (!results || $("su-nav")) return;
     var title = document.querySelector('[data-template-id="main-title"]');
-    if (title && title.parentElement) title.parentElement.classList.add("su-hero");
+    if (title && title.parentElement) {
+      var hero = title.parentElement;
+      hero.classList.add("su-hero");
+      title.textContent = "ระบบตรวจสอบการส่งงาน";
+      var sub = document.querySelector('[data-template-id="subtitle"]');
+      if (sub) sub.textContent = "สำหรับนักเรียนใช้ตรวจสอบงานและคะแนนของตนเอง";
+      var tile = document.createElement("div");
+      tile.className = "su-hero-icon";
+      tile.innerHTML = svg('<path d="M9 11l3 3 8-8"/><path d="M20 12v7a2 2 0 01-2 2H6a2 2 0 01-2-2V6a2 2 0 012-2h9"/>');
+      hero.insertBefore(tile, hero.firstChild);
+    }
 
     var nav = document.createElement("nav");
     nav.id = "su-nav";
@@ -41,6 +51,13 @@
       nav.appendChild(b);
     });
     document.body.appendChild(nav);
+
+    var topnav = document.querySelector('[data-template-id="top-navigation"]');
+    var brand = document.createElement("div");
+    brand.id = "su-brand";
+    brand.innerHTML = "<small>ระบบตรวจสอบการส่งงาน</small><b id=\"su-brand-t\"></b>";
+    var back = $("back-button");
+    if (topnav && back) topnav.insertBefore(brand, back.nextSibling);
 
     var alertBtn = document.createElement("button");
     alertBtn.type = "button";
@@ -68,6 +85,9 @@
       var u = $("undone-count");
       var n = u ? parseInt(String(u.textContent).replace(/[^0-9]/g, ""), 10) || 0 : 0;
       alertBtn.classList.toggle("is-on", show && n > 0);
+      var sb = $("subject-select"), rm = $("student-room");
+      var bt = $("su-brand-t");
+      if (bt) bt.textContent = ((sb && sb.selectedOptions[0] ? sb.selectedOptions[0].text : "") + " " + (rm ? rm.textContent.replace(/^ห้อง\s*/, "") : "")).trim();
       $("su-alert-n").textContent = n;
       $("su-alert-t").textContent = "มีงานที่ยังไม่ส่ง " + n + " งาน";
     }
