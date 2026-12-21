@@ -2555,3 +2555,46 @@ body .teacher-login-card.hidden,body .teacher-login-card[hidden]{display:none!im
   #su-nav button{min-height:42px!important;font-size:11px!important}
   #su-nav svg{width:18px!important;height:18px!important}
 }
+
+/* ===== หน้านักเรียน: ขนาดพอดี ตัวบาง ช่องว่างสม่ำเสมอ (รอบ 6) ===== */
+
+/* ตัวหนาให้เหลือแค่ระดับกลาง */
+body:not(.teacher-mode) :is(h1,h2,h3,h4,strong,b,th,.font-bold,.font-semibold,.font-extrabold),
+body:not(.teacher-mode) :is(.stats-number,.room-stat-title,.subject-group-title,.due-badge,.due-calendar-date,.score-compare-value,.assignment-due.is-overdue,.progress-extra .is-soon,.progress-extra .is-overdue,.summary-stat strong,.dcal-day.is-today,#pending-work-total,.ex-q-no){font-weight:500!important}
+body:not(.teacher-mode) #summary-cards *{font-weight:400!important}
+body:not(.teacher-mode) #summary-cards strong,
+body:not(.teacher-mode) #summary-cards .summary-stat strong{font-weight:500!important}
+
+/* เอาขีดหน้าหัวข้อออก */
+#results h2::before,.due-calendar-title::before,#su-today h2::before{content:none!important;display:none!important}
+
+/* ขนาดตัวหนังสือ */
+body:not(.teacher-mode) [data-template-id="main-title"]{font-size:20px!important;line-height:1.5}
+body:not(.teacher-mode) #results h2,
+body:not(.teacher-mode) .due-calendar-title{font-size:16px!important;line-height:1.5;margin:0 0 12px!important}
+body:not(.teacher-mode) #progress-text{font-size:14px!important;font-weight:400!important;line-height:1.7;margin-top:12px!important}
+body:not(.teacher-mode) .progress-extra{font-size:13px;line-height:1.7;margin-top:12px}
+body:not(.teacher-mode) #summary-cards strong{font-size:26px!important;line-height:1.3}
+body:not(.teacher-mode) .stats-number{font-size:24px!important}
+body:not(.teacher-mode) .stats-label{font-size:12px}
+
+/* ช่องว่าง */
+body:not(.teacher-mode) #results>*{margin-bottom:16px!important}
+body:not(.teacher-mode) #results .canva-card,
+body:not(.teacher-mode) :is(#announcements-section,#online-exam-section,#materials-section,#assignment-section,#exam-section,#grade-section,#summary-section,#due-calendar){padding:20px!important;border-radius:18px!important}
+/* การ์ดที่ซ้อนอยู่ข้างใน ไม่ต้องเว้นซ้ำ */
+body:not(.teacher-mode) #results :is(#announcements-section,#online-exam-section,#materials-section,#exam-section,#grade-section,#summary-section)>.canva-card{padding:0!important}
+body:not(.teacher-mode) #summary-cards{gap:10px;margin-top:16px}
+body:not(.teacher-mode) #assignment-grid>[data-name]{padding:14px!important;row-gap:6px}
+
+/* เมนูล่าง: ให้ขึ้นบน iPad และโน้ตบุ๊กด้วย */
+@media (min-width:768px){
+  body.su-has-results:not(.teacher-mode) main{padding-bottom:7rem}
+  body.su-has-results:not(.teacher-mode) #su-nav{display:flex;position:fixed;left:50%;transform:translateX(-50%);width:420px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:55;gap:4px;padding:6px;background:rgba(255,255,255,.96);border:1px solid #ede9fe;border-radius:999px;box-shadow:0 10px 28px rgba(46,16,101,.22);backdrop-filter:blur(8px)}
+  #su-nav button{flex:1;min-height:48px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:2px;border:0;background:transparent;border-radius:999px;font:inherit;font-size:12px;color:#5b5675;cursor:pointer}
+  #su-nav button:hover{background:#f5f3ff}
+  #su-nav button[aria-current="true"]{background:linear-gradient(90deg,#6d28d9,#7c3aed);color:#fff}
+  #su-nav button[hidden]{display:none}
+  #su-nav svg{width:20px;height:20px}
+  body.su-has-results:not(.teacher-mode) #contact-teacher{bottom:calc(5.8rem + env(safe-area-inset-bottom))!important}
+}
