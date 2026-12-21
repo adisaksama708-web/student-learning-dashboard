@@ -2598,3 +2598,36 @@ body:not(.teacher-mode) #assignment-grid>[data-name]{padding:14px!important;row-
   #su-nav svg{width:20px;height:20px}
   body.su-has-results:not(.teacher-mode) #contact-teacher{bottom:calc(5.8rem + env(safe-area-inset-bottom))!important}
 }
+
+/* ===== รอบ 7: ฟอร์ม เมนูข้าง และจอ iPad/โน้ตบุ๊ก ===== */
+
+/* ฟอร์มค้นหา: เดิมเว้นซ้อนกันสองชั้น (space-y + gap) */
+body:not(.teacher-mode) #search-form{gap:12px!important}
+body:not(.teacher-mode) #search-form>*{margin:0!important}
+body:not(.teacher-mode) #search-form label{margin:0 0 4px!important;line-height:1.5}
+body:not(.teacher-mode) #search-form :is(select,input){min-height:44px!important;height:44px;padding-top:0!important;padding-bottom:0!important}
+body:not(.teacher-mode) [data-template-id="search-btn"]{min-height:46px!important;margin-top:4px!important}
+
+/* กดเมนูแล้วหัวข้อไม่ถูกแถบบนบัง */
+body:not(.teacher-mode) :is(#info-card,[data-template-id="info-card"],#announcements-section,#online-exam-section,#materials-section,#assignment-section,#exam-section,#grade-section,#summary-section){scroll-margin-top:calc(92px + env(safe-area-inset-top))}
+body:not(.teacher-mode) .website-stats h2,body:not(.teacher-mode) .website-stats h3{font-weight:500!important}
+
+/* เมนูข้าง */
+body:not(.teacher-mode) #main-menu{top:100%!important;right:8px!important;margin-top:8px;width:min(300px,calc(100vw - 16px))!important;max-height:calc(100vh - 110px);max-height:calc(100dvh - 110px - env(safe-area-inset-top));overflow-y:auto;overscroll-behavior:contain;padding:10px!important;border-radius:18px!important;text-align:left}
+body:not(.teacher-mode) #main-menu button:not(.hidden){display:flex!important;align-items:center;gap:12px;width:100%;min-height:42px;margin:0;padding:8px 12px!important;border-radius:12px!important;font-size:14px!important;font-weight:400!important}
+body:not(.teacher-mode) #main-menu button svg{width:18px;height:18px;flex:none;stroke:currentColor!important}
+body:not(.teacher-mode) #main-menu .menu-badge:not(.hidden){margin-left:auto}
+body:not(.teacher-mode) #main-menu :is(#result-menu-items,#stats-submenu){margin:0!important;padding:0!important;border-left:0!important}
+body:not(.teacher-mode) #main-menu #result-menu-items{border-top:0!important}
+#main-menu .menu-group{margin:8px 0 2px;padding:10px 12px 0;border-top:1px solid #ede9fe;font-size:12px;color:#8b86a3}
+
+/* iPad และโน้ตบุ๊ก */
+@media (min-width:768px){
+  body:not(.teacher-mode) main{max-width:40rem!important}
+  body:not(.teacher-mode) [data-template-id="top-navigation"]{padding-left:max(16px,calc((100% - 40rem)/2 + 16px))!important;padding-right:max(16px,calc((100% - 40rem)/2 + 16px))!important;border-radius:0 0 20px 20px!important}
+  body:not(.teacher-mode) #main-menu{right:max(16px,calc((100% - 40rem)/2 + 16px))!important}
+  body:not(.teacher-mode) .su-hero-icon{width:52px;height:52px;margin-bottom:10px}
+  body:not(.teacher-mode) .su-hero{padding-bottom:60px!important}
+  body .teacher-login-card{max-width:38rem;margin-bottom:24px!important}
+  body:not(.teacher-mode) #contact-teacher{transform:scale(.88);transform-origin:bottom right}
+}
