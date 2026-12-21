@@ -2517,3 +2517,23 @@ body .teacher-login-card.hidden,body .teacher-login-card[hidden]{display:none!im
 #su-history b{font-weight:500}
 #su-nav button{position:relative}
 .su-dot{position:absolute;top:6px;right:calc(50% - 20px);width:10px;height:10px;border-radius:50%;background:#ef4444;border:2px solid #fff}
+
+/* ===== ปรับขนาดตัวหนังสือหน้านักเรียน + สีแท็บที่เลือก ===== */
+#results .assignment-filter-tabs button.is-active{color:#fff!important}
+#results .assignment-filter-tabs button{font-size:13px!important;min-height:38px}
+#results h2{font-size:15px!important}
+#results #grade-section h2::before{display:none!important}
+#results #grade-section h2{justify-content:center}
+#assignment-grid>[data-name]>p:first-child{font-size:14px!important}
+#assignment-grid>[data-name] .assignment-status-bar{font-size:11px!important}
+#assignment-grid>[data-name]>.assignment-due,#assignment-grid>[data-name]>.assignment-history{font-size:12px!important}
+#online-exam-list .oe-title{font-size:14px!important}
+#online-exam-list .oe-meta{font-size:12px!important}
+#student-name{font-size:16px!important}
+.assignment-filter input[type=search]{font-size:14px!important;min-height:44px}
+#grade-content>div>p:first-child{font-size:14px!important}
+#grade-content .text-3xl{font-size:40px!important}
+#exam-grid p{font-size:13px}
+#exam-grid .score-line,#exam-grid p.font-bold{font-size:1.35rem!important}
+#progress-text{font-size:14px!important}
+#su-history{font-size:13px}
