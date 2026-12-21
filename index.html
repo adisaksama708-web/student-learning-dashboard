@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com">
   <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=56">
+<link rel="stylesheet" href="style.css?v=57">
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js" type="text/javascript" defer></script>
   <link rel="stylesheet" href="theme.css?v=1">
   <link rel="stylesheet" href="tailwind.css?v=1">
@@ -828,5 +828,53 @@
   if (window.ResizeObserver) new ResizeObserver(place).observe(sheet);
   window.addEventListener('resize', place);
 })();
+</script>
+<script>
+/* ไอคอนและหมวดในเมนูข้าง + เลื่อนหน้าให้หัวข้อไม่ถูกบัง */
+window.addEventListener('load', function () {
+  var menu = document.getElementById('main-menu');
+  if (!menu) return;
+  function add(sel, icon, group) {
+    var b = menu.querySelector(sel);
+    if (!b) return;
+    if (group) {
+      var p = document.createElement('p');
+      p.className = 'menu-group';
+      p.textContent = group;
+      b.parentNode.insertBefore(p, b);
+    }
+    var i = document.createElement('i');
+    i.setAttribute('data-lucide', icon);
+    b.insertBefore(i, b.firstChild);
+  }
+  add('#self-check-menu-item', 'search');
+  add('#stats-menu-item', 'chart-pie');
+  add('#stats-all-rooms', 'chart-column');
+  add('[data-section="info-card"]', 'user', 'ของฉัน');
+  add('[data-section="announcements-section"]', 'megaphone');
+  add('#online-exam-menu-item', 'pencil-line');
+  add('[data-filter="all"]', 'list', 'งานและเอกสาร');
+  add('#pending-work-menu-item', 'clock');
+  add('#done-work-menu-item', 'circle-check');
+  add('#materials-menu-item', 'folder');
+  add('[data-section="summary-section"]', 'chart-line', 'ผลการเรียน');
+  add('[data-section="exam-section"]', 'file-text');
+  add('[data-section="grade-section"]', 'award');
+  add('[data-section="all"]', 'layout-grid');
+  if (window.lucide) window.lucide.createIcons();
+});
+document.addEventListener('click', function (e) {
+  var b = e.target.closest && e.target.closest('#su-nav button');
+  if (!b) return;
+  var ids = {'งาน':'assignment-section','เอกสาร':'materials-section','คะแนน':'exam-section','เกรด':'grade-section'};
+  var id = ids[b.textContent.trim()];
+  if (!id) return;
+  setTimeout(function () {
+    var el = document.getElementById(id);
+    var nav = document.querySelector('[data-template-id="top-navigation"]');
+    if (!el || !el.offsetParent || !nav) return;
+    window.scrollTo({top: el.getBoundingClientRect().top + window.scrollY - nav.offsetHeight - 12, behavior: 'smooth'});
+  }, 450);
+}, true);
 </script>
 </body></html>
