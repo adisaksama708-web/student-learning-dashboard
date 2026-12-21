@@ -2703,3 +2703,6 @@ body:not(.teacher-mode) :is(button,.canva-button,.su-go,.su-todo,[data-template-
 /* 5) แถบบนซ่อนตอนเลื่อนลง */
 body:not(.teacher-mode) [data-template-id="top-navigation"]{transition:transform .25s ease!important}
 body:not(.teacher-mode) [data-template-id="top-navigation"].su-nav-hidden{transform:translateY(-115%)!important}
+
+/* รอบ 11: เอาเครื่องหมาย X ในป๊อปอัปงานยังไม่ส่งออก (ปัดลง หรือแตะพื้นหลังเพื่อปิด) */
+#pending-work-close{display:none!important}
