@@ -2660,3 +2660,46 @@ body:not(.teacher-mode) #results #summary-section{max-width:none!important;align
 #pending-work-list{touch-action:pan-y;overscroll-behavior:contain}
 #pending-work-modal.su-dragging>div{transition:none!important;cursor:grabbing;user-select:none}
 #pending-work-modal>div.su-snap{transition:transform .22s ease}
+
+/* ===== รอบ 10: วงแหวน / ป้ายสถานะ / ไอคอนหัวข้อ / แอนิเมชัน / แถบบน ===== */
+@property --p{syntax:'<number>';inherits:false;initial-value:0}
+
+/* 1) วงแหวนความคืบหน้า */
+body:not(.teacher-mode) #summary-section .bg-gray-200{display:none!important}
+.su-ring{--p:0;width:116px;height:116px;margin:10px auto 4px;border-radius:50%;display:grid;place-items:center;background:conic-gradient(#7c3aed calc(var(--p)*1%),#ede9fe 0);transition:--p .9s ease}
+.su-ring-in{width:92px;height:92px;border-radius:50%;background:#fff;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1.2}
+.su-ring-in b{font-size:24px;font-weight:500;color:#4c1d95}
+.su-ring-in span{font-size:11px;color:#8b86a3}
+
+/* 2) ป้ายสถานะโทนเดียวกัน: ปกติ ม่วง / ใกล้ถึง ส้ม / เกินกำหนด แดง / ส่งแล้ว เขียว */
+.due-badge{background:#ede9fe!important;color:#5b21b6!important;font-weight:400!important}
+.due-badge.is-soon{background:#fef3c7!important;color:#92400e!important}
+.due-badge.is-overdue{background:#fee2e2!important;color:#991b1b!important}
+.due-badge.is-done{background:#dcfce7!important;color:#166534!important}
+.su-left{display:inline-block;margin-left:6px;padding:2px 9px;border-radius:999px;font-size:11px;line-height:1.5;font-weight:400;background:#ede9fe;color:#5b21b6;white-space:nowrap}
+.su-left.is-soon{background:#fef3c7;color:#92400e}
+.su-left.is-overdue{background:#fee2e2;color:#991b1b}
+
+/* 3) ไอคอนหัวข้อเหมือนกันทุกส่วน */
+body:not(.teacher-mode) #results h2>svg,body:not(.teacher-mode) #results h2>i{width:18px!important;height:18px!important;box-sizing:content-box;padding:6px;border-radius:10px;background:#f3efff;color:#6d28d9!important;stroke:#6d28d9!important;stroke-width:1.8;flex:none}
+body:not(.teacher-mode) #results h2{display:flex;align-items:center;gap:10px!important}
+
+/* 4) การ์ดค่อย ๆ เลื่อนขึ้น + กดปุ่มแล้วยุบเบา ๆ */
+@keyframes suUp{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+body:not(.teacher-mode) #results:not(.hidden)>*{animation:suUp .45s ease backwards}
+body:not(.teacher-mode) #results:not(.hidden)>:nth-child(2){animation-delay:.04s}
+body:not(.teacher-mode) #results:not(.hidden)>:nth-child(3){animation-delay:.08s}
+body:not(.teacher-mode) #results:not(.hidden)>:nth-child(4){animation-delay:.12s}
+body:not(.teacher-mode) #results:not(.hidden)>:nth-child(5){animation-delay:.16s}
+body:not(.teacher-mode) #results:not(.hidden)>:nth-child(n+6){animation-delay:.2s}
+body:not(.teacher-mode) :is(button,.canva-button,.su-go,.su-todo,[data-template-id="search-btn"]){transition:transform .12s ease,background-color .15s ease}
+body:not(.teacher-mode) :is(button,.canva-button,.su-go,.su-todo,[data-template-id="search-btn"]):active{transform:scale(.97)}
+@media (prefers-reduced-motion:reduce){
+  body:not(.teacher-mode) #results:not(.hidden)>*{animation:none}
+  body:not(.teacher-mode) :is(button,.canva-button):active{transform:none}
+  .su-ring{transition:none}
+}
+
+/* 5) แถบบนซ่อนตอนเลื่อนลง */
+body:not(.teacher-mode) [data-template-id="top-navigation"]{transition:transform .25s ease!important}
+body:not(.teacher-mode) [data-template-id="top-navigation"].su-nav-hidden{transform:translateY(-115%)!important}
