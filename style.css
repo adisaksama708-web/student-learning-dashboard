@@ -2484,3 +2484,9 @@ body .teacher-login-card h3{flex:1;margin:0!important;font-size:14px!important;f
 body .teacher-login-card p{display:none!important}
 body .teacher-login-card .teacher-login-open{width:auto!important;min-height:36px!important;margin:0!important;padding:0 14px!important;border-radius:999px!important;font-size:13px!important;font-weight:500!important;background:linear-gradient(90deg,#6d28d9,#7c3aed)!important;color:#fff!important;border:0!important;box-shadow:none!important;white-space:nowrap}
 body .teacher-login-card .teacher-login-open svg{width:15px!important;height:15px!important}
+
+/* ซ่อนการ์ดเข้าสู่ระบบครูเมื่อเปิดหน้าครู (กันช่องว่างด้านบน) */
+body:has(#teacher-dashboard:not(.hidden)) .teacher-login-card,
+body:has(#teacher-dashboard:not(.hidden)) #contact-teacher,
+body:has(#teacher-dashboard:not(.hidden)) #su-nav{display:none!important}
+body .teacher-login-card.hidden,body .teacher-login-card[hidden]{display:none!important}
