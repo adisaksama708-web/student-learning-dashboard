@@ -2490,3 +2490,30 @@ body:has(#teacher-dashboard:not(.hidden)) .teacher-login-card,
 body:has(#teacher-dashboard:not(.hidden)) #contact-teacher,
 body:has(#teacher-dashboard:not(.hidden)) #su-nav{display:none!important}
 body .teacher-login-card.hidden,body .teacher-login-card[hidden]{display:none!important}
+
+/* ===== การ์ดข้อมูลช่วยนักเรียน ===== */
+.su-info-card{order:2;background:#fff;border-radius:20px;padding:14px 16px;box-shadow:0 2px 10px rgba(76,29,149,.08)}
+.su-info-card.su-row{display:flex;align-items:center;gap:12px}
+.su-ic{width:52px;height:52px;flex:none;border-radius:16px;background:#ede9fe;color:#5b21b6;display:flex;flex-direction:column;align-items:center;justify-content:center;line-height:1}
+.su-ic b{font-size:20px;font-weight:500}
+.su-ic span{font-size:11px;margin-top:2px}
+.su-ic.is-soon{background:#fef3c7;color:#92400e}
+.su-ic.is-hot{background:#fee2e2;color:#991b1b}
+.su-tx{min-width:0}
+.su-tx small{display:block;font-size:12px;color:#5b5675}
+.su-tx strong{display:block;font-size:15px;font-weight:500;color:#1f1b2e;overflow-wrap:anywhere}
+.su-tx>span{display:block;font-size:13px;color:#5b5675}
+.su-chips{display:flex;flex-wrap:wrap;gap:6px;margin-top:4px}
+.su-go{min-height:44px;padding:0 14px;border:1.5px solid #7c3aed;border-radius:12px;background:#fff;color:#5b21b6;font:inherit;font-size:13px;cursor:pointer;flex:none}
+#su-today h2{display:flex;align-items:center;gap:8px;margin:0 0 10px;font-size:16px;font-weight:500;color:#3b0d86}
+#su-today h2::before{content:"";width:6px;height:18px;border-radius:3px;background:#7c3aed}
+.su-n{display:inline-flex;align-items:center;justify-content:center;min-width:24px;height:24px;padding:0 6px;border-radius:999px;background:#7c3aed;color:#fff;font-size:13px;font-weight:400}
+.su-todo{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:48px;margin-bottom:8px;padding:8px 12px;border:1px solid #ede9fe;border-radius:14px;background:#faf8ff;font:inherit;font-size:14px;color:#1f1b2e;text-align:left;cursor:pointer}
+.su-todo>span{flex:1;min-width:0;overflow-wrap:anywhere}
+.su-todo em{flex:none;font-style:normal;font-size:12px;padding:3px 10px;border-radius:999px}
+.su-todo em.rd{background:#fee2e2;color:#991b1b}.su-todo em.am{background:#fef3c7;color:#92400e}.su-todo em.pu{background:#ede9fe;color:#5b21b6}
+.su-more{margin:0;font-size:13px;color:#5b5675;text-align:center}
+#su-history{margin:12px 0 0;padding:8px 12px;border-radius:12px;background:#f5f3ff;color:#4c1d95;font-size:14px;text-align:center}
+#su-history b{font-weight:500}
+#su-nav button{position:relative}
+.su-dot{position:absolute;top:6px;right:calc(50% - 20px);width:10px;height:10px;border-radius:50%;background:#ef4444;border:2px solid #fff}
