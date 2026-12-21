@@ -2537,3 +2537,13 @@ body .teacher-login-card.hidden,body .teacher-login-card[hidden]{display:none!im
 #exam-grid .score-line,#exam-grid p.font-bold{font-size:1.35rem!important}
 #progress-text{font-size:14px!important}
 #su-history{font-size:13px}
+
+/* ===== เมนูล่างนักเรียน: เล็กลง ~30% ===== */
+@media (max-width:767px){
+  body.su-has-results:not(.teacher-mode) #su-nav{left:50%!important;right:auto!important;transform:translateX(-50%);width:min(calc(100% - 28px),270px);bottom:calc(12px + env(safe-area-inset-bottom))!important;padding:4px!important;gap:2px}
+  #su-nav button{min-height:38px!important;font-size:10px!important;gap:1px}
+  #su-nav svg{width:16px!important;height:16px!important}
+  .su-dot{top:3px;right:calc(50% - 16px);width:8px;height:8px}
+  body.su-has-results:not(.teacher-mode) main{padding-bottom:6rem}
+  body.su-has-results:not(.teacher-mode) #contact-teacher{bottom:calc(4.4rem + env(safe-area-inset-bottom))!important}
+}
