@@ -121,6 +121,7 @@
     var badge = $("online-exam-menu-badge");
     if (!section || !list) return;
 
+    window.__stuExams = exams;
     var todo = exams.filter(function (e) { return e.state !== "done" && !e.closed; });
     section.classList.toggle("is-empty", !exams.length);
     if (menu) menu.classList.toggle("hidden", !exams.length);
