@@ -2547,3 +2547,11 @@ body .teacher-login-card.hidden,body .teacher-login-card[hidden]{display:none!im
   body.su-has-results:not(.teacher-mode) main{padding-bottom:6rem}
   body.su-has-results:not(.teacher-mode) #contact-teacher{bottom:calc(4.4rem + env(safe-area-inset-bottom))!important}
 }
+
+/* เมนูล่าง 5 ปุ่ม ขนาดใหญ่ขึ้น 10% */
+#su-nav button[hidden]{display:none!important}
+@media (max-width:767px){
+  body.su-has-results:not(.teacher-mode) #su-nav{width:min(calc(100% - 20px),340px)}
+  #su-nav button{min-height:42px!important;font-size:11px!important}
+  #su-nav svg{width:18px!important;height:18px!important}
+}
