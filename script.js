@@ -785,7 +785,8 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
         const isAbsent = String(assignment.status || '').trim().toLowerCase() === 'absent' ||
           String(assignment.statusText || '').includes('ไม่มาโรงเรียน');
         item.className = isAbsent ? 'pending-dark-card' : '';
-        item.innerHTML = `<span class="pending-work-name">${assignment.name || 'งานที่ยังไม่ส่ง'}</span><span class="pending-work-status">${isAbsent ? 'ไม่มาโรงเรียน (ยังไม่ส่ง)' : 'ยังไม่ส่ง'}</span>`;
+        const dueTxt = formatDueDate(assignment.dueDate);
+        item.innerHTML = `<span class="pending-work-name">${assignment.name || 'งานที่ยังไม่ส่ง'}</span><span class="pending-work-status">${isAbsent ? 'ไม่มาโรงเรียน' : 'ค้าง'}</span>${dueTxt ? `<span class="pending-work-due">กำหนดส่ง ${dueTxt}</span>` : ''}`;
         pendingWorkList.appendChild(item);
       });
       pendingWorkTotal.textContent = `รวมงานที่ยังไม่ส่งทั้งหมด ${pending} งาน`;
@@ -7261,7 +7262,7 @@ function renderDueCalendar(assignments) {
       // ทุกวันกดได้
       const cell = document.createElement('button');
       cell.type = 'button';
-      cell.className = 'dcal-day' + (diff === 0 ? ' is-today' : '') + (diff >= 0 && diff <= 14 ? ' in-range' : '') + (dueCalState.sel === iso ? ' is-selected' : '');
+      cell.className = 'dcal-day' + (diff === 0 ? ' is-today' : '') + (diff >= 0 && diff <= 14 ? ' in-range' : '') + (dueCalState.sel === iso ? ' is-selected' : '') + (dues.some(a => !isDone(a)) ? ' has-pending' : '') + (dues.length && !dues.some(a => !isDone(a)) ? ' has-done' : '');
       cell.setAttribute('aria-pressed', dueCalState.sel === iso ? 'true' : 'false');
       const num = document.createElement('span'); num.textContent = String(d); cell.appendChild(num);
       if (dues.length) {
