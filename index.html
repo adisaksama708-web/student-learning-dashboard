@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com">
   <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=59">
+<link rel="stylesheet" href="style.css?v=60">
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js" type="text/javascript" defer></script>
   <link rel="stylesheet" href="theme.css?v=1">
   <link rel="stylesheet" href="tailwind.css?v=1">
@@ -876,5 +876,47 @@ document.addEventListener('click', function (e) {
     window.scrollTo({top: el.getBoundingClientRect().top + window.scrollY - nav.offsetHeight - 12, behavior: 'smooth'});
   }, 450);
 }, true);
+</script>
+<script>
+/* ลากแผ่นงานค้างลงเพื่อปิด บน iPad / คอมพิวเตอร์ (โทรศัพท์ใช้ของเดิม) */
+(function () {
+  var modal = document.getElementById('pending-work-modal');
+  var closeBtn = document.getElementById('pending-work-close');
+  if (!modal || !closeBtn) return;
+  var sheet = modal.firstElementChild, list = document.getElementById('pending-work-list');
+  var startY = null, dy = 0, id = null;
+  function reset(animate) {
+    if (animate) sheet.classList.add('su-snap');
+    sheet.style.transform = '';
+    modal.classList.remove('su-dragging');
+    if (animate) setTimeout(function () { sheet.classList.remove('su-snap'); }, 260);
+  }
+  sheet.addEventListener('pointerdown', function (e) {
+    if (window.innerWidth < 768 || e.button > 0) return;
+    if (e.target.closest('button')) return;
+    var top = e.clientY - sheet.getBoundingClientRect().top;
+    var inList = list.contains(e.target);
+    if (!(top < 96 || (inList && list.scrollTop <= 0))) return;
+    startY = e.clientY; dy = 0; id = e.pointerId;
+    try { sheet.setPointerCapture(id); } catch (x) {}
+  });
+  sheet.addEventListener('pointermove', function (e) {
+    if (startY === null || e.pointerId !== id) return;
+    dy = Math.max(0, e.clientY - startY);
+    if (dy > 4) { modal.classList.add('su-dragging'); sheet.style.transform = 'translateY(' + dy + 'px)'; }
+  });
+  function end(e) {
+    if (startY === null || (e && e.pointerId !== id)) return;
+    var far = dy > Math.min(110, sheet.offsetHeight * 0.3);
+    startY = null;
+    if (far) { sheet.classList.add('su-snap'); sheet.style.transform = 'translateY(100%)';
+      setTimeout(function () { closeBtn.click(); sheet.classList.remove('su-snap'); sheet.style.transform = ''; modal.classList.remove('su-dragging'); }, 200);
+    } else reset(true);
+  }
+  sheet.addEventListener('pointerup', end);
+  sheet.addEventListener('pointercancel', end);
+  new MutationObserver(function () { if (modal.classList.contains('hidden')) reset(false); })
+    .observe(modal, { attributes: true, attributeFilter: ['class'] });
+})();
 </script>
 </body></html>
