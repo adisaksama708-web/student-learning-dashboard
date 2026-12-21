@@ -731,6 +731,8 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
         card.style.color = statusTextColor;
       }
       card.dataset.pending = String(isPending);
+      card.dataset.due = String(a.dueDate || '');
+      card.dataset.status = status === true ? 'done' : String(status);
       card.dataset.name = String(a.name || '');
       card.dataset.done = String(status === 'done' || status === true || status === 'late');
       card.style.animationDelay = `${i * 0.05}s`;
