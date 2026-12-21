@@ -27,6 +27,10 @@
   .pick-cols{display:flex;flex-wrap:wrap;gap:.4rem;margin:.3rem 0 .6rem}
   .pick-cols label{display:inline-flex;align-items:center;gap:.35rem;border:1px solid #d8d0f5;border-radius:.5rem;padding:.25rem .6rem;background:#fff;font-size:.9rem;margin:0}
   #teacher-works-vis{display:flex;flex-wrap:wrap;gap:.5rem;margin-bottom:.75rem}
+  /* เอากล่อง "ต้องทำวันนี้" ออก */
+  #su-today{display:none!important}
+  /* ให้ปุ่มติดต่อครูเลื่อนขึ้น-ลงนุ่มนวล */
+  #contact-teacher{transition:bottom .25s ease}
 </style>
 </head>
  <body data-template-id="__page-root" class="min-h-screen w-full" style="background: linear-gradient(rgb(220, 213, 255), rgb(251, 246, 255), rgb(255, 254, 231));">
@@ -804,4 +808,25 @@
   </div>
 </section>
 
+<script>
+/* เปิดหน้าต่างงานค้าง: เลื่อนปุ่มติดต่อครูขึ้นเหนือหน้าต่าง / ปิดแล้วกลับที่เดิม */
+(function () {
+  var modal = document.getElementById('pending-work-modal');
+  var btn = document.getElementById('contact-teacher');
+  if (!modal || !btn) return;
+  var sheet = modal.firstElementChild;
+  function place() {
+    if (modal.classList.contains('hidden')) {
+      btn.style.removeProperty('bottom');
+      return;
+    }
+    var bottom = modal.clientHeight - sheet.offsetTop + 12;
+    var max = modal.clientHeight - btn.offsetHeight - 8;
+    btn.style.setProperty('bottom', Math.min(bottom, max) + 'px', 'important');
+  }
+  new MutationObserver(place).observe(modal, { attributes: true, attributeFilter: ['class'] });
+  if (window.ResizeObserver) new ResizeObserver(place).observe(sheet);
+  window.addEventListener('resize', place);
+})();
+</script>
 </body></html>
