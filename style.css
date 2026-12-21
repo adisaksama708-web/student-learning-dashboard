@@ -2647,3 +2647,16 @@ body:not(.teacher-mode) #summary-section #summary-cards small{font-size:10.5px!i
 body:not(.teacher-mode) #summary-section .progress-extra{font-size:12px!important;line-height:1.6;margin-top:8px}
 body:not(.teacher-mode) #summary-section .progress-extra *{font-size:12px!important}
 body:not(.teacher-mode) #summary-section #su-history{font-size:12px!important;margin-top:8px;padding:6px 10px}
+
+/* ===== รอบ 9: ลำดับการ์ด / การ์ดสรุปเต็มความกว้าง / ป๊อปอัปงานค้างเป็นแผ่นล่าง ===== */
+#results>#materials-section{order:8}
+#results>#exam-section{order:9}
+#results>#grade-section{order:10}
+body:not(.teacher-mode) #results #summary-section{max-width:none!important;align-self:stretch!important}
+
+#pending-work-modal{align-items:flex-end!important;padding:0!important}
+#pending-work-modal>div{width:100%;max-width:40rem!important;margin:0 auto!important;border-radius:28px 28px 0 0!important;touch-action:none;will-change:transform}
+#pending-work-modal>div::before{cursor:grab}
+#pending-work-list{touch-action:pan-y;overscroll-behavior:contain}
+#pending-work-modal.su-dragging>div{transition:none!important;cursor:grabbing;user-select:none}
+#pending-work-modal>div.su-snap{transition:transform .22s ease}
