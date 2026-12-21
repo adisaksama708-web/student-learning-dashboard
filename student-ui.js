@@ -6,13 +6,15 @@
     home: '<path d="M3 11l9-8 9 8v10H3z"/>',
     work: '<rect x="4" y="3" width="16" height="18" rx="2"/><path d="M8 8h8M8 12h8M8 16h5"/>',
     score: '<path d="M4 20V10M10 20V4M16 20v-8M22 20H2"/>',
+    grade: '<circle cx="12" cy="9" r="6"/><path d="M8.5 14L7 22l5-3 5 3-1.5-8"/>',
     doc: '<path d="M3 7a2 2 0 012-2h5l2 2h7a2 2 0 012 2v9a2 2 0 01-2 2H5a2 2 0 01-2-2z"/>'
   };
   var ITEMS = [
     { key: "all", label: "หน้าหลัก", icon: "home", sel: '[data-section="all"]' },
     { key: "work", label: "งาน", icon: "work", sel: '[data-section="assignment-section"][data-filter="all"], [data-template-id="assignment-button"]' },
+    { key: "doc", label: "เอกสาร", icon: "doc", sel: '[data-section="materials-section"]' },
     { key: "score", label: "คะแนน", icon: "score", sel: '[data-section="exam-section"]' },
-    { key: "doc", label: "เอกสาร", icon: "doc", sel: '[data-section="materials-section"]' }
+    { key: "grade", label: "เกรด", icon: "grade", sel: '[data-section="grade-section"]' }
   ];
   function svg(p) {
     return '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + p + "</svg>";
@@ -214,7 +216,8 @@
     return {
       all: hash(g("#announcements-content") + "#" + (window.__stuExams || []).map(function (e) { return e.title; }).join(";")),
       work: hash(names),
-      score: hash(g("#exam-grid") + g("#grade-content")),
+      score: hash(g("#exam-grid")),
+      grade: hash(g("#grade-content")),
       doc: hash(g("#materials-list"))
     };
   }
@@ -234,8 +237,10 @@
     try { saved = JSON.parse(localStorage.getItem(key) || "null"); } catch (e) {}
     if (!saved) { saved = cur; try { localStorage.setItem(key, JSON.stringify(cur)); } catch (e) {} }
     if (clearKey) { saved[clearKey] = cur[clearKey]; try { localStorage.setItem(key, JSON.stringify(saved)); } catch (e) {} }
+    var gc = document.getElementById("grade-content");
     Array.prototype.forEach.call(nav.children, function (b) {
       var k = b.dataset.key;
+      if (k === "grade") b.hidden = !(gc && gc.children.length);
       var changed = saved[k] !== cur[k];
       var dot = b.querySelector(".su-dot");
       if (changed && !dot) { dot = document.createElement("i"); dot.className = "su-dot"; dot.setAttribute("aria-label", "มีข้อมูลใหม่"); b.appendChild(dot); }
