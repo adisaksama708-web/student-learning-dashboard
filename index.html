@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com">
   <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=61">
+<link rel="stylesheet" href="style.css?v=62">
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js" type="text/javascript" defer></script>
   <link rel="stylesheet" href="theme.css?v=1">
   <link rel="stylesheet" href="tailwind.css?v=1">
@@ -917,6 +917,98 @@ document.addEventListener('click', function (e) {
   sheet.addEventListener('pointercancel', end);
   new MutationObserver(function () { if (modal.classList.contains('hidden') && (sheet.style.transform || modal.classList.contains('su-dragging'))) reset(false); })
     .observe(modal, { attributes: true, attributeFilter: ['class'] });
+})();
+</script>
+<script>
+/* ส่วนเสริมหน้านักเรียน: วงแหวน / เหลือกี่วัน / ซ่อนแถบบนตอนเลื่อนลง (ทุกส่วนป้องกันข้อผิดพลาดแยกกัน) */
+(function () {
+  var MONTHS = {'ม.ค.':0,'ก.พ.':1,'มี.ค.':2,'เม.ย.':3,'พ.ค.':4,'มิ.ย.':5,'ก.ค.':6,'ส.ค.':7,'ก.ย.':8,'ต.ค.':9,'พ.ย.':10,'ธ.ค.':11};
+  function parseDue(t) {
+    var m = /(\d{1,2})\s*(ม\.ค\.|ก\.พ\.|มี\.ค\.|เม\.ย\.|พ\.ค\.|มิ\.ย\.|ก\.ค\.|ส\.ค\.|ก\.ย\.|ต\.ค\.|พ\.ย\.|ธ\.ค\.)\s*(\d{4})/.exec(t);
+    var d, mo, y;
+    if (m) { d = +m[1]; mo = MONTHS[m[2]]; y = +m[3]; }
+    else {
+      m = /(\d{1,2})\/(\d{1,2})\/(\d{4})/.exec(t);
+      if (!m) return null;
+      d = +m[1]; mo = +m[2] - 1; y = +m[3];
+    }
+    if (y > 2400) y -= 543;
+    return new Date(y, mo, d);
+  }
+  window.__suParseDue = parseDue;
+
+  /* 1) วงแหวนความคืบหน้า */
+  try {
+    var bar = document.getElementById('progress-bar');
+    var txt = document.getElementById('progress-text');
+    var card = bar && bar.closest('[data-template-id="summary-card"]');
+    if (bar && txt && card) {
+      var ring = document.createElement('div');
+      ring.className = 'su-ring';
+      ring.innerHTML = '<div class="su-ring-in"><b>0%</b><span>ส่งแล้ว</span></div>';
+      var track = bar.parentNode;
+      track.parentNode.insertBefore(ring, track);
+      var upd = function () {
+        var p = parseFloat(bar.style.width);
+        if (isNaN(p)) { var m = /(\d+(?:\.\d+)?)\s*%/.exec(txt.textContent || ''); p = m ? +m[1] : 0; }
+        p = Math.max(0, Math.min(100, p));
+        ring.style.setProperty('--p', p);
+        ring.firstChild.firstChild.textContent = Math.round(p) + '%';
+      };
+      new MutationObserver(upd).observe(bar, { attributes: true, attributeFilter: ['style'] });
+      new MutationObserver(upd).observe(txt, { childList: true, characterData: true, subtree: true });
+      upd();
+    }
+  } catch (e) {}
+
+  /* 2) ป้ายเหลือกี่วัน ในการ์ดงานที่ยังไม่ส่ง */
+  try {
+    var grid = document.getElementById('assignment-grid');
+    if (grid) {
+      var today = function () { var n = new Date(); return new Date(n.getFullYear(), n.getMonth(), n.getDate()); };
+      var mark = function () {
+        var t0 = today();
+        var cards = grid.querySelectorAll('[data-name]');
+        for (var i = 0; i < cards.length; i++) {
+          var c = cards[i], due = c.querySelector('.assignment-due');
+          if (!due || c.querySelector('.su-left')) continue;
+          if (c.classList.contains('border-green-500') || c.querySelector('.assignment-status-bar.text-green-700')) continue;
+          var txt2 = due.textContent || '';
+          if (txt2.indexOf('เกินกำหนด') > -1 || txt2.indexOf('เหลือ') > -1) continue;
+          var dt = parseDue(txt2);
+          if (!dt || isNaN(dt)) continue;
+          var n = Math.round((dt - t0) / 86400000), s = document.createElement('span'), label, cls = '';
+          if (n < 0) { label = 'เกินกำหนด ' + (-n) + ' วัน'; cls = ' is-overdue'; }
+          else if (n === 0) { label = 'ครบกำหนดวันนี้'; cls = ' is-soon'; }
+          else { label = 'เหลือ ' + n + ' วัน'; if (n <= 3) cls = ' is-soon'; }
+          s.className = 'su-left' + cls;
+          s.textContent = label;
+          due.appendChild(s);
+        }
+      };
+      new MutationObserver(mark).observe(grid, { childList: true });
+      mark();
+    }
+  } catch (e) {}
+
+  /* 3) ซ่อนแถบบนตอนเลื่อนลง แสดงตอนเลื่อนขึ้น */
+  try {
+    var nav = document.querySelector('[data-template-id="top-navigation"]');
+    var menu = document.getElementById('main-menu');
+    if (nav && !document.body.classList.contains('teacher-mode')) {
+      var last = window.pageYOffset, ticking = false;
+      window.addEventListener('scroll', function () {
+        if (ticking) return;
+        ticking = true;
+        requestAnimationFrame(function () {
+          var y = window.pageYOffset, open = menu && !menu.classList.contains('hidden');
+          if (y < 80 || open || y < last - 6) nav.classList.remove('su-nav-hidden');
+          else if (y > last + 6) nav.classList.add('su-nav-hidden');
+          last = y; ticking = false;
+        });
+      }, { passive: true });
+    }
+  } catch (e) {}
 })();
 </script>
 </body></html>
