@@ -2706,3 +2706,27 @@ body:not(.teacher-mode) [data-template-id="top-navigation"].su-nav-hidden{transf
 
 /* รอบ 11: เอาเครื่องหมาย X ในป๊อปอัปงานยังไม่ส่งออก (ปัดลง หรือแตะพื้นหลังเพื่อปิด) */
 #pending-work-close{display:none!important}
+
+/* ===== รอบ 12: จัดกลุ่มเนื้อหาให้ตรงกับเมนู ===== */
+/* ของฉัน: ข้อมูลนักเรียน, ประกาศ | งานและเอกสาร: ออนไลน์, งาน, เอกสาร | ผลการเรียน: สรุป, คะแนน, เกรด */
+#results>.su-grp[data-g="1"]{order:0}
+#results>[data-template-id="info-card"]{order:1}
+#results>#su-alert{order:2}
+#results>#announcements-section{order:3}
+#results>.su-grp[data-g="2"]{order:4}
+#results>#online-exam-section{order:5}
+#results>#assignment-section{order:6}
+#results>#materials-section{order:7}
+#results>.su-grp[data-g="3"]{order:8}
+#results>#summary-section{order:9}
+#results>#exam-section{order:10}
+#results>#grade-section{order:11}
+
+.su-grp{display:none}
+#results:not(.hidden)>.su-grp[data-g="1"]{display:flex}
+#results:has(#online-exam-section:not(.hidden),#assignment-section:not(.hidden),#materials-section:not(.hidden))>.su-grp[data-g="2"],
+#results:has(#summary-section:not(.hidden),#exam-section:not(.hidden),#grade-section:not(.hidden))>.su-grp[data-g="3"]{display:flex}
+body:not(.teacher-mode) #results>.su-grp{align-items:center;gap:12px;margin:10px 4px 12px!important;font-size:13px;line-height:1.4;color:#7c7596;letter-spacing:.02em}
+body:not(.teacher-mode) #results>.su-grp::after{content:"";flex:1;height:1px;background:#e4defa}
+body:not(.teacher-mode) #results>.su-grp[data-g="2"],
+body:not(.teacher-mode) #results>.su-grp[data-g="3"]{margin-top:22px!important}
