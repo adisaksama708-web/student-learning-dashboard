@@ -614,7 +614,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
     }
 
     document.getElementById('student-name').textContent = data.name || '';
-    document.getElementById('student-nickname').textContent = data.nickname ? `(${data.nickname})` : '';
+    document.getElementById('student-nickname').textContent = data.nickname ? `ชื่อเล่น ${data.nickname}` : '';
     document.getElementById('student-room').textContent = `ห้อง ${roomLabel(subject, room)}`;
     document.getElementById('student-code').textContent = `รหัส ${studentId}`;
     document.getElementById('student-number').textContent = data.number ? `เลขที่ ${data.number}` : '';
