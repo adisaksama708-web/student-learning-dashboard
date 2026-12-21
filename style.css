@@ -2351,3 +2351,33 @@ body:not(.teacher-mode) main{padding-top:6.2rem}
 #exam-grid>*{padding:12px!important;text-align:left}
 #grade-content>div{background:transparent!important;border:0!important;box-shadow:none!important;padding:0!important;max-width:none!important}
 #grade-content .text-3xl{font-size:56px!important;line-height:1.1;color:#78350f!important}
+
+/* ===== หน้านักเรียน: จัดระเบียบ (รอบ 4) ===== */
+body:not(.teacher-mode) [data-template-id="top-navigation"]{padding-left:max(14px,calc((100% - 42rem)/2 + 14px))!important;padding-right:max(14px,calc((100% - 42rem)/2 + 14px))!important}
+body:not(.teacher-mode) #back-button,body:not(.teacher-mode) #back-button *,body:not(.teacher-mode) #home-button,body:not(.teacher-mode) #menu-button{color:#fff!important}
+body:not(.teacher-mode) #search-form button[type="submit"]{background:linear-gradient(90deg,#6d28d9,#7c3aed)!important;color:#fff!important;border:0!important}
+/* ลบกรอบซ้อนในการ์ด */
+#results #announcements-content,#results #online-exam-list,#results #materials-list,#results #exam-grid,#results #summary-section>.canva-card,#results #exam-section>.canva-card,#results #online-exam-section>.canva-card,#results #announcements-section>.canva-card{border:0!important;box-shadow:none!important;background:transparent!important;padding:0!important;outline:0!important}
+#announcements-content,#materials-list{font-size:14px;color:#5b5675}
+/* ข้อสอบออนไลน์ */
+#online-exam-list .oe-row{display:flex!important;flex-direction:column!important;align-items:stretch!important;gap:8px}
+#online-exam-list .oe-info{margin:0!important;padding:0!important;width:100%;text-align:left}
+#online-exam-list .oe-title,#online-exam-list .oe-meta{text-align:left!important;margin-left:0!important;padding-left:0!important}
+#online-exam-list .oe-title{font-size:15px!important;line-height:1.4}
+#online-exam-list .oe-right{display:flex!important;flex-direction:row;justify-content:flex-start!important;align-items:center;gap:8px;margin:0!important}
+#online-exam-list .oe-badge{align-self:flex-start}
+/* สรุป */
+#progress-text{font-size:15px!important;font-weight:500!important;line-height:1.55;margin-top:10px!important;color:#4c1d95!important;text-align:center}
+#summary-section .flex.justify-between{font-size:14px;margin-bottom:8px}
+#summary-cards,.summary-cards{gap:8px}
+/* เกรดและคะแนน */
+#grade-content .text-3xl{font-size:48px!important}
+#grade-content{gap:14px}
+#grade-content>div>p:first-child{font-size:15px!important;color:#92400e!important}
+#exam-grid>*{overflow-wrap:anywhere}
+@media (max-width:420px){
+  .su-hero h1{font-size:1.15rem!important}
+  #exam-grid{grid-template-columns:1fr!important}
+  #progress-text{font-size:14px!important}
+  #grade-content .text-3xl{font-size:42px!important}
+}
