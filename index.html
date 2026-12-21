@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com">
   <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=62">
+<link rel="stylesheet" href="style.css?v=63">
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js" type="text/javascript" defer></script>
   <link rel="stylesheet" href="theme.css?v=1">
   <link rel="stylesheet" href="tailwind.css?v=1">
@@ -878,7 +878,7 @@ document.addEventListener('click', function (e) {
 }, true);
 </script>
 <script>
-/* ลากแผ่นงานค้างลงเพื่อปิด บน iPad / คอมพิวเตอร์ (โทรศัพท์ใช้ของเดิม) */
+/* ลากแผ่นงานค้างลงเพื่อปิด (ทุกอุปกรณ์ ลากลงได้อย่างเดียว) */
 (function () {
   var modal = document.getElementById('pending-work-modal');
   var closeBtn = document.getElementById('pending-work-close');
@@ -892,7 +892,7 @@ document.addEventListener('click', function (e) {
     if (animate) setTimeout(function () { sheet.classList.remove('su-snap'); }, 260);
   }
   sheet.addEventListener('pointerdown', function (e) {
-    if (window.innerWidth < 768 || e.button > 0) return;
+    if (e.button > 0) return;
     if (e.target.closest('button')) return;
     var top = e.clientY - sheet.getBoundingClientRect().top;
     var inList = list.contains(e.target);
@@ -913,6 +913,12 @@ document.addEventListener('click', function (e) {
       setTimeout(function () { closeBtn.click(); sheet.classList.remove('su-snap'); sheet.style.transform = ''; modal.classList.remove('su-dragging'); }, 200);
     } else reset(true);
   }
+  /* ให้การลากของเราเป็นตัวเดียวที่คุมแผ่นนี้ (ลากลงได้อย่างเดียว) ไม่ให้ตัวเดิมมาลากขึ้น */
+  ['touchstart', 'touchmove', 'touchend', 'touchcancel'].forEach(function (t) {
+    modal.addEventListener(t, function (e) { if (sheet.contains(e.target)) e.stopPropagation(); }, { capture: true, passive: true });
+  });
+  modal.addEventListener('click', function (e) { if (e.target === modal) closeBtn.click(); });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && !modal.classList.contains('hidden')) closeBtn.click(); });
   sheet.addEventListener('pointerup', end);
   sheet.addEventListener('pointercancel', end);
   new MutationObserver(function () { if (modal.classList.contains('hidden') && (sheet.style.transform || modal.classList.contains('su-dragging'))) reset(false); })
