@@ -2468,3 +2468,19 @@ body:not(.teacher-mode) #search-form{display:flex;flex-direction:column;gap:14px
 #pending-work-list .pending-work-due{width:100%;font-size:13px;color:#5b5675}
 #pending-work-list>div.pending-dark-card{background:#faf8ff!important}
 #pending-work-total{text-align:center;font-weight:500;color:#991b1b;padding:0 18px 22px;margin:0;font-size:15px}
+
+/* ===== แถบบนค้างตลอด + ปุ่มเข้าสู่ระบบครูแบบกะทัดรัด ===== */
+html,body{overflow-x:clip}
+body:not(.teacher-mode){overflow-x:clip!important}
+body:not(.teacher-mode) [data-template-id="top-navigation"]{position:fixed!important;top:0!important;left:0!important;right:0!important;width:100%!important;z-index:60!important;background:linear-gradient(90deg,#2e1065,#44198f)!important;box-shadow:0 4px 16px rgba(46,16,101,.3)!important;padding-top:calc(10px + env(safe-area-inset-top))!important}
+body:not(.su-has-results):not(.teacher-mode) [data-template-id="top-navigation"]{background:linear-gradient(90deg,#2e1065,#44198f)!important;box-shadow:0 4px 16px rgba(46,16,101,.3)!important}
+body:not(.teacher-mode) main{padding-top:calc(6.2rem + env(safe-area-inset-top))}
+.su-hero{margin-top:calc(-6.2rem - env(safe-area-inset-top))!important;padding-top:calc(6.6rem + env(safe-area-inset-top))!important}
+#main-menu{top:calc(68px + env(safe-area-inset-top))!important}
+body .teacher-login-card{display:flex!important;align-items:center;gap:10px;width:calc(100% - 2rem);max-width:42rem;margin:6px auto 96px!important;padding:8px 8px 8px 12px!important;border-radius:999px!important;background:#fff!important;border:1px solid #ede9fe!important;box-shadow:0 2px 10px rgba(76,29,149,.08)!important;text-align:left!important}
+body .teacher-login-card .teacher-login-icon{width:32px!important;height:32px!important;min-width:32px;margin:0!important;border-radius:50%!important;background:#ede9fe!important;color:#5b21b6!important;display:flex;align-items:center;justify-content:center}
+body .teacher-login-card .teacher-login-icon svg{width:17px!important;height:17px!important}
+body .teacher-login-card h3{flex:1;margin:0!important;font-size:14px!important;font-weight:400!important;color:#5b5675!important;white-space:nowrap}
+body .teacher-login-card p{display:none!important}
+body .teacher-login-card .teacher-login-open{width:auto!important;min-height:36px!important;margin:0!important;padding:0 14px!important;border-radius:999px!important;font-size:13px!important;font-weight:500!important;background:linear-gradient(90deg,#6d28d9,#7c3aed)!important;color:#fff!important;border:0!important;box-shadow:none!important;white-space:nowrap}
+body .teacher-login-card .teacher-login-open svg{width:15px!important;height:15px!important}
