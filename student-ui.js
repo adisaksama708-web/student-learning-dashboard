@@ -204,7 +204,7 @@
       var late = cards.filter(function (c) { return c.dataset.status === "late"; }).length;
       var hist = $("su-history");
       if (!hist) { hist = document.createElement("p"); hist.id = "su-history"; box.appendChild(hist); }
-      hist.innerHTML = "ส่งตรงเวลา <b>" + onTime + "</b> จาก " + cards.length + " งาน" + (late ? " · ส่งช้า <b>" + late + "</b> งาน" : "");
+      hist.innerHTML = "ส่งตรงเวลา <b>" + onTime + "</b> จาก " + cards.length + " งาน";
     }
   }
 
