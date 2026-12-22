@@ -2767,16 +2767,3 @@ body:not(.teacher-mode) #results>.su-grp[data-g="3"]{margin-top:22px!important}
 
 /* หัวกลุ่ม (ข้อมูลของฉัน / งานและเอกสาร / ผลการเรียน) แสดงเฉพาะตอนกด "หน้าหลัก" หรือ "แสดงทั้งหมด" */
 #results:has([data-template-id="info-card"].hidden)>.su-grp{display:none!important}
-
-/* สรุปการส่งงาน: วงกลมอยู่ซ้าย การ์ด ส่งแล้ว/ส่งช้า/ยังไม่ส่ง เรียงลงฝั่งขวาสูงเท่ากัน */
-body:not(.teacher-mode) #summary-section [data-template-id="summary-card"]{display:grid!important;grid-template-columns:auto minmax(0,1fr);column-gap:14px;align-items:center}
-body:not(.teacher-mode) #summary-section [data-template-id="summary-card"]>.flex.justify-between{grid-column:1/-1;grid-row:1}
-body:not(.teacher-mode) #summary-section .su-ring{grid-column:1;grid-row:2;margin:6px 0!important;width:124px;height:124px}
-body:not(.teacher-mode) #summary-section .su-ring-in{width:98px;height:98px}
-body:not(.teacher-mode) #summary-section #summary-cards{grid-column:2;grid-row:2;display:grid!important;grid-template-columns:1fr!important;grid-auto-rows:1fr;gap:8px!important;margin:6px 0!important}
-body:not(.teacher-mode) #summary-section #summary-cards>*{display:flex!important;align-items:center;justify-content:center;gap:6px;text-align:center;padding:8px 6px!important}
-body:not(.teacher-mode) #summary-section #summary-cards strong{font-size:20px!important;line-height:1.2}
-body:not(.teacher-mode) #summary-section #summary-cards span,body:not(.teacher-mode) #summary-section #summary-cards small{font-size:12px!important;margin:0!important}
-body:not(.teacher-mode) #summary-section #progress-text{grid-column:1/-1;grid-row:3}
-body:not(.teacher-mode) #summary-section #progress-extra{grid-column:1/-1;grid-row:4}
-body:not(.teacher-mode) #summary-section #su-history{grid-column:1/-1;grid-row:5}
