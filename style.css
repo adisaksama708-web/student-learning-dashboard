@@ -2807,3 +2807,9 @@ body:not(.teacher-mode) #summary-section #summary-cards>*>*{display:inline!impor
 #assignment-grid>[data-name].border-yellow-500{box-shadow:inset 6px 0 0 #f59e0b!important}
 #assignment-grid>[data-name].border-red-500{box-shadow:inset 6px 0 0 #ef4444!important}
 #assignment-grid>[data-name],#assignment-grid>[data-name].border-green-500,#assignment-grid>[data-name].border-red-500,#assignment-grid>[data-name].border-yellow-500{border-left-color:#ede9fe!important}
+
+/* ตัวเลขคะแนนสอบใหญ่ขึ้น 10% (21.6px -> 23.76px) */
+#exam-grid .score-line,#exam-grid p.font-bold{font-size:1.485rem!important}
+/* เกรด: ไม่เพิ่มขนาด แต่ให้หนาขึ้นอีกนิด (ฟอนต์มีแค่ปกติ/หนา จึงใช้เส้นขอบบางๆ ช่วย) */
+#grade-content .text-3xl{-webkit-text-stroke:.9px currentColor;paint-order:stroke fill}
+#grade-content>div>p:first-child{-webkit-text-stroke:.35px currentColor}
