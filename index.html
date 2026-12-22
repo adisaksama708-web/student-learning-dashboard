@@ -11,7 +11,7 @@
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="preconnect" href="https://script.google.com">
   <link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500;600;700&amp;display=swap" rel="stylesheet">
-<link rel="stylesheet" href="style.css?v=66">
+<link rel="stylesheet" href="style.css?v=67">
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js" type="text/javascript" defer></script>
   <link rel="stylesheet" href="theme.css?v=1">
   <link rel="stylesheet" href="tailwind.css?v=1">
@@ -1078,6 +1078,261 @@ document.addEventListener('click', function (e) {
       new MutationObserver(run).observe(c, { childList: true });
       run();
     });
+  } catch (e) {}
+})();
+</script>
+<script>
+/* ส่วนเสริมรอบ 14: จำการค้นหา / ข้อความแจ้งผล / ดึงเพื่อรีเฟรช / การ์ดต้อนรับ / ขยายพื้นที่กด / แจ้งเน็ตหลุด
+   ทุกส่วนครอบ try/catch แยกกัน และตัวเฝ้าดู (observer) ไม่แก้สิ่งที่ตัวเองเฝ้าดูอยู่ */
+(function () {
+  var $ = function (id) { return document.getElementById(id); };
+  var isTeacher = function () { return document.body.classList.contains('teacher-mode'); };
+
+  /* ---------- ข้อความแจ้งผลสั้น ๆ (toast) ---------- */
+  var toastEl = null, toastTimer = null;
+  function toast(msg, kind) {
+    try {
+      if (!msg) return;
+      if (!toastEl) {
+        toastEl = document.createElement('div');
+        toastEl.id = 'su-toast';
+        toastEl.setAttribute('role', 'status');
+        toastEl.setAttribute('aria-live', 'polite');
+        document.body.appendChild(toastEl);
+      }
+      toastEl.textContent = msg;
+      toastEl.className = 'is-on' + (kind ? ' is-' + kind : '');
+      clearTimeout(toastTimer);
+      toastTimer = setTimeout(function () { toastEl.className = ''; }, 2800);
+    } catch (e) {}
+  }
+  try {
+    var nativeAlert = window.alert ? window.alert.bind(window) : null;
+    window.alert = function (m) {
+      if (isTeacher() && nativeAlert) return nativeAlert(m);
+      toast(String(m == null ? '' : m));
+    };
+  } catch (e) {}
+
+  var form = $('search-form'), loading = $('loading'), results = $('results'), errBox = $('error-state');
+  var subj = $('subject-select'), room = $('room-select'), sid = $('student-id');
+  var KEY = 'su_last_search_v1';
+
+  /* ---------- 1) จำการค้นหาล่าสุด ---------- */
+  try {
+    if (form && subj && room && sid) {
+      var store = {
+        get: function () { try { return JSON.parse(localStorage.getItem(KEY) || 'null'); } catch (e) { return null; } },
+        set: function (v) { try { localStorage.setItem(KEY, JSON.stringify(v)); } catch (e) {} },
+        del: function () { try { localStorage.removeItem(KEY); } catch (e) {} }
+      };
+      var card = form.parentNode;
+      var forget = document.createElement('button');
+      forget.type = 'button'; forget.id = 'su-forget'; forget.style.display = 'none';
+      forget.textContent = 'จำข้อมูลไว้ในเครื่องนี้แล้ว · ไม่ใช่ฉัน? ล้างข้อมูล';
+      card.appendChild(forget);
+      var showForget = function (on) { forget.style.display = on ? 'block' : 'none'; };
+      var fire = function (el, t) { el.dispatchEvent(new Event(t, { bubbles: true })); };
+      var setSel = function (sel, v) {
+        for (var i = 0; i < sel.options.length; i++) if (sel.options[i].value === v) { sel.value = v; fire(sel, 'change'); return true; }
+        return false;
+      };
+
+      var saved = store.get();
+      if (saved && saved.i && !sid.value) {
+        showForget(true);
+        setSel(subj, saved.s);
+        var tries = 0;
+        (function fill() {
+          var okRoom = setSel(room, saved.r);
+          if (!okRoom && tries++ < 10) return setTimeout(fill, 350);
+          if (!sid.value) { sid.value = saved.i; fire(sid, 'input'); }
+        })();
+      }
+
+      var save = function () {
+        if (!sid.value.trim()) return;
+        store.set({ s: subj.value, r: room.value, i: sid.value.trim() });
+        showForget(true);
+      };
+      if (results) new MutationObserver(function () { if (!results.classList.contains('hidden')) save(); })
+        .observe(results, { attributes: true, attributeFilter: ['class'] });
+
+      forget.addEventListener('click', function () {
+        store.del(); sid.value = ''; fire(sid, 'input'); showForget(false);
+        toast('ล้างข้อมูลที่จำไว้แล้ว');
+      });
+    }
+  } catch (e) {}
+
+  /* ---------- 2) แจ้งผลเมื่อรหัสไม่ถูกต้อง ---------- */
+  try {
+    if (errBox) new MutationObserver(function () {
+      if (errBox.classList.contains('hidden')) return;
+      var p = errBox.querySelector('p'), t = p ? p.textContent.trim() : '';
+      toast(!t || t.indexOf('ไม่พบ') > -1 ? 'ไม่พบข้อมูล ลองตรวจสอบวิชา ห้อง และรหัสนักเรียนอีกครั้ง' : t, 'warn');
+    }).observe(errBox, { attributes: true, attributeFilter: ['class'] });
+  } catch (e) {}
+
+  /* ---------- 3) อัปเดตล่าสุด + ดึงลงเพื่อรีเฟรช ---------- */
+  var lastUpdate = 0, refreshing = false;
+  var updEl = null;
+  function ago() {
+    if (!lastUpdate) return '';
+    var m = Math.floor((Date.now() - lastUpdate) / 60000);
+    if (m < 1) return 'อัปเดตเมื่อสักครู่';
+    if (m < 60) return 'อัปเดตล่าสุด ' + m + ' นาทีที่แล้ว';
+    return 'อัปเดตล่าสุด ' + Math.floor(m / 60) + ' ชั่วโมงที่แล้ว';
+  }
+  function tick() { if (updEl) updEl.textContent = ago(); }
+  function markFresh() {
+    lastUpdate = Date.now(); tick();
+    if (refreshing) { refreshing = false; toast('อัปเดตข้อมูลแล้ว', 'ok'); }
+  }
+  function doRefresh() {
+    if (!form || (loading && !loading.classList.contains('hidden'))) return;
+    refreshing = true;
+    setTimeout(function () { refreshing = false; }, 25000);
+    if (form.requestSubmit) form.requestSubmit(); else { var b = form.querySelector('[type="submit"]'); if (b) b.click(); }
+  }
+  try {
+    var g1 = document.querySelector('.su-grp[data-g="1"]');
+    if (g1) { updEl = document.createElement('span'); updEl.className = 'su-upd'; g1.appendChild(updEl); }
+    setInterval(tick, 30000);
+    var check = function () {
+      setTimeout(function () {
+        if (results && !results.classList.contains('hidden') && (!errBox || errBox.classList.contains('hidden')) &&
+            (!loading || loading.classList.contains('hidden'))) markFresh();
+      }, 150);
+    };
+    if (loading) new MutationObserver(function () { if (loading.classList.contains('hidden')) check(); })
+      .observe(loading, { attributes: true, attributeFilter: ['class'] });
+    if (results) new MutationObserver(function () { if (!results.classList.contains('hidden')) check(); })
+      .observe(results, { attributes: true, attributeFilter: ['class'] });
+  } catch (e) {}
+
+  try {
+    var ptr = document.createElement('div');
+    ptr.id = 'su-ptr'; ptr.textContent = 'ดึงลงเพื่อรีเฟรช';
+    document.body.appendChild(ptr);
+    var y0 = null, ready = false;
+    var blocked = function (t) {
+      return !results || results.classList.contains('hidden') || isTeacher() ||
+        (loading && !loading.classList.contains('hidden')) ||
+        (t.closest && t.closest('#pending-work-modal,#main-menu,select,input,textarea'));
+    };
+    document.addEventListener('touchstart', function (e) {
+      y0 = (e.touches.length === 1 && window.pageYOffset <= 0 && !blocked(e.target)) ? e.touches[0].clientY : null;
+      ready = false;
+    }, { passive: true });
+    document.addEventListener('touchmove', function (e) {
+      if (y0 === null) return;
+      var dy = e.touches[0].clientY - y0;
+      if (dy <= 8 || window.pageYOffset > 0) { ptr.className = ''; ready = false; return; }
+      ready = dy >= 90;
+      ptr.textContent = ready ? 'ปล่อยเพื่อรีเฟรช' : 'ดึงลงเพื่อรีเฟรช';
+      ptr.className = 'is-on' + (ready ? ' is-ready' : '');
+      ptr.style.setProperty('--pull', Math.min(dy, 120) * 0.35 + 'px');
+    }, { passive: true });
+    var endPull = function () {
+      ptr.className = '';
+      if (ready) doRefresh();
+      y0 = null; ready = false;
+    };
+    document.addEventListener('touchend', endPull, { passive: true });
+    document.addEventListener('touchcancel', endPull, { passive: true });
+  } catch (e) {}
+
+  /* ---------- 5) การ์ดต้อนรับ: ตัวอักษรแรก + ตัวเลขสรุป ---------- */
+  try {
+    var info = document.querySelector('[data-template-id="info-card"]');
+    var nameEl = $('student-name');
+    if (info && nameEl) {
+      var av = info.querySelector('.rounded-full');
+      if (av) av.classList.add('su-av');
+      var setAv = function () {
+        if (!av) return;
+        var n = (nameEl.textContent || '').trim()
+          .replace(/^(ด\.ช\.|ด\.ญ\.|น\.ส\.|เด็กชาย|เด็กหญิง|นางสาว|นาย|นาง|Mr\.?|Miss|Mrs\.?)\s*/i, '');
+        var m = /[ก-ฮA-Za-z]/.exec(n);
+        av.textContent = m ? m[0].toUpperCase() : '';
+        if (!m) av.innerHTML = '<i data-lucide="user" style="width:20px;height:20px;color:#fff;"></i>';
+      };
+      new MutationObserver(setAv).observe(nameEl, { childList: true, characterData: true, subtree: true });
+      setAv();
+
+      var box = document.createElement('div');
+      box.id = 'su-stats'; info.appendChild(box);
+      var last = '';
+      var tile = function (cls, num, small, label) {
+        var d = document.createElement('div'); d.className = 'su-stat ' + cls;
+        var b = document.createElement('b'); b.textContent = num;
+        if (small) { var s = document.createElement('small'); s.textContent = small; b.appendChild(s); }
+        var l = document.createElement('span'); l.textContent = label;
+        d.appendChild(b); d.appendChild(l); return d;
+      };
+      var stats = function () {
+        var sm = $('summary-section'), ex = $('exam-section');
+        var t1 = sm ? sm.textContent.replace(/\s+/g, ' ') : '', t2 = ex ? ex.textContent.replace(/\s+/g, ' ') : '';
+        var a = /ส่งแล้ว\s*(\d+)\s*งาน/.exec(t1), b = /ยังไม่ส่ง\s*(\d+)\s*งาน/.exec(t1);
+        var c = /รวมคะแนน\s*([\d.,]+)\s*เต็ม\s*([\d.,]+)/.exec(t2);
+        var key = [a && a[1], b && b[1], c && c[1], c && c[2]].join('|');
+        if (key === last) return; last = key;
+        box.textContent = '';
+        if (a) box.appendChild(tile('is-ok', a[1], '', 'ส่งแล้ว (งาน)'));
+        if (b) box.appendChild(tile(+b[1] > 0 ? 'is-bad' : 'is-zero', b[1], '', 'ค้างส่ง (งาน)'));
+        if (c) box.appendChild(tile('is-score', c[1], ' / ' + parseFloat(c[2]), 'คะแนนรวม'));
+        box.style.display = box.children.length ? 'grid' : 'none';
+      };
+      ['summary-section', 'exam-section'].forEach(function (id) {
+        var el = $(id);
+        if (el) new MutationObserver(stats).observe(el, { childList: true, characterData: true, subtree: true });
+      });
+      stats();
+    }
+  } catch (e) {}
+
+  /* ---------- 8) ขยายพื้นที่กดให้ถึง 44px โดยไม่เปลี่ยนหน้าตา ---------- */
+  try {
+    var pend = null;
+    var tapRun = function () {
+      pend = null;
+      var els = document.querySelectorAll('button,[role="button"],a.canva-button');
+      for (var i = 0; i < els.length; i++) {
+        var el = els[i];
+        if (el.classList.contains('su-tap') || el.closest('#su-nav')) continue;
+        var r = el.getBoundingClientRect();
+        if (r.height < 1 || r.height >= 44 || r.width < 26) continue;
+        if (getComputedStyle(el).position !== 'static') continue;
+        el.style.setProperty('--su-ext', ((44 - r.height) / 2).toFixed(1) + 'px');
+        el.classList.add('su-tap');
+      }
+    };
+    var tapSoon = function () { if (!pend) pend = setTimeout(tapRun, 400); };
+    new MutationObserver(tapSoon).observe(document.body, { childList: true, subtree: true });
+    document.addEventListener('click', tapSoon, true);
+    window.addEventListener('load', tapSoon);
+    setInterval(tapRun, 4000);
+    tapSoon();
+  } catch (e) {}
+
+  /* ---------- 10) แจ้งเมื่อเน็ตหลุด ---------- */
+  try {
+    var bar = document.createElement('div');
+    bar.id = 'su-offline'; bar.setAttribute('role', 'status');
+    document.body.appendChild(bar);
+    var hideT = null;
+    var setNet = function (on) {
+      clearTimeout(hideT);
+      if (!on) { bar.textContent = 'ไม่มีการเชื่อมต่ออินเทอร์เน็ต'; bar.className = 'is-on'; }
+      else if (bar.classList.contains('is-on')) {
+        bar.textContent = 'กลับมาออนไลน์แล้ว'; bar.className = 'is-on is-back';
+        hideT = setTimeout(function () { bar.className = ''; }, 2200);
+      }
+    };
+    window.addEventListener('offline', function () { setNet(false); });
+    window.addEventListener('online', function () { setNet(true); });
+    if (navigator.onLine === false) setNet(false);
   } catch (e) {}
 })();
 </script>
