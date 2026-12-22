@@ -1,5 +1,10 @@
+/* ฟอนต์ประจำระบบ: ตัวไทย Loma + ตัวเลข/อังกฤษ Liberation Sans (ไฟล์อยู่ในโฟลเดอร์ fonts) */
+@font-face{font-family:'AppFont';font-style:normal;font-weight:100 500;font-display:swap;src:url(fonts/th-400.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200B-200D,U+25CC}
+@font-face{font-family:'AppFont';font-style:normal;font-weight:600 900;font-display:swap;src:url(fonts/th-700.woff2) format('woff2');unicode-range:U+0E01-0E5B,U+200B-200D,U+25CC}
+@font-face{font-family:'AppFont';font-style:normal;font-weight:100 500;font-display:swap;src:url(fonts/latin-400.woff2) format('woff2');unicode-range:U+0020-007E,U+00A0-00FF,U+2010-2027,U+2030-203A,U+20AC,U+2190-2193,U+2212}
+@font-face{font-family:'AppFont';font-style:normal;font-weight:600 900;font-display:swap;src:url(fonts/latin-700.woff2) format('woff2');unicode-range:U+0020-007E,U+00A0-00FF,U+2010-2027,U+2030-203A,U+20AC,U+2190-2193,U+2212}
 html, body { touch-action: pan-y; }
-    body { font-family: 'Mitr', sans-serif; font-size: 14px; line-height: 1.5; }
+    body { font-family: 'AppFont', sans-serif; font-size: 14px; line-height: 1.5; }
     h1[data-template-id="main-title"] { font-size: clamp(21px, 5.5vw, 25px); line-height: 1.25; }
     #subtitle { font-size: 14px; }
     .website-stats .stats-number { font-size: clamp(18px, 4.5vw, 22px); }
@@ -17,11 +22,11 @@ html, body { touch-action: pan-y; }
     .studentPopup-body { padding: 1.35rem 1.35rem 1.2rem; }
     .studentPopup-icon { display: grid; place-items: center; width: 2.75rem; height: 2.75rem; border-radius: 999px; background: #f1eafe; color: #7c3aed; }
     .studentPopup-value { margin-top: 1rem; padding: 1rem; border-radius: .9rem; background: #fff8e7; color: #7c2d12; font-size: clamp(1.1rem, 4vw, 1.45rem); font-weight: 600; line-height: 1.45; text-align: center; white-space: pre-wrap; overflow-wrap: anywhere; }
-    .studentPopup-ack { width: 100%; margin-top: 1rem; border: 0; border-radius: .8rem; background: #7c3aed; color: #fff; padding: .75rem 1rem; font: 500 1rem 'Mitr', sans-serif; cursor: pointer; transition: background .2s, transform .2s; }
+    .studentPopup-ack { width: 100%; margin-top: 1rem; border: 0; border-radius: .8rem; background: #7c3aed; color: #fff; padding: .75rem 1rem; font: 500 1rem 'AppFont', sans-serif; cursor: pointer; transition: background .2s, transform .2s; }
     .studentPopup-ack:hover, .studentPopup-ack:focus-visible { background: #6d28d9; transform: translateY(-1px); outline: 3px solid #c4b5fd; outline-offset: 2px; }
     @keyframes studentPopupIn { from { opacity: 0; transform: translateY(12px) scale(.98); } to { opacity: 1; transform: translateY(0) scale(1); } }
-    .website-stats { width: 100%; padding: 10px 4px; box-sizing: border-box; font-family: 'Mitr', sans-serif; color: #263445; }
-    .stats-header { margin-bottom: 10px; }.stats-title { font-size: 16px; font-weight: 600; margin-bottom: 2px; }.stats-subtitle { font-size: 10px; color: #7b8794; }.stats-toggle { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 8px; margin: 4px 0; border: 1px solid #dfd1b5; border-radius: 8px; background: rgba(255,251,235,.72); color: #59677a; font: 600 13px 'Mitr', sans-serif; text-align: left; cursor: pointer; transition: background .2s, color .2s; } #stats-title-toggle { border: 0; background: transparent; padding-left: 0; padding-right: 0; cursor: default; } #stats-room-toggle { margin-top: 22px; } #stats-overview .stats-card { border: 0; box-shadow: none; background: transparent; }.stats-toggle:hover, .stats-toggle:focus-visible { background: rgba(255,251,235,.9); color: #6d28d9; outline: 2px solid #a78bfa; outline-offset: 2px; }.stats-more { padding: 3px 7px; border: 1px solid #8b5cf6; border-radius: 5px; color: #6d28d9; font-size: 10px; white-space: nowrap; }.stats-details { scroll-margin-top: 12px; }.stats-options { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }.stats-options button { border: 0; background: transparent; color: #59677a; padding: 3px 4px; cursor: pointer; font: 500 11px 'Mitr', sans-serif; text-decoration: underline; }.stats-options button:hover, .stats-options button:focus-visible { color: #6d28d9; outline: 2px solid #c4b5fd; outline-offset: 2px; }
+    .website-stats { width: 100%; padding: 10px 4px; box-sizing: border-box; font-family: 'AppFont', sans-serif; color: #263445; }
+    .stats-header { margin-bottom: 10px; }.stats-title { font-size: 16px; font-weight: 600; margin-bottom: 2px; }.stats-subtitle { font-size: 10px; color: #7b8794; }.stats-toggle { width: 100%; display: flex; align-items: center; justify-content: space-between; gap: 10px; padding: 10px 8px; margin: 4px 0; border: 1px solid #dfd1b5; border-radius: 8px; background: rgba(255,251,235,.72); color: #59677a; font: 600 13px 'AppFont', sans-serif; text-align: left; cursor: pointer; transition: background .2s, color .2s; } #stats-title-toggle { border: 0; background: transparent; padding-left: 0; padding-right: 0; cursor: default; } #stats-room-toggle { margin-top: 22px; } #stats-overview .stats-card { border: 0; box-shadow: none; background: transparent; }.stats-toggle:hover, .stats-toggle:focus-visible { background: rgba(255,251,235,.9); color: #6d28d9; outline: 2px solid #a78bfa; outline-offset: 2px; }.stats-more { padding: 3px 7px; border: 1px solid #8b5cf6; border-radius: 5px; color: #6d28d9; font-size: 10px; white-space: nowrap; }.stats-details { scroll-margin-top: 12px; }.stats-options { display: flex; flex-wrap: wrap; gap: 8px; margin: 8px 0 10px; }.stats-options button { border: 0; background: transparent; color: #59677a; padding: 3px 4px; cursor: pointer; font: 500 11px 'AppFont', sans-serif; text-decoration: underline; }.stats-options button:hover, .stats-options button:focus-visible { color: #6d28d9; outline: 2px solid #c4b5fd; outline-offset: 2px; }
     #main-menu [data-template-id], #main-menu [data-section], #main-menu [data-room-filter], #main-menu > button { transition: background .18s ease, color .18s ease; }
     /* Menu items stay neutral until JavaScript marks exactly one item active. */
     #main-menu [data-template-id]:not(.menu-active), #main-menu [data-section]:not(.menu-active), #main-menu [data-room-filter]:not(.menu-active), #main-menu > button:not(.menu-active) { background: transparent !important; color: #374151 !important; border-radius: 0.5rem; }
@@ -100,7 +105,7 @@ nav[data-template-id="top-navigation"],
   border-radius: 12px;
   background: #7c3aed;
   color: #fff;
-  font: 500 14px 'Mitr', sans-serif;
+  font: 500 14px 'AppFont', sans-serif;
   box-shadow: 0 4px 12px rgba(73,48,120,.2);
   cursor: pointer;
 }
@@ -138,7 +143,7 @@ nav[data-template-id="top-navigation"],
   border-radius: 22px;
   background: #fff;
   box-shadow: 0 15px 50px rgba(0,0,0,.2);
-  font-family: 'Mitr', sans-serif;
+  font-family: 'AppFont', sans-serif;
   animation: studentPopupIn .25s ease;
 }
 
@@ -192,7 +197,7 @@ nav[data-template-id="top-navigation"],
   border: 1px solid #ddd6fe;
   border-radius: 10px;
   outline: none;
-  font: 14px 'Mitr', sans-serif;
+  font: 14px 'AppFont', sans-serif;
 }
 
 .teacher-login-box input:focus {
@@ -208,7 +213,7 @@ nav[data-template-id="top-navigation"],
   border-radius: 11px;
   background: #7c3aed;
   color: #fff;
-  font: 500 15px 'Mitr', sans-serif;
+  font: 500 15px 'AppFont', sans-serif;
   cursor: pointer;
 }
 
@@ -1243,7 +1248,7 @@ body.teacher-mode #contact-teacher {
 #teacher-dashboard button,
 #teacher-dashboard input,
 #teacher-dashboard select {
-  font-family: 'Mitr', sans-serif;
+  font-family: 'AppFont', sans-serif;
 }
 #teacher-dashboard { line-height: 1.55; }
 
@@ -1278,11 +1283,11 @@ body.teacher-mode #contact-teacher {
 }
 
 /* ==========================================
-   ใช้ฟอนต์ Mitr เหมือนกันทั้งระบบ
+   ใช้ฟอนต์ AppFont เหมือนกันทั้งระบบ
    ========================================== */
 html, body, body *,
 body input::placeholder {
-  font-family: 'Mitr', sans-serif !important;
+  font-family: 'AppFont', sans-serif !important;
 }
 
 /* ==========================================
@@ -1756,20 +1761,20 @@ body.exam-active{overflow:hidden}
 
 #teacher-sidebar{display:none}
 #teacher-dashboard.has-sidebar #teacher-sidebar{display:flex}
-#teacher-sidebar{position:fixed;top:0;left:0;bottom:0;width:272px;box-sizing:border-box;z-index:30;background:#2e1065;padding:28px 18px;flex-direction:column;gap:24px;overflow-y:auto;font-family:'Mitr',sans-serif}
+#teacher-sidebar{position:fixed;top:0;left:0;bottom:0;width:272px;box-sizing:border-box;z-index:30;background:#2e1065;padding:28px 18px;flex-direction:column;gap:24px;overflow-y:auto;font-family:'AppFont',sans-serif}
 #teacher-sidebar .ts-brand{padding:0 10px}
 #teacher-sidebar .ts-brand b{display:block;font-size:20px;font-weight:500;color:#fff}
 #teacher-sidebar .ts-brand span{display:block;margin-top:4px;font-size:13px;color:#c4b5fd;font-weight:300}
 #teacher-sidebar nav{display:flex;flex-direction:column;gap:22px}
 #teacher-sidebar .ts-group{display:flex;flex-direction:column;gap:4px}
 #teacher-sidebar .ts-group-title{margin:0 0 4px;padding:0 10px;font-size:12px;color:#c4b5fd}
-#teacher-sidebar .ts-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;box-sizing:border-box;border:0;border-radius:12px;background:transparent;color:#ece4ff;padding:10px 14px;font:300 15px 'Mitr',sans-serif;text-align:left;cursor:pointer}
+#teacher-sidebar .ts-item{display:flex;align-items:center;justify-content:space-between;gap:8px;width:100%;min-height:44px;box-sizing:border-box;border:0;border-radius:12px;background:transparent;color:#ece4ff;padding:10px 14px;font:300 15px 'AppFont',sans-serif;text-align:left;cursor:pointer}
 #teacher-sidebar .ts-item:hover{background:rgba(255,255,255,.08)}
 #teacher-sidebar .ts-item[aria-current="page"]{background:#5b21b6;color:#fff;font-weight:500;box-shadow:inset 4px 0 0 #ddd6fe}
 #teacher-sidebar .ts-badge{background:#fde68a;color:#713f12;border-radius:999px;padding:1px 9px;font-size:12px;font-weight:500}
 #teacher-sidebar .ts-badge.hidden{display:none}
 #teacher-sidebar .ts-foot{margin-top:auto;padding:0 10px}
-#teacher-sidebar .ts-logout{width:100%;min-height:44px;background:transparent;color:#fff;border:1.5px solid #a78bfa;border-radius:12px;padding:10px 14px;font:300 14px 'Mitr',sans-serif;text-align:left;cursor:pointer}
+#teacher-sidebar .ts-logout{width:100%;min-height:44px;background:transparent;color:#fff;border:1.5px solid #a78bfa;border-radius:12px;padding:10px 14px;font:300 14px 'AppFont',sans-serif;text-align:left;cursor:pointer}
 #teacher-sidebar .ts-logout:hover{background:rgba(255,255,255,.08)}
 #teacher-dashboard.has-sidebar > div{margin-left:272px;margin-right:0;width:auto;max-width:none;padding-left:36px;padding-right:36px}
 #teacher-dashboard.has-sidebar #teacher-dashboard-logout{display:none}
@@ -2792,3 +2797,13 @@ body:not(.teacher-mode) #summary-section #su-history{grid-column:1/-1;grid-row:5
 #teacher-dashboard .ts-table{width:100%;min-width:max-content}
 #teacher-dashboard .ts-table th,#teacher-dashboard .ts-table td{white-space:nowrap!important}
 #teacher-dashboard .ts-table td:first-child{padding-right:1rem}
+
+/* แก้จากการทดสอบในเบราว์เซอร์จริง: การ์ดสรุปเรียงตัวเลข-ชื่อ-หน่วยในบรรทัดเดียว */
+body:not(.teacher-mode) #summary-section #summary-cards>*{flex-direction:row!important;flex-wrap:nowrap!important;align-items:baseline!important;white-space:nowrap;min-height:0!important}
+body:not(.teacher-mode) #summary-section #summary-cards>*>*{display:inline!important;margin:0!important;line-height:1.2}
+/* แถบสีซ้ายของการ์ดงาน: ใช้เงาด้านในแทนเส้นขอบหนา เพื่อไม่ให้ขอบโค้งเป็นรูปเสี้ยว */
+#assignment-grid>[data-name]{border-left-width:1px!important;box-shadow:inset 6px 0 0 #ef4444!important;padding-left:18px!important}
+#assignment-grid>[data-name].border-green-500{box-shadow:inset 6px 0 0 #22c55e!important}
+#assignment-grid>[data-name].border-yellow-500{box-shadow:inset 6px 0 0 #f59e0b!important}
+#assignment-grid>[data-name].border-red-500{box-shadow:inset 6px 0 0 #ef4444!important}
+#assignment-grid>[data-name],#assignment-grid>[data-name].border-green-500,#assignment-grid>[data-name].border-red-500,#assignment-grid>[data-name].border-yellow-500{border-left-color:#ede9fe!important}
