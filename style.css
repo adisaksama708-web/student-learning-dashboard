@@ -2730,3 +2730,37 @@ body:not(.teacher-mode) #results>.su-grp{align-items:center;gap:12px;margin:10px
 body:not(.teacher-mode) #results>.su-grp::after{content:"";flex:1;height:1px;background:#e4defa}
 body:not(.teacher-mode) #results>.su-grp[data-g="2"],
 body:not(.teacher-mode) #results>.su-grp[data-g="3"]{margin-top:22px!important}
+
+/* ===== รอบ 13: เมนูข้างเรียงตามหน้าเนื้อหา / หน้ากำลังค้นหา / หน้าว่าง ===== */
+#main-menu #result-menu-items:not(.hidden){display:flex!important;flex-direction:column}
+#main-menu .menu-group[data-g="1"]{order:0;border-top:0;margin-top:0;padding-top:4px}
+#main-menu [data-section="info-card"]{order:1}
+#main-menu [data-section="announcements-section"]{order:2}
+#main-menu .menu-group[data-g="2"]{order:3}
+#main-menu #result-menu-items [data-filter="all"]{order:4}
+#main-menu #pending-work-menu-item{order:5}
+#main-menu #done-work-menu-item{order:6}
+#main-menu [data-section="summary-section"]{order:7}
+#main-menu #materials-menu-item{order:8}
+#main-menu .menu-group[data-g="3"]{order:9}
+#main-menu #online-exam-menu-item{order:10}
+#main-menu [data-section="exam-section"]{order:11}
+#main-menu [data-section="grade-section"]{order:12}
+#main-menu [data-section="all"]{order:13}
+
+/* กำลังค้นหา: กรอบการ์ดจางกะพริบ */
+.su-skel{display:flex;flex-direction:column;gap:12px;max-width:40rem;margin:0 auto 14px}
+.su-skel-card{border-radius:18px;background:linear-gradient(90deg,#efeafb 25%,#faf8ff 50%,#efeafb 75%);background-size:200% 100%;animation:suShim 1.4s ease-in-out infinite}
+@keyframes suShim{from{background-position:200% 0}to{background-position:-200% 0}}
+#loading p{font-size:14px}
+#su-slow{margin-top:14px}
+#su-slow p{color:#7c7596;margin-bottom:10px}
+#su-retry{min-height:42px;padding:0 22px;border-radius:999px;border:1px solid #c4b5fd;background:#f5f3ff;color:#5b21b6;font-size:14px;font-weight:400}
+@media (prefers-reduced-motion:reduce){.su-skel-card{animation:none}}
+
+/* หน้าว่างแบบสุภาพ */
+.su-empty{display:flex!important;flex-direction:column;align-items:center;gap:4px;padding:18px 8px!important;text-align:center;font-style:normal!important;color:#8b86a3}
+.su-empty-ic{display:grid;place-items:center;width:44px;height:44px;margin-bottom:6px;border-radius:14px;background:#f3efff;color:#7c3aed}
+.su-empty-ic svg,.su-empty-ic i{width:22px;height:22px;stroke:#7c3aed}
+.su-empty-t{font-size:14px;color:#5b5675;font-weight:400}
+.su-empty-s{font-size:12px;color:#8b86a3}
