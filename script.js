@@ -78,11 +78,16 @@ window.__SUPABASE_RPC = supabaseRpc;
     const today = new Date().toLocaleDateString("th-TH", { year: "numeric", month: "long", day: "numeric" });
 
     return '<!doctype html><html lang="th"><head><meta charset="utf-8"><title>' + esc(opts.title) + '</title>' +
-      '<link href="https://fonts.googleapis.com/css2?family=Mitr:wght@300;400;500&display=swap" rel="stylesheet">' +
       "<style>" +
+      (function () { var u = function (f) { return new URL("fonts/" + f, document.baseURI).href; };
+        var th = "U+0E01-0E5B,U+200B-200D,U+25CC", la = "U+0020-007E,U+00A0-00FF,U+2010-2027,U+2030-203A,U+20AC,U+2212";
+        return "@font-face{font-family:AppFont;font-weight:100 500;src:url(" + u("th-400.woff2") + ");unicode-range:" + th + "}" +
+          "@font-face{font-family:AppFont;font-weight:600 900;src:url(" + u("th-700.woff2") + ");unicode-range:" + th + "}" +
+          "@font-face{font-family:AppFont;font-weight:100 500;src:url(" + u("latin-400.woff2") + ");unicode-range:" + la + "}" +
+          "@font-face{font-family:AppFont;font-weight:600 900;src:url(" + u("latin-700.woff2") + ");unicode-range:" + la + "}"; })() +
       "@page{size:A4 " + (opts.landscape === false ? "portrait" : "landscape") + ";margin:8mm}" +
       "*{box-sizing:border-box;-webkit-print-color-adjust:exact;print-color-adjust:exact}" +
-      "body{margin:0;font-family:'Mitr','Sarabun','Noto Sans Thai',Tahoma,sans-serif;font-size:" + fontPt + "pt;color:#111}" +
+      "body{margin:0;font-family:AppFont,Tahoma,sans-serif;font-size:" + fontPt + "pt;color:#111}" +
       "h1{font-size:14pt;margin:0 0 2mm;font-weight:500}.sub{font-size:9pt;color:#444;margin:0 0 2mm}" +
       ".lgs{margin:0 0 3mm}.lg{display:inline-block;margin-right:4mm;font-size:8pt}" +
       ".lg i{display:inline-block;width:3.2mm;height:3.2mm;border:.3pt solid #666;margin-right:1.2mm;vertical-align:-.5mm}" +
@@ -7136,16 +7141,11 @@ document.addEventListener("keyup", function (event) {
   }
 });
 
-// ---- ความคืบหน้าส่วนตัว: ส่งช้า + งานค้างที่ใกล้ครบกำหนดที่สุด
+// ---- ความคืบหน้าส่วนตัว: งานค้างที่ใกล้ครบกำหนดที่สุด
 function renderProgressExtra(assignments) {
   const box = document.getElementById('progress-extra');
   if (!box) return;
   box.replaceChildren();
-
-  const late = assignments.filter(a => a.status === 'late').length;
-  const lateLine = document.createElement('p');
-  lateLine.textContent = late > 0 ? `ส่งช้า ${late} งาน` : 'ยังไม่มีงานที่ส่งช้า';
-  box.appendChild(lateLine);
 
   const pendingWithDue = assignments
     .filter(a => ['missing', 'absent'].includes(String(a.status || '').toLowerCase()) && daysUntil(a.dueDate) !== null)
