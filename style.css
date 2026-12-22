@@ -2764,3 +2764,6 @@ body:not(.teacher-mode) #results>.su-grp[data-g="3"]{margin-top:22px!important}
 .su-empty-ic svg,.su-empty-ic i{width:22px;height:22px;stroke:#7c3aed}
 .su-empty-t{font-size:14px;color:#5b5675;font-weight:400}
 .su-empty-s{font-size:12px;color:#8b86a3}
+
+/* หัวกลุ่ม (ข้อมูลของฉัน / งานและเอกสาร / ผลการเรียน) แสดงเฉพาะตอนกด "หน้าหลัก" หรือ "แสดงทั้งหมด" */
+#results:has([data-template-id="info-card"].hidden)>.su-grp{display:none!important}
