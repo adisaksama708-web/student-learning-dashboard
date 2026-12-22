@@ -985,7 +985,10 @@
     T.loadingList = true;
     return Promise.all([
       rpc("teacher_get_exams"),
-      sb ? sb.from("exam_submissions").select("assignment_id, status, tab_leave_count") : Promise.resolve({ data: [] })
+      rpc("teacher_get_exam_stats").then(function (d) { return { data: d || [] }; }).catch(function () {
+        /* ยังไม่ได้สร้างฟังก์ชันบนเซิร์ฟเวอร์: ใช้วิธีเดิมชั่วคราว (จะอ่านไม่ได้หลังปิดสิทธิ์อ่านสาธารณะ) */
+        return sb ? sb.from("exam_submissions").select("assignment_id, status, tab_leave_count") : { data: [] };
+      })
     ]).then(function (res) {
       var rawExams = res[0] || [];
       var subs = (res[1] && res[1].data) || [];
@@ -1631,31 +1634,12 @@
 
     loadRooms().then(function () { return pollMonitor(true); });
 
-    if (sb) {
-      T.monitorChannel = sb.channel("exam-monitor-" + assignId)
-        .on("postgres_changes", {
-          event: "*",
-          schema: "public",
-          table: "exam_submissions",
-          filter: "assignment_id=eq." + assignId
-        }, function () {
-          if (T.monitorId === assignId) pollMonitor(false);
-        })
-        .on("postgres_changes", {
-          event: "INSERT",
-          schema: "public",
-          table: "exam_tab_logs",
-          filter: "assignment_id=eq." + assignId
-        }, function () {
-          if (T.monitorId === assignId) pollMonitor(false);
-        })
-        .subscribe();
-    }
+    /* เลิกใช้ Realtime อ่านตารางตรง (ต้องเปิดสิทธิ์อ่านสาธารณะ) ใช้การดึงข้อมูลซ้ำทุก 5 วินาทีแทน */
 
     T.pollTimer = setInterval(function () {
       if (document.hidden || T.monitorId !== assignId) return;
       pollMonitor(false);
-    }, 15000);
+    }, 5000);
   }
 
   function buildMonitorRows(raw) {
