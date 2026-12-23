@@ -570,6 +570,15 @@
     var ttl = el("h1", "ts-topbar-title", "");
     ttl.id = "ts-topbar-title";
     topbar.appendChild(ttl);
+    // ปุ่มออกจากระบบบนแถบบน (แสดงเฉพาะมือถือ เพราะปุ่มในแถบเมนูแนวนอนอยู่ท้ายสุดมองไม่เห็น)
+    var tlo = el("button", "ts-top-logout", "ออกจากระบบ");
+    tlo.type = "button";
+    tlo.id = "ts-top-logout";
+    tlo.addEventListener("click", function () {
+      var out = document.getElementById("teacher-dashboard-logout");
+      if (out) out.click();
+    });
+    topbar.appendChild(tlo);
     dash.insertBefore(topbar, dash.firstChild);
     function applyCollapsed(c) {
       dash.classList.toggle("ts-collapsed", c);
