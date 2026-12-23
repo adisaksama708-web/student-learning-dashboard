@@ -2849,3 +2849,31 @@ body:not(.teacher-mode) #summary-section #summary-cards>*>*{display:inline!impor
 @media (max-width:1023px){
   #teacher-dashboard :is(.tt-sub,.tex-empty,.teacher-card-head p,.tt-note){text-wrap:balance}
 }
+
+/* หน้าข้อสอบของครู (มือถือ): ช่องติ๊กอยู่แถวเดียวกับข้อความ และรายการไม่ตัดบรรทัด */
+@media (max-width:1023px){
+  #teacher-exam-panel .tex-check{flex-direction:row!important;align-items:center!important;gap:.6rem!important}
+  #teacher-exam-panel .tex-check input[type=checkbox]{width:20px!important;height:20px;flex:none;margin:0}
+  #teacher-dashboard #teacher-exam-panel .tex-title{font-size:12.5px!important;font-weight:600!important;color:#2e1065!important;white-space:nowrap;overflow:hidden;text-overflow:ellipsis;max-width:100%}
+  #teacher-dashboard #teacher-exam-panel .tex-info{min-width:0}
+  #teacher-dashboard #teacher-exam-panel .tex-meta{white-space:nowrap;overflow-x:auto;scrollbar-width:none;max-width:100%}
+  #teacher-dashboard #teacher-exam-panel .tex-actions{flex-wrap:wrap!important;gap:.4rem}
+  #teacher-dashboard #teacher-exam-panel .tex-actions .tex-btn{flex:none;padding:.35rem .75rem;white-space:nowrap}
+}
+
+/* ประวัติการเข้าดูของนักเรียน (มือถือ): ขนาดเท่าหน้าอื่น ตารางไม่ตัดบรรทัด */
+@media (max-width:1023px){
+  #teacher-dashboard #teacher-viewlog-card h2{font-size:14.4px!important;font-weight:600!important;white-space:nowrap}
+  #teacher-dashboard #teacher-viewlog-card :is(p,span,td,th,button,select,input,label){font-size:11.52px!important}
+  #teacher-dashboard #teacher-viewlog-card :is(th,td,button){white-space:nowrap!important}
+  #teacher-dashboard #teacher-viewlog-card :is(th,td){padding:.5rem .7rem}
+  #teacher-dashboard #teacher-viewlog-card table{min-width:max-content}
+  #teacher-dashboard #teacher-viewlog-card :is(select,input){min-height:38px;padding:.3rem .7rem}
+}
+@media (max-width:1023px){
+  #teacher-dashboard #teacher-viewlog-card td button{min-height:30px;padding:.2rem .7rem}
+}
+@media (max-width:1023px){
+  .oe-dialog.tex-grade table{display:block;overflow-x:auto;max-width:100%;white-space:nowrap;scrollbar-width:none}
+  .oe-dialog.tex-grade :is(th,td){white-space:nowrap!important;font-size:11.5px!important;padding:.45rem .6rem}
+}
