@@ -603,6 +603,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
       (popupShow === undefined ? true : popupShowIsTrue(popupShow));
 
     currentStudentHasScorePopup = studentPopupHasValue;
+    window.ScorePass.popup(null); // ล้างป้ายของนักเรียนคนก่อน
 
     if (studentPopupHasValue) {
       studentPopupScoreOpen = true;
@@ -649,6 +650,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
     let scoreFulls = new Map();
     let totalFromRoom = null;
     let totalFull = null;
+    let passMarks = {};
     try {
       const visRes = await supabaseRpc('dash_get_score_visibility', {
         p_subject: subject,
@@ -657,6 +659,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
       if (visRes && Array.isArray(visRes.hidden)) {
         scoreOrder = readScoreOrder(visRes.hidden);
         scoreFulls = window.ScoreFull.read(visRes.hidden);
+        passMarks = window.RoomKV.read(visRes.hidden, 'passmark') || {};
         totalFromRoom = window.ScoreTotals.forStudent(visRes.hidden, subject, room, studentId);
         totalFull = window.ScoreTotals.fullOf(visRes.hidden);
         visRes.hidden.forEach(t => {
@@ -669,6 +672,7 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
         });
       }
     } catch (e) {}
+    if (studentPopupHasValue) window.ScorePass.popup(passMarks, popupTitle, popupValue);
 
     const grid = document.getElementById('assignment-grid');
     grid.innerHTML = '';
@@ -892,6 +896,13 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
           eCard.style.alignItems = 'center';
           eCard.style.justifyContent = 'space-between';
           eCard.innerHTML = `<p class="font-semibold text-gray-800">${e.name}</p><p class="font-bold text-purple-600" style="font-size:1.6rem;line-height:1.1">${fmt2(e.score)}${totalFull ? `<span style="margin-left:.4rem;font-size:.75rem;font-weight:400;color:#6b7280;white-space:nowrap">เต็ม ${fmt2(totalFull)} คะแนน</span>` : ''}</p>`;
+          const totalPass = window.ScorePass.result(passMarks, e.name, e.score);
+          if (totalPass) {
+            eCard.style.flexWrap = 'wrap';
+            const line = window.ScorePass.badge(totalPass);
+            line.style.flexBasis = '100%';
+            eCard.appendChild(line);
+          }
           examGrid.appendChild(eCard);
           return;
         }
@@ -926,6 +937,8 @@ document.getElementById('search-form').addEventListener('submit', async (e) => {
             eCard.querySelector('.score-line').insertAdjacentElement('afterend', bar);
           }
         }
+        const pass = window.ScorePass.result(passMarks, e.name, e.score);
+        if (pass) eCard.appendChild(window.ScorePass.badge(pass));
         const numRe = /^-?\d+(\.\d+)?$/;
         const myScore = String(e.score).trim();
         const avgText = e.classAverage === null || e.classAverage === undefined ? '' : String(e.classAverage).trim();
@@ -1219,6 +1232,42 @@ window.RoomKV = (function () {
   }
   return { read: read, get: get, save: save, put: put, prime: prime, load: load, update: update };
 })();
+
+// ผ่าน/ไม่ผ่าน ของช่องคะแนน (ครูเลือกเองได้ทุกช่อง) เก็บเป็น {ชื่อช่อง: คะแนนผ่าน} ต่อห้อง (ใช้ RoomKV ชื่อ passmark)
+window.ScorePass = {
+  // คืน null = ไม่ต้องแสดงอะไร (ครูไม่ได้ตั้งเกณฑ์ หรือยังไม่มีคะแนนเป็นตัวเลข)
+  result: (marks, title, score) => {
+    const need = Number(marks && marks[String(title || '').trim()]);
+    const text = String(score == null ? '' : score).trim();
+    if (!(need > 0) || !/^-?\d+(\.\d+)?$/.test(text)) return null;
+    return { need: need, passed: Number(text) >= need };
+  },
+  badge: pass => {
+    const line = document.createElement('p');
+    line.style.cssText = 'margin-top:.35rem;display:flex;flex-wrap:wrap;align-items:center;gap:.4rem';
+    const tag = document.createElement('span');
+    tag.textContent = pass.passed ? 'ผ่าน' : 'ไม่ผ่าน';
+    tag.style.cssText = 'padding:.1rem .8rem;border-radius:999px;font-weight:600;' +
+      (pass.passed ? 'background:#dcfce7;color:#166534' : 'background:#fee2e2;color:#991b1b');
+    const need = document.createElement('span');
+    need.textContent = `เกณฑ์ผ่าน ${fmt2(pass.need)} คะแนน`;
+    need.style.cssText = 'font-size:.75rem;color:#6b7280';
+    line.append(tag, need);
+    return line;
+  },
+  // ป๊อปอัปคะแนน: หัวข้อป๊อปอัปคือชื่อช่องคะแนนที่ครูดึงมาส่ง
+  popup: (marks, title, value) => {
+    const old = document.getElementById('studentPopup-pass');
+    if (old) old.remove();
+    const pass = window.ScorePass.result(marks, title, value);
+    if (!pass) return;
+    const line = window.ScorePass.badge(pass);
+    line.id = 'studentPopup-pass';
+    line.style.justifyContent = 'center';
+    line.style.fontSize = '1.15rem';
+    document.getElementById('studentPopup-value').insertAdjacentElement('afterend', line);
+  }
+};
 
 // คะแนนเต็มของแต่ละช่องคะแนน เก็บเป็นรายการหนึ่งในตาราง visibility ของห้อง (นักเรียนอ่านได้)
 // รูปแบบ: __full__:<เวลา>:<JSON [[ชื่อช่อง, คะแนนเต็ม], ...]>
@@ -3720,6 +3769,72 @@ if (document.readyState === "loading") {
     });
   }
 
+  // บันทึกคะแนนผ่านของช่อง (value = null คือเอาออก) แล้วอ่านกลับจากเซิร์ฟเวอร์เพื่อยืนยัน
+  async function savePass(room, title, value) {
+    const key = String(title).trim();
+    await window.RoomKV.update(room, "passmark", function (m) {
+      if (value) m[key] = value; else delete m[key];
+    });
+    const vis = await supabaseRpc("dash_get_score_visibility", { p_subject: room.subject, p_room: String(room.room) });
+    const saved = window.RoomKV.read((vis && vis.hidden) || [], "passmark") || {};
+    if ((saved[key] || null) !== value) throw new Error("เซิร์ฟเวอร์ไม่ได้เก็บค่าไว้");
+  }
+
+  // ช่องติ๊ก "มีผ่าน/ไม่ผ่าน" + ช่องใส่คะแนนผ่าน บนการ์ดหัวข้อคะแนน
+  function buildPassRow(room, title) {
+    const key = String(title).trim();
+    let saved = Number((window.RoomKV.get(room, "passmark") || {})[key]) || null;
+    const box = document.createElement("div");
+    box.className = "score-card-full";
+    const tickLabel = document.createElement("label");
+    tickLabel.style.cssText = "display:flex;align-items:center;gap:.4rem;flex:1 1 100%;cursor:pointer";
+    const tick = document.createElement("input");
+    tick.type = "checkbox";
+    tick.checked = !!saved;
+    tick.style.cssText = "width:1.1rem;min-height:1.1rem;height:1.1rem;flex:none;margin:0;accent-color:#7c3aed";
+    tickLabel.append(tick, document.createTextNode("มีผ่าน/ไม่ผ่าน"));
+    const needLabel = document.createElement("label");
+    needLabel.style.cssText = "display:flex;align-items:center;gap:.5rem";
+    const need = document.createElement("input");
+    need.type = "number"; need.min = "0"; need.step = "any"; need.inputMode = "decimal";
+    need.placeholder = "ใส่";
+    need.value = saved || "";
+    need.setAttribute("aria-label", "คะแนนผ่านของ " + title);
+    needLabel.append(document.createTextNode("คะแนนผ่าน"), need);
+    needLabel.style.display = saved ? "flex" : "none";
+    const msg = document.createElement("small");
+    msg.setAttribute("aria-live", "polite");
+    box.append(tickLabel, needLabel, msg);
+    ["click", "keydown", "pointerdown"].forEach(function (ev) {
+      box.addEventListener(ev, function (e) { e.stopPropagation(); });
+    });
+
+    function say(text, color) { msg.textContent = text; msg.style.color = color; }
+    async function store(value) {
+      say("กำลังบันทึก...", "#6b7280");
+      try {
+        await savePass(room, title, value);
+        saved = value;
+        say(value ? "บันทึกแล้ว" : "เอาผ่าน/ไม่ผ่านออกแล้ว", "#15803d");
+      } catch (error) {
+        say("บันทึกไม่สำเร็จ ลองใหม่", "#b91c1c");
+      }
+    }
+    tick.addEventListener("change", function () {
+      needLabel.style.display = tick.checked ? "flex" : "none";
+      if (!tick.checked) { need.value = ""; store(null); return; }
+      say("ใส่คะแนนผ่าน", "#92400e");
+      need.focus();
+    });
+    need.addEventListener("keydown", function (e) { if (e.key === "Enter") need.blur(); });
+    need.addEventListener("change", function () {
+      const value = Number(need.value) > 0 ? Number(need.value) : null;
+      if (!value) say("ใส่คะแนนผ่านที่มากกว่า 0", "#b91c1c");
+      store(value).then(function () { if (!value) say("ใส่คะแนนผ่านที่มากกว่า 0", "#b91c1c"); });
+    });
+    return box;
+  }
+
   // ครั้งแรกที่เปิดห้องในรอบนี้ ให้เก็บ รวมคะแนน/เกรด ที่นักเรียนเห็นให้ตรงกับตารางเสมอ (ทำเงียบ ๆ เบื้องหลัง)
   const formulaSyncedRooms = new Set();
   async function loadTeacherScores() {
@@ -3738,6 +3853,7 @@ if (document.readyState === "loading") {
       // ลำดับบนเซิร์ฟเวอร์เป็นหลัก เพื่อให้ทุกเครื่องและหน้านักเรียนตรงกัน
       if (visRes && !visRes.failed) {
         window.ScoreFull.prime(room, visRes.hidden);
+        window.RoomKV.prime(room, visRes.hidden, "passmark");
         window.SumCfg.prime(room, visRes.hidden);
         if (!formulaSyncedRooms.has(syncKey)) {
           formulaSyncedRooms.add(syncKey);
@@ -4404,6 +4520,7 @@ if (document.readyState === "loading") {
           });
           fullRow.append(fullCap, fullIn, fullMsg);
           card.appendChild(fullRow);
+          card.appendChild(buildPassRow(room, col.title));
 
           const cardActions = document.createElement("div");
           cardActions.className = "score-card-actions";
@@ -4425,6 +4542,9 @@ if (document.readyState === "loading") {
             if (body.querySelector(".teacher-saving")) return alert("กำลังบันทึกอยู่ กรุณารอสักครู่");
             if (await deleteTeacherColumn("teacher_delete_score", room, col, "คะแนน", delBtn)) {
               try { await window.ScoreFull.set(room, col.title, null); } catch (e) {}
+              if ((window.RoomKV.get(room, "passmark") || {})[String(col.title).trim()]) {
+                try { await savePass(room, col.title, null); } catch (e) {}
+              }
               await loadTeacherScores();
             }
           });
@@ -4438,6 +4558,11 @@ if (document.readyState === "loading") {
               });
               try { await window.ScoreFull.rename(room, col.title, name.trim()); }
               catch (e) { alert("เปลี่ยนชื่อแล้ว แต่ย้ายคะแนนเต็มไม่สำเร็จ ใส่คะแนนเต็มที่การ์ดอีกครั้งนะ"); }
+              const passNeed = Number((window.RoomKV.get(room, "passmark") || {})[String(col.title).trim()]) || null;
+              if (passNeed) {
+                try { await savePass(room, name.trim(), passNeed); await savePass(room, col.title, null); }
+                catch (e) { alert("เปลี่ยนชื่อแล้ว แต่ย้ายคะแนนผ่านไม่สำเร็จ ติ๊กที่การ์ดอีกครั้งนะ"); }
+              }
               await loadTeacherScores();
             } catch (error) { showError(error); }
           });
