@@ -2813,3 +2813,39 @@ body:not(.teacher-mode) #summary-section #summary-cards>*>*{display:inline!impor
 /* เกรด: ไม่เพิ่มขนาด แต่ให้หนาขึ้นอีกนิด (ฟอนต์มีแค่ปกติ/หนา จึงใช้เส้นขอบบางๆ ช่วย) */
 #grade-content .text-3xl{-webkit-text-stroke:.9px currentColor;paint-order:stroke fill}
 #grade-content>div>p:first-child{-webkit-text-stroke:.35px currentColor}
+
+/* ==========================================
+   หน้าครูบนมือถือเท่านั้น (จอกว้างไม่เกิน 1023px)
+   - ปุ่มออกจากระบบบนแถบบน
+   - หน้าสถิติเชิงลึก / ตรวจสอบสำหรับครู / ข้อสอบออนไลน์ ใช้ขนาดตัวอักษรชุดเดียวกับหน้าแรก
+   - ไม่ตัดบรรทัด: หัวข้อ ป้าย ปุ่ม ตาราง เลื่อนแนวนอนแทน
+   ========================================== */
+.ts-top-logout{display:none}
+@media (max-width:1023px){
+  #teacher-dashboard .ts-top-logout{display:inline-flex;align-items:center;flex:none;margin-left:auto;min-height:34px;padding:.15rem .8rem;border-radius:999px;border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.12);color:#fff;font:400 .78rem 'AppFont',sans-serif;white-space:nowrap;cursor:pointer}
+  #teacher-dashboard .ts-top-logout:active{background:rgba(255,255,255,.28)}
+  #teacher-dashboard .ts-topbar-title{flex:0 1 auto;margin-right:.3rem}
+  #teacher-sidebar>.ts-foot{display:none!important}
+
+  /* ชุดขนาดเดียวกับหน้าแรก: หัวข้อ 14.4px / เนื้อหา 11.52px / รอง 10.56px */
+  #teacher-dashboard :is(#teacher-analytics-card,#teacher-review-card,#teacher-exam-panel) :is(p,span,li,td,th,label,small,strong,div,summary,a,b,i,em,dt,dd,button){font-size:11.52px!important;line-height:1.5!important}
+  #teacher-dashboard :is(#teacher-analytics-card,#teacher-review-card,#teacher-exam-panel) :is(h1,h2,h3,h4){font-size:14.4px!important;font-weight:600!important;line-height:1.35!important;white-space:nowrap}
+  #teacher-dashboard :is(#teacher-analytics-card,#teacher-review-card,#teacher-exam-panel) :is(button,.teacher-tool-button,.tex-btn,th,small,.analytics-note,.analytics-note-block,.tt-sub,.tt-note,.tt-badge,.tex-hint,.tex-meta,.tex-chip,.tex-empty,.class-empty,[class*="note"],[class*="badge"],[class*="hint"]){font-size:10.56px!important}
+  #teacher-dashboard :is(#teacher-analytics-card,#teacher-review-card,#teacher-exam-panel) :is(summary strong,.analytics-heading,.tex-title,.tex-block-head h3){font-size:14.4px!important}
+
+  /* ไม่ตัดบรรทัด */
+  #teacher-dashboard :is(#teacher-analytics-card,#teacher-review-card,#teacher-exam-panel) :is(summary,summary *,button,th,td,.tt-name,.tt-badge,.work-rate-title,.work-rate-value,.analytics-back){white-space:nowrap!important}
+  #teacher-dashboard :is(#teacher-analytics-card,#teacher-review-card,#teacher-exam-panel) :is(table,.analytics-table,.tex-table,.tex-sum-table){min-width:max-content;width:auto!important}
+  #teacher-dashboard :is(#teacher-analytics-card,#teacher-review-card,#teacher-exam-panel) :is(.analytics-table-wrap,.tex-table-wrap,.tt-list,.tt-body,details,summary){overflow-x:auto;-webkit-overflow-scrolling:touch;scrollbar-width:none}
+  #teacher-dashboard :is(#teacher-analytics-card,#teacher-review-card,#teacher-exam-panel) :is(.teacher-card-head,.tex-block-head,.tt-head){flex-wrap:wrap!important;gap:.5rem .8rem;align-items:center}
+  #teacher-dashboard :is(#teacher-review-card,#teacher-exam-panel) :is(.teacher-card-head,.tt-head)>*{min-width:0}
+  #teacher-dashboard :is(#teacher-analytics-card,#teacher-review-card,#teacher-exam-panel) :is(.analytics-table,.tex-table) :is(th,td){padding:.55rem .7rem}
+  #teacher-dashboard #teacher-analytics-card .work-rate-row{flex-wrap:nowrap}
+}
+@media (max-width:480px){
+  #teacher-dashboard .ts-topbar-brand{display:none!important}
+  #teacher-dashboard .ts-topbar-title{border-left:0!important;padding-left:.2rem;flex:1 1 auto;margin-right:0}
+}
+@media (max-width:1023px){
+  #teacher-dashboard :is(.tt-sub,.tex-empty,.teacher-card-head p,.tt-note){text-wrap:balance}
+}
