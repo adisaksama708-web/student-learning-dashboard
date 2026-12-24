@@ -1859,7 +1859,16 @@
     var pdfBtn = h("button", "mon-btn", "ดาวน์โหลด PDF");
     pdfBtn.type = "button";
     pdfBtn.addEventListener("click", function () { exportMonitorPdf(d); });
-    [viewBtn, anBtn, exportBtn, pdfBtn].forEach(function (x) { barRow.appendChild(x); });
+    var toolBtns = [viewBtn, anBtn, exportBtn, pdfBtn];
+    var writtenQs = (d.questions || []).filter(function (q) { return q.question_type === "written"; });
+    if (writtenQs.length) {
+      var pendingW = d.students.filter(function (s) { return s.attempt && s.attempt.rawStatus !== "in_progress" && !s.attempt.graded; }).length;
+      var wgBtn = h("button", "mon-btn is-solid", "ตรวจข้อเขียน" + (pendingW ? " (รอตรวจ " + pendingW + ")" : ""));
+      wgBtn.type = "button";
+      wgBtn.addEventListener("click", function () { openWrittenGrader(T.monitorData || d); });
+      toolBtns.unshift(wgBtn);
+    }
+    toolBtns.forEach(function (x) { barRow.appendChild(x); });
     panel.appendChild(barRow);
     if (T.scoreRefresh) T.scoreRefresh(d);
 
@@ -2118,8 +2127,38 @@
     factor.style.cssText = "flex:1 1 5rem;min-width:0;padding:.45rem .6rem;border:1px solid #d1d5db;border-radius:.5rem;font:inherit";
     scaleRow.appendChild(op); scaleRow.appendChild(factor);
     var scaleInfo = h("p", "tex-meta");
-    controls.appendChild(scaleRow); controls.appendChild(scaleInfo);
+    if (!hasWritten) { controls.appendChild(scaleRow); controls.appendChild(scaleInfo); }
 
+    // ข้อสอบที่มีข้อเขียน: แยกคิดคะแนนส่วนข้อกากับส่วนข้อเขียนคนละเกณฑ์
+    var mcqQs = (d.questions || []).filter(function (q) { return q.question_type !== "written"; });
+    var wrQs = (d.questions || []).filter(function (q) { return q.question_type === "written"; });
+    var mcqMax = mcqQs.reduce(function (t, q) { return t + (Number(q.points) || 0); }, 0);
+    var wrMax = wrQs.reduce(function (t, q) { return t + (Number(q.points) || 0); }, 0);
+    var mcqFull = h("input"), wrFull = h("input"), partInfo = h("p", "tex-meta");
+    [mcqFull, wrFull].forEach(function (x) {
+      x.type = "number"; x.min = "0"; x.step = "any"; x.inputMode = "decimal";
+      x.style.cssText = "width:5.5rem;padding:.4rem .5rem;border:1px solid #d1d5db;border-radius:.5rem;font:inherit;text-align:center";
+    });
+    mcqFull.value = String(mcqMax); wrFull.value = String(wrMax);
+    mcqFull.setAttribute("aria-label", "คะแนนเต็มส่วนข้อกาที่ต้องการ"); wrFull.setAttribute("aria-label", "คะแนนเต็มส่วนข้อเขียนที่ต้องการ");
+    function partVals() {
+      var m = mcqMax > 0 ? Number(mcqFull.value) : 0, w = Number(wrFull.value);
+      if (mcqMax > 0 && (mcqFull.value.trim() === "" || !isFinite(m) || m < 0)) return null;
+      if (wrFull.value.trim() === "" || !isFinite(w) || w < 0) return null;
+      return { m: m, w: w };
+    }
+    function floor2(v) { return Math.floor(v * 100 + 1e-9) / 100; }
+    // คะแนนส่วนข้อกา/ข้อเขียนของนักเรียนหลังคิด (null ถ้าตัวเลขยังไม่ครบ)
+    function partsOf(at) {
+      var p = partVals(); if (!p) return null;
+      var m = mcqMax > 0 ? at.mcq * p.m / mcqMax : 0;
+      var w = wrMax > 0 ? at.text * p.w / wrMax : 0;
+      return { m: m, w: w, t: floor2(m + w) };
+    }
+    function partsChanged() {
+      var p = partVals(); if (!p) return true;
+      return (mcqMax > 0 && p.m !== mcqMax) || p.w !== wrMax;
+    }
     // คืนค่า null เมื่อยังกรอกตัวเลขไม่ครบ
     function convert(score) {
       if (op.value === "none") return score;
@@ -2130,6 +2169,29 @@
       return Math.floor(v * 100 + 1e-9) / 100;
     }
     box.appendChild(controls);
+    if (hasWritten) {
+      var parts = h("div"); parts.style.cssText = "display:flex;flex-direction:column;gap:.45rem;margin:.4rem 0;text-align:left";
+      function partRow(label, inp, extra) {
+        var r = h("div"); r.style.cssText = "font-size:.85rem;color:#374151";
+        var line = h("div"); line.style.cssText = "display:flex;align-items:center;gap:.5rem;margin-top:.2rem;flex-wrap:wrap";
+        line.appendChild(inp); line.appendChild(extra);
+        r.appendChild(h("div", "", label)); r.appendChild(line); return r;
+      }
+      var mcqHint = h("span", "tex-meta"), wrHint = h("span", "tex-meta");
+      if (mcqMax > 0) parts.appendChild(partRow("ส่วนข้อกา " + mcqQs.length + " ข้อ (เดิมเต็ม " + f2(mcqMax) + ") ให้เต็มกี่คะแนน", mcqFull, mcqHint));
+      parts.appendChild(partRow("ส่วนข้อเขียน " + wrQs.length + " ข้อ (เดิมเต็ม " + f2(wrMax) + ") ให้เต็มกี่คะแนน", wrFull, wrHint));
+      box.appendChild(parts);
+      scaleInfo.style.textAlign = "left";
+      box.appendChild(scaleInfo);
+      var partsUpdate = function () {
+        var p = partVals();
+        mcqHint.textContent = p && mcqMax > 0 && mcqQs.length ? "เฉลี่ยข้อละ " + f2(p.m / mcqQs.length) + " คะแนน" : "";
+        wrHint.textContent = p && wrQs.length ? "เฉลี่ยข้อละ " + f2(p.w / wrQs.length) + " คะแนน" : "";
+      };
+      mcqFull.addEventListener("input", function () { partsUpdate(); rescale(); });
+      wrFull.addEventListener("input", function () { partsUpdate(); rescale(); });
+      partsUpdate();
+    }
     var content = h("div", "tex-table-wrap");
     content.style.cssText = "max-height:40vh;overflow:auto";
     content.appendChild(h("p", "tex-meta", "กำลังโหลดตารางคะแนน..."));
@@ -2149,6 +2211,11 @@
     var table = null;
     var plan = [];
 
+    function cmp(v) { var t = f2(v); return t.replace(/\.00$/, "").replace(/(\.\d)0$/, "$1"); }
+    function fullOfExam() {
+      if (!hasWritten) return convert(a.totalPoints);
+      var p = partVals(); return p ? floor2((mcqMax > 0 ? p.m : 0) + p.w) : null;
+    }
     function preview() {
       var isNew = select.value === "__new";
       newName.style.display = isNew ? "" : "none";
@@ -2159,24 +2226,25 @@
       var exam = {};
       d.students.forEach(function (s) { exam[s.studentId] = s.attempt; });
       plan = [];
-      var scaled = op.value !== "none";
+      var scaled = hasWritten ? partsChanged() : op.value !== "none";
       factor.style.display = scaled ? "" : "none";
-      var full = convert(a.totalPoints);
-      scaleInfo.textContent = !scaled ? "" : full === null ? "กรุณาใส่ตัวเลขที่มากกว่า 0" : "คะแนนเต็มหลังคิด: " + f2(full) + " คะแนน (จากเต็ม " + f2(a.totalPoints) + ")";
+      var full = fullOfExam();
+      scaleInfo.textContent = !scaled ? "" : full === null ? (hasWritten ? "กรุณาใส่คะแนนเต็มของแต่ละส่วนให้ครบ" : "กรุณาใส่ตัวเลขที่มากกว่า 0") : "คะแนนเต็มหลังคิด: " + f2(full) + " คะแนน (จากเต็ม " + f2(a.totalPoints) + ")";
       var t = h("table", "tex-table");
       var head = h("tr");
-      ["ชื่อ", "คะแนนเดิม", how === "add" ? "รวมเป็น" : "คะแนนที่จะส่ง"].forEach(function (x) { head.appendChild(h("th", "", x)); });
+      ["ชื่อ", "คะแนนเดิม", hasWritten ? "ข้อกา + ข้อเขียน = รวม" : how === "add" ? "รวมเป็น" : "คะแนนที่จะส่ง"].forEach(function (x) { head.appendChild(h("th", "", x)); });
       t.appendChild(h("thead")).appendChild(head);
       var body = t.appendChild(h("tbody"));
       (table.students || []).forEach(function (st) {
         var at = exam[String(st.id)];
         var old = col ? (st.scores || {})[col.column] : "";
         old = old == null ? "" : String(old).trim();
-        var score = at ? convert(at.total) : null;
+        var pt = at && hasWritten ? partsOf(at) : null;
+        var score = at ? (hasWritten ? (pt ? pt.t : null) : convert(at.total)) : null;
         var skip = "";
         if (!at) skip = "ไม่ได้สอบ";
         else if (at.rawStatus === "in_progress") skip = "กำลังสอบ";
-        else if (hasWritten && !at.graded) skip = "รอตรวจข้อเขียน";
+        else if (hasWritten && !at.graded) skip = "ยังไม่ได้ตรวจข้อเขียน";
         else if (score === null) skip = "รอใส่ตัวเลข";
         else if (how === "add" && old !== "" && isNaN(Number(old))) skip = "คะแนนเดิมไม่ใช่ตัวเลข";
         else if (how === "add" && added.hasOwnProperty(sid(st.id)) && added[sid(st.id)] !== old) skip = "บวกไปแล้ว";
@@ -2186,6 +2254,7 @@
         if (!skip && how === "add") total = Math.round((Number(old || 0) + score) * 1e6) / 1e6;
         if (!skip) plan.push({ id: String(st.id), name: st.name, score: total, before: old });
         var shown = scaled && at && score !== null ? f2(at.total) + " → " + f2(score) : f2(score);
+        if (hasWritten && at && pt && !skip) shown = cmp(pt.m) + " + " + cmp(pt.w) + " = " + cmp(score);
         if (!skip && how === "add") shown = f2(old || "0") + " + " + f2(score) + " = " + f2(total);
         var tr = h("tr");
         tr.appendChild(h("td", "tex-name", st.name || st.id));
@@ -2226,7 +2295,7 @@
       }
       askYes((adding) ? ("บวกคะแนนเพิ่มเข้าช่อง \"" + select.options[select.selectedIndex].text + "\" จำนวน " + jobs.length + " คน ?") : null, function () {
       // คะแนนเต็มของช่อง = คะแนนเต็มหลังคิด (บวกเพิ่มเข้าช่องเดิม ไม่เปลี่ยนคะแนนเต็มของช่องนั้น)
-      var fullValue = adding ? null : convert(a.totalPoints);
+      var fullValue = adding ? null : fullOfExam();
       if (!(fullValue > 0)) fullValue = null;
       var fullNote = "";
       go.disabled = close.disabled = select.disabled = mode.disabled = newName.disabled = op.disabled = factor.disabled = true;
@@ -2614,6 +2683,206 @@
         setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
       });
     }).catch(function (e) { content.replaceChildren(h("p", "tex-meta", "โหลดไม่ได้: " + e.message)); });
+  }
+
+
+  // ---------- หน้าตรวจข้อเขียนโดยเฉพาะ (ดูคำตอบทุกคนทีละข้อ ให้คะแนนแล้วบันทึกทีเดียว) ----------
+  var WG_CSS =
+    ".wg-layer{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;z-index:8000;background:rgba(30,20,60,.55);display:flex;align-items:center;justify-content:center;padding:12px}" +
+    ".wg-box{width:97vw;max-width:980px;height:100%;max-height:900px;display:flex;flex-direction:column;background:#fff;border-radius:1.25rem;box-shadow:0 20px 60px rgba(0,0,0,.3);overflow:hidden}" +
+    ".wg-head{padding:.8rem 1rem .5rem;flex:none;border-bottom:1px solid #ede9fe}.wg-head h3{font-size:1.05rem;font-weight:700;color:#374151;margin:0}" +
+    ".wg-sub{font-size:.78rem;color:#6b7280;margin:.15rem 0 0}.wg-prog{font-size:.85rem;font-weight:700;color:#5b21b6;margin:.25rem 0 0}" +
+    ".wg-tabs{display:flex;gap:.45rem;overflow-x:auto;padding:.55rem 1rem;flex:none;border-bottom:1px solid #ede9fe;-webkit-overflow-scrolling:touch}" +
+    ".wg-tab{flex:none;white-space:nowrap;border:1.5px solid #c4b5fd;border-radius:999px;background:#fff;color:#6d28d9;font:inherit;font-size:.85rem;font-weight:600;padding:.3rem .85rem}" +
+    ".wg-tab[aria-selected=true]{background:#7c3aed;border-color:#7c3aed;color:#fff}.wg-tab small{font-weight:400;opacity:.85;margin-left:.25rem}" +
+    ".wg-q{padding:.6rem 1rem;flex:none;background:#faf8ff;border-bottom:1px solid #ede9fe;text-align:left}" +
+    ".wg-q-text{margin:0;font-size:.92rem;color:#1f2937;white-space:pre-wrap;text-align:left}.wg-q-key{margin:.35rem 0 0;font-size:.8rem;color:#6d28d9;white-space:pre-wrap;text-align:left}" +
+    ".wg-tool{display:flex;align-items:center;gap:.6rem;flex-wrap:wrap;margin:.45rem 0 0;font-size:.8rem;color:#4b5563}.wg-tool label{display:inline-flex;align-items:center;gap:.35rem}" +
+    ".wg-list{flex:1;min-height:0;overflow:auto;padding:.7rem 1rem;display:flex;flex-direction:column;gap:.6rem;-webkit-overflow-scrolling:touch}" +
+    ".wg-card{display:grid;grid-template-columns:1fr;gap:.5rem;border:1.5px solid #e5defa;border-radius:.9rem;padding:.7rem .8rem;background:#fff;text-align:left}" +
+    ".wg-card.is-done{border-color:#bbf7d0;background:#f7fef9}.wg-card.is-bad{border-color:#fca5a5;background:#fff7f7}" +
+    ".wg-who{display:flex;flex-wrap:wrap;gap:.2rem .6rem;align-items:baseline;font-size:.88rem;font-weight:700;color:#4c1d95}.wg-who small{font-weight:400;color:#6b7280;font-size:.75rem}" +
+    ".wg-ans{background:#f8fafc;border:1px solid #e2e8f0;border-radius:.6rem;padding:.55rem .7rem;font-size:.9rem;line-height:1.6;color:#1f2937;white-space:pre-wrap;word-break:break-word;text-align:left;margin:0;max-height:16rem;overflow:auto}" +
+    ".wg-ans.is-empty{color:#9ca3af;font-style:italic}" +
+    ".wg-score{display:flex;align-items:center;gap:.45rem;flex-wrap:wrap}.wg-score span{font-size:.82rem;color:#4b5563}" +
+    ".wg-score input{width:5.2rem;min-height:2.4rem;padding:.3rem .5rem;border:1.5px solid #c4b5fd;border-radius:.6rem;font:inherit;font-size:1rem;text-align:center}" +
+    ".wg-quick{border:1px solid #ddd6fe;background:#f5f3ff;color:#6d28d9;border-radius:.6rem;font:inherit;font-size:.78rem;padding:.3rem .65rem;min-height:2.1rem}" +
+    ".wg-foot{flex:none;padding:.5rem 1rem .8rem;border-top:1px solid #ede9fe}.wg-note{min-height:1.1rem;font-size:.78rem;color:#6b7280;text-align:center;margin:0 0 .35rem}" +
+    ".wg-actions{display:flex;gap:.6rem;justify-content:center}.wg-actions .mon-btn{min-width:8rem}" +
+    "@media (min-width:720px){.wg-card{grid-template-columns:1fr 11rem;align-items:start}.wg-card .wg-who{grid-column:1/-1}.wg-score{flex-direction:column;align-items:stretch;align-self:start}.wg-score input{width:100%}}";
+
+  function openWrittenGrader(d0) {
+    ensureMonitorStyle();
+    if (!document.getElementById("wg-style")) {
+      var wst = document.createElement("style"); wst.id = "wg-style"; wst.textContent = WG_CSS; document.head.appendChild(wst);
+    }
+    var d = d0;
+    var qs = (d.questions || []).filter(function (q) { return q.question_type === "written"; });
+    if (!qs.length) { toast("ข้อสอบนี้ไม่มีข้อเขียน", "warn"); return; }
+    var qAll = d.questions || [];
+    var rows = d.students.filter(function (s) { return s.attempt && s.attempt.rawStatus !== "in_progress"; })
+      .sort(function (x, y) { return Number(x.number) - Number(y.number) || String(x.number).localeCompare(String(y.number), "th"); });
+    var notSent = d.students.length - rows.length;
+    // สถานะคะแนนที่ตรวจในหน้านี้ (ค่าเริ่มต้นมาจากที่เคยบันทึกไว้)
+    var saved = {}, draft = {}, dirty = {};
+    rows.forEach(function (s) {
+      var m = {}; var qsx = s.attempt.questionScores || {};
+      qs.forEach(function (q) { if (qsx[q.id] !== undefined && qsx[q.id] !== null && qsx[q.id] !== "") m[q.id] = Number(qsx[q.id]); });
+      saved[s.studentId] = m; draft[s.studentId] = Object.assign({}, m); dirty[s.studentId] = false;
+    });
+    var curQ = qs[0].id, onlyTodo = false;
+
+    var layer = h("div", "wg-layer");
+    var box = h("div", "wg-box");
+    var head = h("div", "wg-head");
+    head.appendChild(h("h3", "", "ตรวจข้อเขียน"));
+    var a = d.assignment || {};
+    head.appendChild(h("p", "wg-sub", (a.title || "") + (a.subject ? " · " + subjectLabelOf(a.subject) + " · " + roomLabelOf(a.subject, a.room) : "")));
+    var prog = h("p", "wg-prog"); head.appendChild(prog);
+    var tabs = h("div", "wg-tabs"); tabs.setAttribute("role", "tablist");
+    var qbox = h("div", "wg-q");
+    var list = h("div", "wg-list");
+    var foot = h("div", "wg-foot");
+    var note = h("p", "wg-note");
+    var actions = h("div", "wg-actions");
+    var closeBtn = h("button", "mon-btn", "ปิด"); closeBtn.type = "button";
+    var saveBtn = h("button", "mon-btn is-solid", "บันทึกคะแนน"); saveBtn.type = "button";
+    actions.append(closeBtn, saveBtn); foot.append(note, actions);
+    box.append(head);
+    if (qs.length > 1) box.appendChild(tabs);
+    box.append(qbox, list, foot); layer.appendChild(box);
+    document.body.appendChild(layer);
+    document.body.classList.add("tap-open");
+
+    function anyDirty() { return Object.keys(dirty).some(function (k) { return dirty[k]; }); }
+    function close(force) {
+      if (!force && anyDirty()) {
+        askYes("ออกจากหน้าตรวจข้อเขียน?\nคะแนนที่กรอกไว้แต่ยังไม่บันทึกจะหายไป", function () { close(true); });
+        return;
+      }
+      layer.remove(); document.body.classList.remove("tap-open");
+    }
+    closeBtn.addEventListener("click", function () { close(false); });
+    layer.addEventListener("click", function (e) { if (e.target === layer) close(false); });
+
+    function doneCount(qid) { return rows.filter(function (s) { return draft[s.studentId][qid] !== undefined; }).length; }
+    function updateProgress() {
+      var full = rows.filter(function (s) { return qs.every(function (q) { return draft[s.studentId][q.id] !== undefined; }); }).length;
+      prog.textContent = "ให้คะแนนครบแล้ว " + full + " / " + rows.length + " คน" + (notSent ? " · ยังไม่ส่งข้อสอบ " + notSent + " คน" : "");
+      Array.prototype.forEach.call(tabs.children, function (b) {
+        var q = qs.filter(function (x) { return String(x.id) === b.getAttribute("data-q"); })[0];
+        if (q) b.querySelector("small").textContent = doneCount(q.id) + "/" + rows.length;
+      });
+      saveBtn.disabled = !anyDirty();
+    }
+
+    function renderTabs() {
+      tabs.replaceChildren();
+      qs.forEach(function (q) {
+        var no = qAll.indexOf(q) + 1;
+        var b = h("button", "wg-tab", "ข้อ " + no + " (" + q.points + ")"); b.type = "button";
+        b.setAttribute("role", "tab"); b.setAttribute("data-q", String(q.id));
+        b.setAttribute("aria-selected", String(q.id) === String(curQ) ? "true" : "false");
+        b.appendChild(h("small", "", ""));
+        b.addEventListener("click", function () { curQ = q.id; renderTabs(); renderList(); });
+        tabs.appendChild(b);
+      });
+    }
+
+    function renderList() {
+      var q = qs.filter(function (x) { return String(x.id) === String(curQ); })[0];
+      var no = qAll.indexOf(q) + 1;
+      qbox.replaceChildren();
+      qbox.appendChild(h("p", "wg-q-text", "ข้อ " + no + " (เต็ม " + q.points + " คะแนน)  " + (q.question_text || "")));
+      var key = typeof q.correct_answer === "string" ? q.correct_answer.trim() : "";
+      if (key && qs.length >= 1 && isNaN(Number(key))) qbox.appendChild(h("p", "wg-q-key", "แนวคำตอบ: " + key));
+      var tool = h("div", "wg-tool");
+      var lab = h("label"); var cb = h("input"); cb.type = "checkbox"; cb.checked = onlyTodo;
+      cb.addEventListener("change", function () { onlyTodo = cb.checked; renderList(); });
+      lab.append(cb, document.createTextNode("แสดงเฉพาะคนที่ยังไม่ให้คะแนนข้อนี้"));
+      var fillAll = h("button", "wg-quick", "ตั้งทุกคนที่ยังว่างเป็น 0"); fillAll.type = "button";
+      fillAll.addEventListener("click", function () {
+        rows.forEach(function (s) { if (draft[s.studentId][q.id] === undefined) { draft[s.studentId][q.id] = 0; dirty[s.studentId] = true; } });
+        renderList();
+      });
+      tool.append(lab, fillAll); qbox.appendChild(tool);
+
+      list.replaceChildren();
+      var shown = 0;
+      rows.forEach(function (s) {
+        var at = s.attempt;
+        var cur = draft[s.studentId][q.id];
+        if (onlyTodo && cur !== undefined) return;
+        shown++;
+        var card = h("div", "wg-card" + (cur !== undefined ? " is-done" : ""));
+        var who = h("div", "wg-who", "เลขที่ " + s.number + " " + s.name);
+        who.appendChild(h("small", "", "ข้อกา " + f2(at.mcq) + " คะแนน"));
+        card.appendChild(who);
+        var raw = at.answers ? at.answers[q.id] : undefined;
+        var empty = raw === undefined || raw === null || String(raw).trim() === "";
+        card.appendChild(h("p", "wg-ans" + (empty ? " is-empty" : ""), empty ? "(ไม่ได้ตอบ)" : String(raw)));
+        var sc = h("div", "wg-score");
+        sc.appendChild(h("span", "", "คะแนน (เต็ม " + q.points + ")"));
+        var inp = h("input"); inp.type = "number"; inp.min = "0"; inp.max = String(q.points); inp.step = "0.5"; inp.inputMode = "decimal";
+        inp.setAttribute("aria-label", "คะแนนข้อ " + no + " ของเลขที่ " + s.number);
+        if (cur !== undefined) inp.value = String(cur);
+        inp.addEventListener("input", function () {
+          var t = inp.value.trim();
+          if (t === "") { delete draft[s.studentId][q.id]; card.classList.remove("is-done", "is-bad"); }
+          else {
+            var v = Number(t);
+            if (!isFinite(v) || v < 0 || v > Number(q.points)) { card.classList.add("is-bad"); card.classList.remove("is-done"); return; }
+            draft[s.studentId][q.id] = v; card.classList.remove("is-bad"); card.classList.add("is-done");
+          }
+          dirty[s.studentId] = JSON.stringify(draft[s.studentId]) !== JSON.stringify(saved[s.studentId]);
+          note.textContent = ""; updateProgress();
+        });
+        var full = h("button", "wg-quick", "เต็ม"); full.type = "button";
+        var zero = h("button", "wg-quick", "0"); zero.type = "button";
+        function setV(v) { inp.value = String(v); inp.dispatchEvent(new Event("input")); }
+        full.addEventListener("click", function () { setV(q.points); });
+        zero.addEventListener("click", function () { setV(0); });
+        var qrow = h("div"); qrow.style.cssText = "display:flex;gap:.4rem";
+        qrow.append(full, zero);
+        sc.append(inp, qrow);
+        card.appendChild(sc);
+        list.appendChild(card);
+      });
+      if (!shown) list.appendChild(h("p", "tex-meta", rows.length ? "ให้คะแนนข้อนี้ครบทุกคนแล้ว" : "ยังไม่มีนักเรียนที่ส่งข้อสอบ"));
+      updateProgress();
+    }
+
+    saveBtn.addEventListener("click", function () {
+      var targets = rows.filter(function (s) { return dirty[s.studentId]; });
+      if (!targets.length) return;
+      var blanks = targets.filter(function (s) { return qs.some(function (q) { return draft[s.studentId][q.id] === undefined; }); }).length;
+      function run() {
+        saveBtn.disabled = closeBtn.disabled = true;
+        var failed = [], i = 0;
+        targets.reduce(function (chain, s) {
+          return chain.then(function () {
+            i++; note.textContent = "กำลังบันทึก " + i + "/" + targets.length + "...";
+            var scores = {};
+            qs.forEach(function (q) { scores[q.id] = draft[s.studentId][q.id] === undefined ? 0 : draft[s.studentId][q.id]; });
+            return rpc("teacher_grade_written", { p_submission_id: s.attempt.attemptId, p_written_scores: scores })
+              .then(function () {
+                saved[s.studentId] = Object.assign({}, draft[s.studentId]); dirty[s.studentId] = false;
+              })
+              .catch(function () { failed.push(s.name); });
+          });
+        }, Promise.resolve()).then(function () {
+          closeBtn.disabled = false;
+          note.textContent = failed.length ? "บันทึกไม่สำเร็จ: " + failed.join(", ") : "บันทึกเรียบร้อย " + targets.length + " คน";
+          if (!failed.length) toast("บันทึกคะแนนข้อเขียนเรียบร้อย " + targets.length + " คน");
+          renderList();
+          return pollMonitor(false);
+        });
+      }
+      if (blanks) askYes("บันทึกคะแนนข้อเขียน " + targets.length + " คน\n" + blanks + " คนยังไม่ได้ให้คะแนนบางข้อ ข้อที่ว่างจะนับเป็น 0 กลับมาแก้ภายหลังได้", run);
+      else run();
+    });
+
+    renderTabs(); renderList();
   }
 
   function openGrade(studentRow) {
