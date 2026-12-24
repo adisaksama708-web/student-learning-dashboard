@@ -274,11 +274,11 @@
         var row = h("div", "class-row");
         row.appendChild(requestInfo(q, "เหตุผล: " + (q.reply || "(ไม่ได้ระบุ)")));
         var del = button("ลบเหตุผล", "teacher-tool-button", function () {
-          if (!confirm("ลบเหตุผลนี้? นักเรียนจะไม่เห็น “ไม่อนุมัติ” อีก และแจ้งครูใหม่ได้")) return;
+          askYes("ลบเหตุผลนี้? นักเรียนจะไม่เห็น “ไม่อนุมัติ” อีก และแจ้งครูใหม่ได้", function () {
           del.disabled = true;
           teacherRpc("class_teacher_delete_rejection", { p_id: q.id }).then(loadRejected)
             .catch(function (e) { del.disabled = false; toast(friendly(e), "warn"); });
-        });
+        });});
         row.appendChild(del);
         list.appendChild(row);
       });
@@ -505,11 +505,11 @@
           var row = h("div", "class-row");
           row.appendChild(materialRow(m));
           var del = button("ลบ", "teacher-tool-button", function () {
-            if (!confirm("ลบ “" + m.title + "” ออกจากห้องนี้?")) return;
+            askYes("ลบ “" + m.title + "” ออกจากห้องนี้?", function () {
             del.disabled = true;
             teacherRpc("class_teacher_delete_material", { p_id: m.id }).then(refresh)
               .catch(function (e) { del.disabled = false; toast(friendly(e), "warn"); });
-          });
+          });});
           row.appendChild(del);
           list.appendChild(row);
         });
@@ -539,16 +539,26 @@
   function isOpen(id) { var n = $(id); return !!n && !n.classList.contains("hidden"); }
 
   // กลับหน้าหลักของครูก่อน ไม่ว่าจะอยู่หน้าข้อสอบ หน้าห้อง หรือหน้าสถิติรายวิชา
-  function goHome() {
-    if (isOpen("teacher-exam-panel")) {
-      var editing = document.querySelector("#teacher-exam-panel .tex-foot");
-      if (editing && !confirm("ออกจากหน้าแก้ไขข้อสอบ? สิ่งที่ยังไม่บันทึกจะหายไป")) return false;
+  function goHome(done) {
+    function finish() {
+      if (isOpen("teacher-room-detail") && $("teacher-room-back")) $("teacher-room-back").click();
+      var back = document.querySelector("#teacher-analytics .analytics-back");
+      if (back) back.click();
+      if (done) done();
+    }
+    function closeExam() {
       if (window.__examClosePanel) window.__examClosePanel();
       else $("teacher-exam-panel").classList.add("hidden");
     }
-    if (isOpen("teacher-room-detail") && $("teacher-room-back")) $("teacher-room-back").click();
-    var back = document.querySelector("#teacher-analytics .analytics-back");
-    if (back) back.click();
+    if (isOpen("teacher-exam-panel")) {
+      var editing = document.querySelector("#teacher-exam-panel .tex-foot");
+      if (editing) {
+        askYes("ออกจากหน้าแก้ไขข้อสอบ? สิ่งที่ยังไม่บันทึกจะหายไป", function () { closeExam(); finish(); });
+        return false;
+      }
+      closeExam();
+    }
+    finish();
     return true;
   }
 
@@ -597,13 +607,14 @@
   }
 
   function goTo(target) {
-    if (!goHome()) return;
-    setFocus(target);
-    window.scrollTo(0, 0);
-    setTimeout(function () {
-      if (target === "exam" && $("teacher-exam-open")) $("teacher-exam-open").click();
+    goHome(function () {
+      setFocus(target);
       window.scrollTo(0, 0);
-    }, 60);
+      setTimeout(function () {
+        if (target === "exam" && $("teacher-exam-open")) $("teacher-exam-open").click();
+        window.scrollTo(0, 0);
+      }, 60);
+    });
   }
 
   function buildTeacherMenu() {
