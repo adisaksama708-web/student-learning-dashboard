@@ -3670,8 +3670,9 @@ if (document.readyState === "loading") {
             ? "\n(คนที่ \"ไม่มีสิทธิ์ส่ง\" จะไม่ถูกเปลี่ยน)"
             : "";
 
-          if (!confirm('ตั้ง "' + statusLabels[status] + '" ให้ทั้งห้อง ' + room.room +
-              ' ในงาน "' + selectedAssignment.title + '" ใช่ไหม' + skipNote + filterNote)) {
+          const okBulk = await askYesAsync('ตั้ง "' + statusLabels[status] + '" ให้ทั้งห้อง ' + room.room +
+              ' ในงาน "' + selectedAssignment.title + '" ใช่ไหม' + skipNote + filterNote);
+          if (!okBulk) {
             bulk.value = "";
             return;
           }
@@ -5008,7 +5009,7 @@ if (document.readyState === "loading") {
 
     function tap(x) {
       const done = x.status === "submitted" || x.status === "late" || (x.tapped && (x.status === "absent" || x.status === "no_permission"));
-      if (done && !x.tapped && !confirm("เลขที่ " + x.no + " " + (x.st.name || "") + " บันทึกว่า" + TAP_LABELS[x.status] + "ไว้ก่อนแล้ว\nเปลี่ยนเป็นยังไม่ส่งใช่ไหม")) return;
+      askYes((done && !x.tapped) ? ("เลขที่ " + x.no + " " + (x.st.name || "") + " บันทึกว่า" + TAP_LABELS[x.status] + "ไว้ก่อนแล้ว\nเปลี่ยนเป็นยังไม่ส่งใช่ไหม") : null, async function () {
       // แตะซ้ำ = กลับเป็นสถานะก่อนแตะ (เช่น ไม่มาโรงเรียน)
       const next = done ? (x.tapped ? x.before : "missing") : mode;
       if (!done) x.before = x.status;
@@ -5033,7 +5034,7 @@ if (document.readyState === "loading") {
         x.waiting--;
         render();
       });
-    }
+    });}
 
     doneBtn.onclick = function () { summary = !summary; msg.textContent = ""; render(); body.scrollTop = 0; };
     closeBtn.onclick = async function () {
@@ -5271,11 +5272,11 @@ if (document.readyState === "loading") {
         save(st, column, back);
       } else {
         if (old === text) { msg.textContent = "เลขที่ " + x.no + " มีคะแนน " + text + " อยู่แล้ว"; return; }
-        if (old !== "" && !confirm("เลขที่ " + x.no + " " + (st.name || "") + " มีคะแนน " + old + " อยู่แล้ว\nเปลี่ยนเป็น " + text + " ใช่ไหม")) return;
+        askYes((old !== "") ? ("เลขที่ " + x.no + " " + (st.name || "") + " มีคะแนน " + old + " อยู่แล้ว\nเปลี่ยนเป็น " + text + " ใช่ไหม") : null, function () {
         undo[key] = { from: old, to: text };
         msg.textContent = "เลขที่ " + x.no + " " + (st.name || "") + " ได้ " + text;
         save(st, column, text);
-      }
+      });}
       render();
     }
 
@@ -5962,8 +5963,8 @@ if (document.readyState === "loading") {
         if (!cfg.destTitle || isFormulaColTitle(cfg.destTitle)) { msg.textContent = "กรุณาตั้งชื่อช่องคะแนน (ห้ามใช้ รวมคะแนน / เกรด)"; return; }
         if (table.columns.some(function (c) { return String(c.title).trim() === cfg.destTitle; })) { msg.textContent = "มีช่องชื่อนี้แล้ว เลือกจากรายการด้านบน"; return; }
       }
-      if (!isNew && mode.value === "over" && !confirm("เขียนทับคะแนนในช่อง \"" + dest.options[dest.selectedIndex].text + "\" จำนวน " + plan.length + " คน ?")) return;
-      if (adding && !confirm("บวกคะแนนเพิ่มเข้าช่อง \"" + dest.options[dest.selectedIndex].text + "\" จำนวน " + plan.length + " คน ?")) return;
+      askYes((!isNew && mode.value === "over") ? ("เขียนทับคะแนนในช่อง \"" + dest.options[dest.selectedIndex].text + "\" จำนวน " + plan.length + " คน ?") : null, async function () {
+      askYes((adding) ? ("บวกคะแนนเพิ่มเข้าช่อง \"" + dest.options[dest.selectedIndex].text + "\" จำนวน " + plan.length + " คน ?") : null, async function () {
       // คะแนนเต็มของช่อง = คะแนนเก็บเต็มด้านบน (บวกเพิ่มเข้าช่องเดิม ไม่เปลี่ยนคะแนนเต็มของช่องนั้น)
       const fullValue = !adding && cfg.total > 0 ? cfg.total : null;
       const controls = [go, closeBtn, xBtn, total, lateMode, lateVal, absentMode, useDelta, dest, newName, mode, allBtn, noneBtn].concat(quickBtns.map(function (q) { return q.b; }), boxes);
@@ -6016,7 +6017,7 @@ if (document.readyState === "loading") {
         mode.disabled = dest.value === "__new";
         preview();
       }
-    };
+    });});};
   }
 
   function setupWorkTools(room, assignment, body) {
@@ -6298,8 +6299,8 @@ if (document.readyState === "loading") {
       const subj = window.teacherSubjectLabel ? window.teacherSubjectLabel(room.subject) : room.subject;
       const name = subj + " ห้อง " + room.room;
 
-      if (!confirm("ต้องการลบ " + name + " ใช่ไหม\nข้อมูลงานและคะแนนทั้งหมดของห้องนี้จะถูกลบ")) return;
-      if (!confirm("ยืนยันอีกครั้ง: ลบ " + name + " ถาวร")) return;
+      askYes("ต้องการลบ " + name + " ใช่ไหม\nข้อมูลงานและคะแนนทั้งหมดของห้องนี้จะถูกลบ", async function () {
+      askYes("ยืนยันอีกครั้ง: ลบ " + name + " ถาวร", async function () {
 
       btn.disabled = true;
       try {
@@ -6312,7 +6313,7 @@ if (document.readyState === "loading") {
       } finally {
         btn.disabled = false;
       }
-    });
+    });});});
 
     form.addEventListener("submit", async function (event) {
       event.preventDefault();
@@ -6321,7 +6322,7 @@ if (document.readyState === "loading") {
         msg.textContent = "รายชื่อต้องมีอย่างน้อย 3 ช่องต่อแถว: เลขที่, รหัส, ชื่อ (ชื่อเล่นไม่บังคับ)";
         return;
       }
-      if (!confirm("สร้างห้องใหม่และรายชื่อนักเรียน ใช่ไหม")) return;
+      askYes("สร้างห้องใหม่และรายชื่อนักเรียน ใช่ไหม", async function () {
 
       const subject = document.getElementById("new-room-subject").value.trim();
       submit.disabled = true;
@@ -6346,7 +6347,7 @@ if (document.readyState === "loading") {
       } finally {
         submit.disabled = false;
       }
-    });
+    });});
   })();
 
   // COPY WORKS TO OTHER ROOMS
@@ -6405,7 +6406,7 @@ if (document.readyState === "loading") {
       });
       if (!titles.length) { msg.textContent = "กรุณาเลือกงานอย่างน้อย 1 งาน"; return; }
       if (!targets.length) { msg.textContent = "กรุณาเลือกห้องปลายทางอย่างน้อย 1 ห้อง"; return; }
-      if (!confirm("คัดลอก " + titles.length + " งาน ไป " + targets.length + " ห้อง ใช่ไหม")) return;
+      askYes("คัดลอก " + titles.length + " งาน ไป " + targets.length + " ห้อง ใช่ไหม", async function () {
 
       let room;
       try { room = selectedRoom(); } catch (error) { msg.textContent = error.message; return; }
@@ -6425,7 +6426,7 @@ if (document.readyState === "loading") {
       } finally {
         submit.disabled = false;
       }
-    });
+    });});
   })();
 
   // TEACHER ANALYTICS
@@ -6911,8 +6912,8 @@ if (document.readyState === "loading") {
   // ===================================================
 
   async function deleteTeacherColumn(action, room, item, kind, button) {
-    if (!confirm("ลบ" + kind + ' "' + item.title + '" ของห้อง ' + room.room +
-        " ใช่ไหม\nข้อมูลของนักเรียนทุกคนในช่องนี้จะถูกลบ")) return false;
+    askYes("ลบ" + kind + ' "' + item.title + '" ของห้อง ' + room.room +
+        " ใช่ไหม\nข้อมูลของนักเรียนทุกคนในช่องนี้จะถูกลบ", async function () {
 
     button.disabled = true;
     try {
@@ -6931,7 +6932,7 @@ if (document.readyState === "loading") {
     } finally {
       button.disabled = false;
     }
-  }
+  });}
 
   // ===================================================
   // ANNOUNCEMENT & POPUP
@@ -7046,7 +7047,7 @@ if (document.readyState === "loading") {
     sendBtn.onclick = async function () {
       const targets = list.filter(function (x) { return chosen.has(String(x.st.id)); });
       if (!targets.length) return;
-      if (!confirm("ส่ง" + label + "ถึง " + targets.length + " คน (ทับข้อความเดิมของคนเหล่านี้) ใช่ไหม")) return;
+      askYes("ส่ง" + label + "ถึง " + targets.length + " คน (ทับข้อความเดิมของคนเหล่านี้) ใช่ไหม", async function () {
       sendBtn.disabled = closeBtn.disabled = allBtn.disabled = noneBtn.disabled = true;
       let ok = 0;
       const failed = [];
@@ -7080,7 +7081,7 @@ if (document.readyState === "loading") {
       close();
       await loadTeacherMessages();
       if (result) result.textContent = "ส่ง" + label + "สำเร็จ " + ok + " คน" + (failed.length ? " · ไม่สำเร็จเลขที่ " + failed.join(", ") : "");
-    };
+    });};
     render();
   }
 
@@ -7115,7 +7116,7 @@ if (document.readyState === "loading") {
       });
     });
     if (!jobs.length) { out.textContent = "ไม่มี" + kinds.map(function (k) { return names[k]; }).join("/") + "ที่ต้องล้าง"; return; }
-    if (!confirm("ล้าง" + kinds.map(function (k) { return names[k]; }).join("และ") + "ของทุกคนในห้องนี้ (" + jobs.length + " ข้อความ) ใช่ไหม\nล้างแล้วกู้คืนไม่ได้")) return;
+    askYes("ล้าง" + kinds.map(function (k) { return names[k]; }).join("และ") + "ของทุกคนในห้องนี้ (" + jobs.length + " ข้อความ) ใช่ไหม\nล้างแล้วกู้คืนไม่ได้", async function () {
     const room = selectedRoom();
     document.querySelectorAll("[data-clear-msg]").forEach(function (b) { b.disabled = true; });
     let ok = 0;
@@ -7137,7 +7138,7 @@ if (document.readyState === "loading") {
     out.textContent = "ล้างแล้ว " + ok + " ข้อความ" + (failed.length ? " · ไม่สำเร็จเลขที่ " + failed.join(", ") : "");
     await loadTeacherMessages();
     out.textContent = "ล้างแล้ว " + ok + " ข้อความ" + (failed.length ? " · ไม่สำเร็จเลขที่ " + failed.join(", ") : "");
-  });
+  });});
 
   async function loadTeacherMessages() {
     const body = document.getElementById("teacher-messages-body");
@@ -7233,9 +7234,9 @@ if (document.readyState === "loading") {
         if (kind === "popup" && !document.getElementById("teacher-popup-title").value.trim()) {
           return alert("กรุณากรอกหัวข้อป๊อปอัปก่อน");
         }
-        if (!confirm(text.trim()
+        askYes(text.trim()
             ? "บันทึก" + name + "นี้ให้ทั้งห้อง " + room.room + " (ทับข้อความเดิมทุกคน) ใช่ไหม"
-            : "ช่องข้อความว่าง ต้องการลบ" + name + "ของทั้งห้อง " + room.room + " ใช่ไหม")) return;
+            : "ช่องข้อความว่าง ต้องการลบ" + name + "ของทั้งห้อง " + room.room + " ใช่ไหม", async function () {
 
         button.disabled = true;
 
@@ -7248,7 +7249,7 @@ if (document.readyState === "loading") {
           ...room, title: kind, studentId: "", score: text
         });
         await loadTeacherMessages();
-      }
+      });}
 
       alert(result.message);
     } catch (error) {
@@ -7972,7 +7973,7 @@ function renderSummaryCards(assignments) {
       });
       box.querySelectorAll(".ss-del").forEach(btn => btn.onclick = async function () {
         const x = res[Number(btn.dataset.i)];
-        if (!confirm("ลบช่อง " + x.extra.join(", ") + " ของ " + label(x.r) + " ใช่ไหม\nข้อมูลของนักเรียนทุกคนในช่องนี้จะถูกลบ")) return;
+        askYes("ลบช่อง " + x.extra.join(", ") + " ของ " + label(x.r) + " ใช่ไหม\nข้อมูลของนักเรียนทุกคนในช่องนี้จะถูกลบ", async function () {
         btn.disabled = true;
         try {
           for (const c of x.extraCols) {
@@ -7981,7 +7982,7 @@ function renderSummaryCards(assignments) {
           }
           btn.parentElement.remove();
         } catch (e) { btn.disabled = false; alert("ลบไม่สำเร็จ: " + (e.message || e)); }
-      });
+      });});
     } catch (e) { box.innerHTML = '<div style="color:#b91c1c">โหลดไม่สำเร็จ: ' + esc(e.message || e) + '</div>'; }
   }
 
