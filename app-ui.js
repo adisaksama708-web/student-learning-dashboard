@@ -130,7 +130,7 @@
     o = typeof o === "string" ? { title: o } : (o || {});
     return new Promise(function (resolve) {
       var body = el("div");
-      if (o.message) body.appendChild(el("p", "au-text", o.message));
+      if (o.message) String(o.message).split("\n").forEach(function (ln) { body.appendChild(el("p", "au-text", ln || "\u00a0")); });
       modal({
         title: o.title, body: body,
         onCancel: function () { resolve(false); },
@@ -277,6 +277,20 @@
     var t = document.getElementById(l.getAttribute("for"));
     if (pickable(t)) { e.preventDefault(); try { t.focus({ preventScroll: true }); } catch (x) {} openSelect(t); }
   });
+
+  // ถามยืนยันแล้วค่อยทำต่อ (msg ว่าง = ทำต่อทันที) ใช้แทน confirm() ของเบราว์เซอร์
+  function askYesAsync(msg) {
+    if (!msg) return Promise.resolve(true);
+    msg = String(msg);
+    var lines = msg.split("\n");
+    var danger = /ลบ|ล้าง|ถาวร|ยกเลิก|เขียนทับ|ทับ/.test(lines[0]);
+    return confirm({ title: lines[0], message: lines.slice(1).join("\n").trim(), danger: danger,
+      okText: danger ? "ยืนยัน" : "ตกลง" });
+  }
+  window.askYesAsync = askYesAsync;
+  window.askYes = function (msg, cb) {
+    askYesAsync(msg).then(function (ok) { if (ok) cb(); });
+  };
 
   window.AppUI = { modal: modal, prompt: prompt, confirm: confirm, alert: alertBox, openSelect: openSelect };
 })();
