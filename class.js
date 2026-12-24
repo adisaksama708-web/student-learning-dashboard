@@ -328,11 +328,15 @@
     act.appendChild(button("ส่งแล้ว", "teacher-tool-button is-primary", function () { approve("submitted"); }));
     act.appendChild(button("ส่งช้า", "teacher-tool-button", function () { approve("late"); }));
     act.appendChild(button("ไม่อนุมัติ", "teacher-tool-button", function () {
-      var reply = prompt("ข้อความถึงนักเรียน", "ยังไม่พบงาน กรุณานำมาส่งอีกครั้ง");
-      if (reply === null) return;
-      lock(true);
-      teacherRpc("class_teacher_resolve_request", { p_id: q.id, p_status: "rejected", p_reply: reply.trim() })
-        .then(loadTeacherRequests).catch(fail);
+      var ask = window.AppUI
+        ? window.AppUI.prompt({ title: "ไม่อนุมัติคำขอ", label: "ข้อความถึงนักเรียน", value: "ยังไม่พบงาน กรุณานำมาส่งอีกครั้ง", okText: "ส่งข้อความ", multiline: true })
+        : Promise.resolve(prompt("ข้อความถึงนักเรียน", "ยังไม่พบงาน กรุณานำมาส่งอีกครั้ง"));
+      ask.then(function (reply) {
+        if (reply === null) return;
+        lock(true);
+        teacherRpc("class_teacher_resolve_request", { p_id: q.id, p_status: "rejected", p_reply: reply.trim() })
+          .then(loadTeacherRequests).catch(fail);
+      });
     }));
     row.appendChild(act);
     return row;
