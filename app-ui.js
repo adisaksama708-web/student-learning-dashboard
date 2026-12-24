@@ -250,7 +250,11 @@
     window.addEventListener("scroll", onScroll, true);
   }
 
+  // ใช้รายการของระบบเฉพาะเครื่องที่ใช้เมาส์ (คอมพิวเตอร์) ส่วนมือถือ/แท็บเล็ตใช้ตัวเลือกของเครื่อง
+  // เพราะ iOS เปิดตัวเลือกของตัวเองทับเสมอ ปิดไม่ได้
+  var finePointer = window.matchMedia ? window.matchMedia("(hover: hover) and (pointer: fine)") : null;
   function pickable(t) {
+    if (!finePointer || !finePointer.matches) return false;
     return t && t.tagName === "SELECT" && !t.multiple && !(t.size > 1) && !t.hasAttribute("data-native");
   }
   document.addEventListener("mousedown", function (e) {
