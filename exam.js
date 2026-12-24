@@ -1205,13 +1205,13 @@
       });
       var del = h("button", "tex-btn is-danger", "ยกเลิก"); del.type = "button";
       del.addEventListener("click", function () {
-        if (!confirm("ยกเลิกการมอบหมาย \"" + a.title + "\" ให้ " + roomLabelOf(a.subject, a.room) + " ? (ผลสอบของห้องนี้จะถูกลบด้วย)")) return;
+        askYes("ยกเลิกการมอบหมาย \"" + a.title + "\" ให้ " + roomLabelOf(a.subject, a.room) + " ? (ผลสอบของห้องนี้จะถูกลบด้วย)", function () {
         rpc("teacher_unassign_exam", { p_assignment_id: a.assignId })
           .then(function () {
             toast("ยกเลิกการมอบหมายแล้ว");
             return refreshLists();
           }).then(renderList).catch(function (e) { toast(e.message, "warn"); });
-      });
+      });});
       act.appendChild(mon); act.appendChild(tog); act.appendChild(del);
       row.appendChild(act);
       asg.appendChild(row);
@@ -1220,13 +1220,13 @@
   }
 
   function deleteExam(ex) {
-    if (!confirm("ลบข้อสอบ \"" + ex.title + "\" ออกจากคลัง?")) return;
+    askYes("ลบข้อสอบ \"" + ex.title + "\" ออกจากคลัง?", function () {
     rpc("teacher_delete_exam", { p_exam_id: ex.examId })
       .then(function () {
         toast("ลบข้อสอบเรียบร้อย");
         return refreshLists();
       }).then(renderList).catch(function (e) { toast(e.message, "warn"); });
-  }
+  });}
 
   // ---------- ตัวแก้ไขข้อสอบ ----------
   function parseImport(text) {
@@ -1894,13 +1894,13 @@
         }
         var rs = h("button", "tex-btn", "ให้สอบใหม่"); rs.type = "button";
         rs.addEventListener("click", function () {
-          if (!confirm("ให้ " + s.name + " สอบใหม่? คำตอบเดิมจะถูกยกเลิก")) return;
+          askYes("ให้ " + s.name + " สอบใหม่? คำตอบเดิมจะถูกยกเลิก", function () {
           rpc("teacher_reset_submission", { p_submission_id: at.attemptId })
             .then(function () {
               toast("ล้างข้อมูลเดิมเรียบร้อย นักเรียนสามารถเข้าสอบใหม่ได้ทันที");
               return pollMonitor(false);
             }).catch(function (e) { toast(e.message, "warn"); });
-        });
+        });});
         actBox.appendChild(rs);
       }
       act.appendChild(actBox);
@@ -2031,7 +2031,7 @@
   // ---------- บังคับส่ง (เน็ตหลุด / เครื่องดับ) ----------
   function forceSubmit(student_, button) {
     var assignId = T.monitorId;
-    if (!confirm("บังคับส่งข้อสอบของ " + student_.name + " ?\n\nระบบจะใช้คำตอบที่บันทึกถึงเซิร์ฟเวอร์ล่าสุด คำตอบที่ค้างในเครื่องนักเรียนจะไม่ถูกนับ")) return;
+    askYes("บังคับส่งข้อสอบของ " + student_.name + " ?\n\nระบบจะใช้คำตอบที่บันทึกถึงเซิร์ฟเวอร์ล่าสุด คำตอบที่ค้างในเครื่องนักเรียนจะไม่ถูกนับ", function () {
     button.disabled = true;
     rpc("teacher_get_monitor_data", { p_assignment_id: assignId }).then(function (raw) {
       var row = (raw.submissions || []).filter(function (x) { return x.id === student_.attempt.attemptId; })[0];
@@ -2045,7 +2045,7 @@
       button.disabled = false;
       toast(e.message, "warn");
     }).then(function () { return pollMonitor(false); });
-  }
+  });}
 
   // ---------- ส่งคะแนนสอบเข้าตารางคะแนน ----------
   function openPushScores(d) {
@@ -2224,7 +2224,7 @@
         if (!title || isFormula(title)) { note.textContent = "กรุณาตั้งชื่อช่องคะแนน (ห้ามใช้ รวมคะแนน / เกรด)"; return; }
         if ((table.columns || []).some(function (c) { return String(c.title).trim() === title; })) { note.textContent = "มีช่องชื่อนี้แล้ว เลือกจากรายการด้านบน"; return; }
       }
-      if (adding && !confirm("บวกคะแนนเพิ่มเข้าช่อง \"" + select.options[select.selectedIndex].text + "\" จำนวน " + jobs.length + " คน ?")) return;
+      askYes((adding) ? ("บวกคะแนนเพิ่มเข้าช่อง \"" + select.options[select.selectedIndex].text + "\" จำนวน " + jobs.length + " คน ?") : null, function () {
       // คะแนนเต็มของช่อง = คะแนนเต็มหลังคิด (บวกเพิ่มเข้าช่องเดิม ไม่เปลี่ยนคะแนนเต็มของช่องนั้น)
       var fullValue = adding ? null : convert(a.totalPoints);
       if (!(fullValue > 0)) fullValue = null;
@@ -2283,7 +2283,7 @@
       }).then(function () {
         close.disabled = select.disabled = mode.disabled = newName.disabled = op.disabled = factor.disabled = false;
       });
-    });
+    });});
 
     loadTable().then(function (res) { table = res; fillOptions(); })
       .catch(function (e) { content.replaceChildren(h("p", "tex-meta", "โหลดตารางคะแนนไม่ได้: " + e.message)); });
