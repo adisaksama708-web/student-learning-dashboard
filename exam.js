@@ -1159,6 +1159,7 @@
       row.appendChild(info);
       var act = h("div", "tex-actions");
       [["มอบหมาย", "is-primary", function () { openAssign(ex); }],
+       ["ข้อสอบกระดาษ", "", function () { openPaper(ex.examId); }],
        ["สรุปผลรายห้อง", "", function () { openRoomSummary(ex); }],
        ["แก้ไข", "", function () { openEditor(ex.examId); }],
        ["ทำสำเนา", "", function () { openEditor(ex.examId, true); }],
@@ -1217,6 +1218,16 @@
       asg.appendChild(row);
     });
     panel.appendChild(asg);
+  }
+
+  // จัดหน้าเป็นข้อสอบกระดาษ (exam-paper.js)
+  function openPaper(examId) {
+    if (!window.ExamPaper) { toast("ไม่พบไฟล์ exam-paper.js", "warn"); return; }
+    rpc("teacher_get_exam_detail", { p_exam_id: examId }).then(function (d) {
+      stopMonitor();
+      T.view = "edit";
+      window.ExamPaper.mount($("teacher-exam-panel"), d, renderList);
+    }).catch(function (e) { toast(e.message, "warn"); });
   }
 
   function deleteExam(ex) {
