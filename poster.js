@@ -406,18 +406,37 @@
     fonts.catch(function () {}).then(paint);
   }
 
-  // ---------- ปุ่มเข้าใช้งาน (หน้าครู) ----------
-  var host = document.getElementById("teacher-exam-entry");
-  if (!host) return;
-  var style = h("style"); style.textContent = css; document.head.appendChild(style);
-  var entry = h("div", "ps-entry teacher-card-head");
-  entry.style.marginBottom = "0";
+  // ---------- ปุ่มเข้าใช้งาน (หน้าครู): การ์ดบนหน้าแรก + ปุ่มในเมนูซ้าย ----------
+  var dash = document.getElementById("teacher-dashboard");
+  var anchor = document.getElementById("teacher-exam-entry");
+  if (!dash || !anchor) return;
+  var style = h("style");
+  style.textContent = css + "#teacher-dashboard[data-focus] #teacher-poster-card,#teacher-dashboard[data-page=room] #teacher-poster-card," +
+    "#teacher-dashboard[data-page=exam] #teacher-poster-card,#teacher-dashboard[data-page=analytics] #teacher-poster-card{display:none!important}";
+  document.head.appendChild(style);
+
+  var card = h("section", "teacher-card"); card.id = "teacher-poster-card";
+  var head = h("div", "teacher-card-head"); head.style.marginBottom = "0";
   var left = h("div");
   left.append(h("h2", "text-lg font-bold text-gray-800", "สร้างภาพสรุปบทเรียน"),
     h("p", "mt-1 text-sm text-gray-500", "พิมพ์เนื้อหา เลือกรูปแบบ แล้วบันทึกเป็นรูปภาพหรือ PDF"));
   var go = h("button", "teacher-tool-button", "สร้างภาพ");
   go.type = "button"; go.id = "teacher-poster-open";
   go.addEventListener("click", open);
-  entry.append(left, go);
-  host.appendChild(entry);
+  head.append(left, go);
+  card.appendChild(head);
+  anchor.parentNode.insertBefore(card, anchor);
+
+  // เมนูซ้ายถูกสร้างทีหลังโดย teacher-nav.js จึงคอยเติมปุ่มให้
+  setInterval(function () {
+    var side = document.getElementById("teacher-sidebar");
+    if (!side || side.querySelector("#teacher-poster-menu")) return;
+    var items = side.querySelectorAll(".ts-item");
+    if (!items.length) return;
+    var last = items[items.length - 1];
+    var item = h("button", "ts-item", "สร้างภาพสรุป");
+    item.type = "button"; item.id = "teacher-poster-menu";
+    item.addEventListener("click", function (e) { e.stopPropagation(); open(); });
+    last.parentNode.insertBefore(item, last.nextSibling);
+  }, 800);
 })();
