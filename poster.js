@@ -8,6 +8,7 @@
   var COLORS = [["purple", "ม่วง", "#4c1d95", "#7c3aed", "#f3efff"], ["green", "เขียว", "#14532d", "#16a34a", "#eefbf3"],
     ["blue", "น้ำเงิน", "#1e3a8a", "#2563eb", "#eff5ff"], ["brown", "น้ำตาล", "#713f12", "#b45309", "#fdf6e9"]];
   var TYPES = {
+    sheet: ["ชีตสรุป", "เว้น 1 บรรทัดเพื่อขึ้นหัวข้อใหม่ บรรทัดแรกของแต่ละชุดคือชื่อหัวข้อ\nที่ตั้งและสภาพภูมิประเทศ\nลุ่มแม่น้ำ: ยม และน่าน\nเป็นที่ราบเชิงเขา เหมาะแก่การเพาะปลูก\n\nการปกครอง\nพ่อปกครองลูก: พ่อขุนดูแลราษฎรอย่างใกล้ชิด\nธรรมราชา: กษัตริย์ปกครองโดยธรรม\n\nเศรษฐกิจ\nเกษตรกรรม ค้าขาย\nสังคโลก: เครื่องปั้นดินเผาที่เป็นสินค้าสำคัญ\n\nมรดกสำคัญ\nลายสือไทย: ประดิษฐ์ พ.ศ. 1826\n* จำให้แม่น: ศิลาจารึกหลักที่ 1 คือหลักฐานสำคัญ"],
     cards: ["การ์ดเป็นข้อ", "บรรทัดละ 1 ข้อ เช่น\nทำเลที่ตั้ง: อยู่ลุ่มแม่น้ำยม\nการปกครอง: แบบพ่อปกครองลูก"],
     timeline: ["เส้นเวลา", "บรรทัดละ 1 เหตุการณ์ ใส่ปีไว้หน้า : เช่น\nพ.ศ. 1792: สถาปนากรุงสุโขทัย\nพ.ศ. 1826: ประดิษฐ์ลายสือไทย"],
     table: ["ตารางเปรียบเทียบ", "บรรทัดแรกเป็นหัวตาราง คั่นช่องด้วย |\nหัวข้อ | สุโขทัย | อยุธยา\nการปกครอง | พ่อปกครองลูก | สมมติเทพ"],
@@ -77,6 +78,35 @@
 
   // ---------- รูปแบบเนื้อหา: แต่ละฟังก์ชันคืนความสูงที่ใช้ ----------
   var LAYOUT = {
+    sheet: function (ctx, draw, list, x, y, w, k, c, extra, title, body) {
+      var secs = sections(body), gap = 18 * k;
+      var count = secs.length > 1 ? 2 : 1, colW = (w - gap * (count - 1)) / count;
+      var items = secs.map(function (sec, index) { return { sec: sec, index: index, h: panel(ctx, false, sec, 0, 0, colW, k, c, index) }; });
+      var sum = function (a) { return a.reduce(function (t, it) { return t + it.h + gap; }, 0); };
+      // อ่านเรียงเลข: คอลัมน์ซ้ายลงมาก่อนแล้วต่อคอลัมน์ขวา เลือกจุดแบ่งที่สองฝั่งสูงใกล้กันที่สุด
+      var cut = items.length;
+      if (count > 1) {
+        var best = Infinity;
+        for (var n = 1; n < items.length; n++) {
+          var tall = Math.max(sum(items.slice(0, n)), sum(items.slice(n)));
+          if (tall < best) { best = tall; cut = n; }
+        }
+      }
+      var cols = count > 1 ? [items.slice(0, cut), items.slice(cut)] : [items];
+      var heights = cols.map(sum);
+      var tallest = Math.max.apply(null, heights) - gap;
+      if (draw) {
+        cols.forEach(function (col, ci) {
+          var cy = y, cx = x + ci * (colW + gap);
+          col.forEach(function (item, n) {
+            // กรอบสุดท้ายของคอลัมน์ยืดลงมาให้ท้ายเสมอกัน
+            var min = n === col.length - 1 ? item.h + Math.min(tallest - (heights[ci] - gap), 260) + extra : 0;
+            cy += panel(ctx, true, item.sec, cx, cy, colW, k, c, item.index, min) + gap;
+          });
+        });
+      }
+      return tallest + extra;
+    },
     cards: function (ctx, draw, list, x, y, w, k, c, extra) {
       var top = y, pad = 26 * k, num = 30 * k, inner = w - pad * 3 - num * 2;
       list.forEach(function (line, i) {
@@ -184,14 +214,119 @@
     }
   };
 
+  // ---------- ชีตสรุป ----------
+  // ข้อความที่มีคำสำคัญตัวหนานำหน้า คืนความสูงที่ใช้
+  function rich(ctx, draw, term, rest, x, y, width, size, termColor, color) {
+    var bold = "700 " + size + "px " + FONT, normal = "400 " + size + "px " + FONT;
+    var tokens = [];
+    if (term) words(term + ": ").forEach(function (w) { tokens.push([w, bold, termColor]); });
+    words(rest).forEach(function (w) { tokens.push([w, normal, color]); });
+    var lines = [[]], used = 0, step = size * 1.5;
+    function add(t, wd) { lines[lines.length - 1].push([t[0], t[1], t[2], used]); used += wd; }
+    tokens.forEach(function (t) {
+      ctx.font = t[1];
+      var wd = ctx.measureText(t[0]).width;
+      if (used + wd <= width) { add(t, wd); return; }
+      if (/^\s+$/.test(t[0])) return;
+      if (used && wd <= width) { lines.push([]); used = 0; add(t, wd); return; }
+      (t[0].match(/.[\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]*/g) || []).forEach(function (ch) {
+        var cw = ctx.measureText(ch).width;
+        if (used && used + cw > width) { lines.push([]); used = 0; }
+        add([ch, t[1], t[2]], cw);
+      });
+    });
+    if (draw) {
+      ctx.textAlign = "left"; ctx.textBaseline = "middle";
+      lines.forEach(function (line, i) {
+        line.forEach(function (t) { ctx.font = t[1]; ctx.fillStyle = t[2]; ctx.fillText(t[0], x + t[3], y + step * i + step / 2); });
+      });
+    }
+    return lines.length * step;
+  }
+  function sections(body) {
+    return String(body).split(/\n\s*\n/).map(rows).filter(function (r) { return r.length; })
+      .map(function (r) { return { title: r[0], lines: r.slice(1) }; });
+  }
+  // กรอบหัวข้อหนึ่งกรอบ
+  function panel(ctx, draw, sec, x, y, w, k, c, index, minHeight) {
+    var pad = 20 * k, inner = w - pad * 2;
+    var headH = text(ctx, false, sec.title, 0, 0, inner - 52 * k, 30 * k, "", true) + 20 * k;
+    function content(paint, cy) {
+      var start = cy, i = 0;
+      while (i < sec.lines.length) {
+        var line = sec.lines[i];
+        if (line.indexOf("|") >= 0) {   // บรรทัดที่มี | ติดกันเป็นตารางเล็ก
+          var table = [];
+          while (i < sec.lines.length && sec.lines[i].indexOf("|") >= 0) table.push(sec.lines[i++]);
+          cy += LAYOUT.table(ctx, paint, table, x + pad, cy, inner, k * 0.82, c, 0) + 10 * k;
+          continue;
+        }
+        if (line.charAt(0) === "*") {   // ข้อความเน้น
+          var p = split(line.slice(1).trim()), nw = inner - 24 * k;
+          var nh = rich(ctx, false, p[0], p[1], 0, 0, nw, 26 * k, "", "") + 16 * k;
+          if (paint) {
+            box(ctx, x + pad, cy, inner, nh, 12 * k, "#fff3c4");
+            rich(ctx, true, p[0], p[1], x + pad + 12 * k, cy + 8 * k, nw, 26 * k, "#92400e", "#4b3a0f");
+          }
+          cy += nh + 10 * k;
+        } else {
+          var q = split(line.replace(/^[-•]\s*/, ""));
+          if (paint) dot(ctx, x + pad + 6 * k, cy + 27 * k * 0.75, 5 * k, c.accent);
+          cy += rich(ctx, paint, q[0], q[1], x + pad + 24 * k, cy, inner - 24 * k, 27 * k, c.dark, "#1f2937") + 7 * k;
+        }
+        i++;
+      }
+      return cy - start;
+    }
+    var bodyH = content(false, 0);
+    var hgt = Math.max(headH + bodyH + pad * 1.6, minHeight || 0);
+    if (draw) {
+      box(ctx, x, y, w, hgt, 18 * k, "#ffffff");
+      ctx.save(); box(ctx, x, y, w, hgt, 18 * k); ctx.clip();
+      ctx.fillStyle = c.soft; ctx.fillRect(x, y, w, headH);
+      ctx.fillStyle = c.accent; ctx.fillRect(x, y + headH - 3 * k, w, 3 * k);
+      ctx.restore();
+      box(ctx, x, y, w, hgt, 18 * k, null, c.accent + "66");
+      dot(ctx, x + pad + 18 * k, y + headH / 2, 19 * k, c.dark);
+      text(ctx, true, String(index + 1), x + pad, y + headH / 2 - 17 * k, 36 * k, 23 * k, "#fff", true, "center");
+      text(ctx, true, sec.title, x + pad + 50 * k, y + 10 * k, inner - 52 * k, 30 * k, c.dark, true);
+      content(true, y + headH + pad * 0.7);
+    }
+    return hgt;
+  }
+
   // ---------- ประกอบทั้งหน้า ----------
+  function drawNameLine(ctx, x, y, w, k) {
+    var blank = "ชื่อ-นามสกุล ................................................   ชั้น ..............   เลขที่ ..........";
+    ctx.font = "400 " + 25 * k + "px " + FONT;
+    text(ctx, true, blank, x, y, w, 25 * k * Math.min(1, (w - 8) / ctx.measureText(blank).width), "#4b5563", false, "center");
+  }
+
   function compose(ctx, draw, d, c, W, k, extra, picture, shift) {
     var m = 64, w = W - m * 2;
+    var sheet = d.type === "sheet";
+    if (sheet) {
+      var th = text(ctx, false, d.title || "หัวข้อบทเรียน", 0, 0, w - 60 * k, 50 * k, "", true);
+      var st = d.subtitle ? text(ctx, false, d.subtitle, 0, 0, w - 60 * k, 27 * k, "") : 0;
+      var bandH = th + st + 40 * k, top = 36;
+      if (draw) {
+        box(ctx, m, top, w, bandH, 24 * k, c.dark);
+        dot(ctx, m + w - 50 * k, top + 26 * k, 14 * k, "rgba(255,255,255,.25)");
+        dot(ctx, m + w - 86 * k, top + 26 * k, 8 * k, "rgba(255,255,255,.18)");
+        text(ctx, true, d.title || "หัวข้อบทเรียน", m + 30 * k, top + 20 * k, w - 60 * k, 50 * k, "#fff", true, "center");
+        if (d.subtitle) text(ctx, true, d.subtitle, m + 30 * k, top + 20 * k + th, w - 60 * k, 27 * k, "rgba(255,255,255,.85)", false, "center");
+      }
+      var sy = top + bandH + 16 * k;
+      if (d.nameLine) {
+        if (draw) drawNameLine(ctx, m, sy, w, k);
+        sy += 46 * k;
+      }
+    }
     // แถบหัวเรื่อง
     var titleH = text(ctx, false, d.title || "หัวข้อบทเรียน", 0, 0, w, 62 * k, "", true);
     var subH = d.subtitle ? text(ctx, false, d.subtitle, 0, 0, w, 32 * k, "") : 0;
     var headH = titleH + subH + 90 * k;
-    if (draw) {
+    if (draw && !sheet) {
       ctx.fillStyle = c.dark; ctx.fillRect(0, 0, W, headH);
       ctx.fillStyle = c.accent; ctx.fillRect(0, headH, W, 10 * k);
       dot(ctx, W - 40, 20, 110 * k, "rgba(255,255,255,.08)");
@@ -199,7 +334,11 @@
       text(ctx, true, d.title || "หัวข้อบทเรียน", m, 44 * k, w, 62 * k, "#fff", true, "center");
       if (d.subtitle) text(ctx, true, d.subtitle, m, 44 * k + titleH, w, 32 * k, "rgba(255,255,255,.85)", false, "center");
     }
-    var y = headH + 10 * k + 40 * k + (shift || 0);
+    var y = sheet ? sy + 8 * k + (shift || 0) : headH + 10 * k + 40 * k + (shift || 0);
+    if (!sheet && d.nameLine) {
+      if (draw) drawNameLine(ctx, m, headH + 10 * k + 26 * k, w, k);
+      y += 46 * k;
+    }
     if (picture) {
       var pw = w, ph = picture.height * pw / picture.width, max = 380 * k;
       if (ph > max) { pw = pw * max / ph; ph = max; }
@@ -209,7 +348,7 @@
       }
       y += ph + 30 * k;
     }
-    y += LAYOUT[d.type](ctx, draw, rows(d.body), m, y, w, k, c, extra, d.title || "หัวข้อ");
+    y += LAYOUT[d.type](ctx, draw, rows(d.body), m, y, w, k, c, extra, d.title || "หัวข้อ", d.body);
     if (d.summary) {
       y += 16 * k;
       var lh = text(ctx, false, "สรุปสำคัญ", 0, 0, w - 64 * k, 32 * k, "", true);
@@ -235,19 +374,19 @@
     var c = { dark: col[2], accent: col[3], soft: col[4] };
     var W = size[2], H = size[3], ctx = canvas.getContext("2d");
     function need(k, extra) { return compose(ctx, false, d, c, W, k, extra, picture); }
-    var lo = 0.6, hi = 1.45;
+    var lo = d.type === "sheet" ? 0.7 : 0.6, hi = 1.45;
     for (var i = 0; i < 12; i++) { var mid = (lo + hi) / 2; if (need(mid, 0) <= H) lo = mid; else hi = mid; }
     var used = need(lo, 0), over = used > H;
     // พื้นที่เหลือ: กระจายเป็นระยะห่างระหว่างข้อ
     var gaps = Math.max(d.type === "map" ? Math.ceil(rows(d.body).length / 2) - 1 : rows(d.body).length - 1, 1);
-    var extra = over ? 0 : Math.min((H - used) / gaps, 46);
+    var extra = over ? 0 : d.type === "sheet" ? Math.min(H - used, 200) : Math.min((H - used) / gaps, 46);
     canvas.width = W;
     canvas.height = over ? Math.min(Math.ceil(used), 6000) : H;
     ctx = canvas.getContext("2d");
     ctx.fillStyle = c.soft;
     ctx.fillRect(0, 0, W, canvas.height);
     // ถ้ายังเหลือที่ว่าง วางเนื้อหาไว้กลางหน้า
-    var shift = over ? 0 : Math.max(0, (H - need(lo, extra)) / 2);
+    var shift = over || d.type === "sheet" ? 0 : Math.max(0, (H - need(lo, extra)) / 2);
     compose(ctx, true, d, c, W, lo, extra, picture, shift);
     if (d.footer) text(ctx, true, d.footer, 64, canvas.height - 36 - 26 * lo * 1.5, W - 128, 26 * lo, "#6b7280", false, "center");
     return over;
@@ -311,9 +450,10 @@
   ].join("");
 
   function open() {
-    var d = { type: "cards", size: "a4", color: "purple", title: "", subtitle: "", body: "", summary: "", footer: "" };
+    var d = { type: "sheet", size: "a4", color: "purple", title: "", subtitle: "", body: "", summary: "", footer: "", nameLine: true };
     try { Object.assign(d, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
-    if (!TYPES[d.type]) d.type = "cards";
+    if (!TYPES[d.type] || d.draft !== 2) d.type = "sheet";
+    d.draft = 2;
     var picture = null, over = false;
 
     var back = h("div", "ps-back"); back.id = "poster-pop";
@@ -343,6 +483,12 @@
     field(two, "สี", "color", "select", COLORS);
     field(form, "หัวข้อ", "title", "input", null, "เช่น อาณาจักรสุโขทัย");
     field(form, "หัวข้อรอง (ไม่ใส่ก็ได้)", "subtitle", "input", null, "เช่น ประวัติศาสตร์ ม.2");
+    var nameSelect = h("select"), nameLabel = h("label", "", "ช่องเขียนชื่อ ชั้น เลขที่");
+    nameSelect.id = "poster-name-line";
+    nameSelect.append(new Option("ใส่", "1"), new Option("ไม่ใส่", "0"));
+    nameSelect.value = d.nameLine ? "1" : "0";
+    nameSelect.addEventListener("change", function () { d.nameLine = nameSelect.value === "1"; later(); });
+    nameLabel.appendChild(nameSelect); form.appendChild(nameLabel);
     var body = field(form, "เนื้อหา", "body", "textarea", null, TYPES[d.type][1]);
     field(form, "สรุปสำคัญ (ไม่ใส่ก็ได้)", "summary", "input");
     field(form, "ท้ายภาพ (ไม่ใส่ก็ได้)", "footer", "input", null, "เช่น ครูผู้สอน ...");
@@ -412,7 +558,8 @@
   if (!dash || !anchor) return;
   var style = h("style");
   style.textContent = css + "#teacher-dashboard[data-focus] #teacher-poster-card,#teacher-dashboard[data-page=room] #teacher-poster-card," +
-    "#teacher-dashboard[data-page=exam] #teacher-poster-card,#teacher-dashboard[data-page=analytics] #teacher-poster-card{display:none!important}";
+    "#teacher-dashboard[data-page=exam] #teacher-poster-card,#teacher-dashboard[data-page=analytics] #teacher-poster-card," +
+    "#teacher-dashboard.has-sidebar[data-poster-menu] #teacher-poster-card{display:none!important}";
   document.head.appendChild(style);
 
   var card = h("section", "teacher-card"); card.id = "teacher-poster-card";
@@ -431,12 +578,16 @@
   setInterval(function () {
     var side = document.getElementById("teacher-sidebar");
     if (!side || side.querySelector("#teacher-poster-menu")) return;
-    var items = side.querySelectorAll(".ts-item");
+    // กลุ่มเมนูหลัก: กลุ่มที่หัวข้อมีคำว่า "หลัก" ถ้าไม่มีใช้กลุ่มแรก
+    var groups = Array.from(side.querySelectorAll(".ts-group"));
+    var group = groups.find(function (g) { var t = g.querySelector(".ts-group-title"); return t && t.textContent.indexOf("หลัก") >= 0; }) || groups[0] || side;
+    var items = group.querySelectorAll(".ts-item");
     if (!items.length) return;
     var last = items[items.length - 1];
     var item = h("button", "ts-item", "สร้างภาพสรุป");
     item.type = "button"; item.id = "teacher-poster-menu";
     item.addEventListener("click", function (e) { e.stopPropagation(); open(); });
     last.parentNode.insertBefore(item, last.nextSibling);
+    dash.setAttribute("data-poster-menu", "");
   }, 800);
 })();
