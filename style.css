@@ -3031,25 +3031,10 @@ button.an-legend-item{cursor:pointer}button.an-legend-item:hover{background:#f5f
 }
 
 /* เปรียบเทียบห้อง / นักเรียนเสี่ยง / คะแนน */
-.an-keys{display:flex;flex-wrap:wrap;gap:.3rem .9rem;margin-bottom:.7rem;font-size:.75rem;color:#4b5563}
-.an-keys span{display:inline-flex;align-items:center;gap:.35rem}
-.an-keys i{width:.7rem;height:.7rem;border-radius:3px}
-.an-rooms,.an-scores{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:.7rem}
-.an-room,.an-score{min-width:0;padding:.8rem .9rem;border:1px solid #e9e3ff;border-radius:.9rem;background:#faf9ff}
-.an-room-head{display:flex;align-items:flex-start;justify-content:space-between;gap:.5rem}
-.an-room-name{margin:0;font-size:.9rem;font-weight:700;color:#1f2937}
-.an-room-sub{margin:0;font-size:.72rem;color:#6b7280}
-.an-room-rate{font-size:1.5rem;line-height:1.1;color:#4c1d95}
-.an-room-rate.is-low{color:#b91c1c}
-.an-flag{display:inline-block;margin-top:.3rem;padding:0 .6rem;border-radius:999px;background:#fee2e2;color:#991b1b;font-size:.7rem;font-weight:600}
+.an-scores{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,17rem),1fr));gap:.7rem}
+.an-score{min-width:0;padding:.8rem .9rem;border:1px solid #e9e3ff;border-radius:.9rem;background:#faf9ff}
 .an-stack{display:flex;height:.8rem;margin-top:.5rem;border-radius:999px;background:#eceaf5;overflow:hidden}
 .an-stack>span{display:block;height:100%}
-.an-room-nums{display:grid;grid-template-columns:repeat(3,1fr);gap:.4rem;margin-top:.6rem}
-.an-room-num{display:flex;flex-direction:column;align-items:center;padding:.3rem .2rem;border:1px solid #e4dcfb;border-radius:.7rem;background:#fff;font:inherit;cursor:pointer}
-.an-room-num:hover{border-color:#8b6cf0}
-.an-room-num strong{font-size:1.1rem;line-height:1.2;color:#991b1b}
-.an-room-num.is-late strong{color:#854d0e}
-.an-room-num small{font-size:.7rem;color:#5b5870;white-space:nowrap}
 .an-risks{display:grid;grid-template-columns:repeat(auto-fill,minmax(min(100%,15rem),1fr));gap:.5rem}
 .an-risk{display:flex;flex-direction:column;gap:.2rem;min-width:0;padding:.6rem .75rem;border:1px solid #fecaca;border-radius:.8rem;background:#fff7f7;font:inherit;text-align:left;cursor:pointer}
 .an-risk:hover{border-color:#e05252}
@@ -3077,7 +3062,18 @@ button.an-legend-item{cursor:pointer}button.an-legend-item:hover{background:#f5f
 .an-score-row .an-stack{height:.5rem;margin-top:.3rem}
 .an-score-count{display:block;margin-top:.15rem;font-size:.72rem;color:#6b7280}
 @media (max-width:1023px){
-  #teacher-dashboard #teacher-analytics-card .an-room-rate,#teacher-dashboard #teacher-analytics-card .an-room-num strong{font-size:16px!important}
   #teacher-dashboard #teacher-analytics-card .an-risk :is(span,b){white-space:nowrap}
   #teacher-dashboard #teacher-analytics-card .an-pass-field input{font-size:16px!important}
 }
+
+/* กราฟเส้นเปรียบเทียบห้อง */
+.an-line-subject{margin:.6rem 0 .2rem;font-size:.85rem;font-weight:700;color:#4c1d95}
+.an-line-info{margin:0 0 .4rem;min-height:1.2rem;font-size:.75rem;color:#4b5563}
+.an-line-scroll{width:100%;overflow-x:auto;overflow-y:hidden}
+.an-line-scroll svg{display:block;cursor:pointer}
+.an-axis{font-size:11px;fill:#6b7280}
+.an-line-sum{display:flex;flex-wrap:wrap;gap:.4rem;margin-top:.5rem}
+.an-line-sum>span{display:inline-flex;align-items:center;gap:.35rem;padding:.2rem .7rem;border:1px solid #e4dcfb;border-radius:999px;background:#faf9ff;font-size:.8rem;color:#374151;white-space:pre}
+.an-line-sum i{width:.65rem;height:.65rem;border-radius:50%}
+.an-line-sum b{color:#4c1d95}
+.an-line-works{display:flex;flex-wrap:wrap;gap:.1rem .9rem;margin-top:.45rem;font-size:.72rem;color:#6b7280}
