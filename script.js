@@ -6551,12 +6551,40 @@ if (document.readyState === "loading") {
   }
   function roomCompare(rooms) {
     const c = chartCard("เปรียบเทียบระหว่างห้อง (% การส่งงานแต่ละงาน)");
+    c.appendChild(lineChart(rooms));
+    return c;
+  }
+
+  // หน้าทุกห้อง: วงกลม % การส่งงานของแต่ละห้อง แยกตามวิชา
+  function roomRings(rooms) {
+    const c = chartCard("เปรียบเทียบระหว่างห้อง (% การส่งงานรวม)");
     const subjects = [];
     rooms.forEach(function (r) { if (subjects.indexOf(r.subject) === -1) subjects.push(r.subject); });
-    subjects.forEach(function (key) {
+    const rate = function (list) {
+      let done = 0, miss = 0;
+      list.forEach(function (r) { done += r.summary.submitted; miss += r.summary.missing; });
+      return pct(done, done + miss);
+    };
+    subjects.forEach(function (key, k) {
       const list = rooms.filter(function (r) { return r.subject === key; });
-      if (subjects.length > 1) c.appendChild(el("p", "an-line-subject", list[0].subjectLabel));
-      c.appendChild(lineChart(list));
+      const color = LINE_COLORS[k % LINE_COLORS.length];
+      const head = el("p", "an-line-subject", list[0].subjectLabel + " · รวม " + rate(list) + "%");
+      c.appendChild(head);
+      const grid = el("div", "an-rings");
+      list.forEach(function (r) {
+        const value = rate([r]);
+        const item = el("div", "an-ring-item");
+        const ring = el("div", "an-donut");
+        ring.style.background = "conic-gradient(" + color + " 0% " + value + "%,#eceaf5 " + value + "% 100%)";
+        ring.setAttribute("role", "img");
+        ring.setAttribute("aria-label", roomName(r) + " ส่งงาน " + value + "%");
+        const hole = el("div", "an-donut-hole");
+        hole.appendChild(el("strong", "", value + "%"));
+        ring.appendChild(hole);
+        item.append(ring, el("p", "", "ห้อง " + (r.roomLabel || r.room)));
+        grid.appendChild(item);
+      });
+      c.appendChild(grid);
     });
     return c;
   }
@@ -6733,7 +6761,7 @@ if (document.readyState === "loading") {
     box.appendChild(el("h3", "analytics-heading", "สถิติเชิงลึก ทุกห้อง"));
     box.appendChild(kpiRow(rooms));
     box.appendChild(donutRow(rooms));
-    box.appendChild(roomCompare(rooms));
+    box.appendChild(roomRings(rooms));
     box.appendChild(el("h3", "analytics-heading", "เลือกวิชาเพื่อดูรายละเอียด"));
     const grid = el("div", "subject-card-grid");
     const order = [];
