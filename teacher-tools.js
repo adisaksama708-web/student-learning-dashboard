@@ -4,7 +4,6 @@
   "use strict";
 
   var PENDING = ["missing", "absent"];   // ตรงกับ PENDING_STATUSES ใน script.js
-  var RISK_MIN_PENDING = 3;              // ตรงกับ "นักเรียนเสี่ยง" ในสถิติเชิงลึก
   var FORMULA_COL = /^(รวมคะแนน|เกรด|รวมกลางภาค|รวมปลายภาค)$|เก็บเกรด\s*4/i;
 
   function $(id) { return document.getElementById(id); }
@@ -47,7 +46,7 @@
 
   // ---------- โหลดข้อมูลทุกห้อง (ทีละ 3 ห้อง) ----------
   function loadAllRooms(onProgress) {
-    var list = rooms().slice(), out = new Array(list.length), next = 0, done = 0, t = token();
+    var list = rooms().slice().sort(window.compareRooms), out = new Array(list.length), next = 0, done = 0, t = token();
     function one(i) {
       var r = list[i], p = { p_token: t, p_subject: r.subject, p_room: String(r.room) };
       return Promise.all([
@@ -252,42 +251,36 @@
     return guessMax(col.title);
   }
 
+  var LOW_PERCENT = 10;   // เตือนเมื่อคะแนนไม่เกินกี่ % ของคะแนนเต็ม
+
+  // หาคะแนนที่น่าจะกรอกผิด (ช่องว่างและงานค้างดูที่ "ติดตามงานและคะแนนที่เลยกำหนด")
   function inspectRoom(d) {
-    var cols = regularCols(d.scores), byId = {}, order = [];
-    function person(st) {
-      var k = String(st.id);
-      if (!byId[k]) { byId[k] = { no: studentNo(st), name: st.name || k, empty: [], wrong: [], pending: [] }; order.push(k); }
-      return byId[k];
-    }
-    d.scores.students.forEach(function (st) {
-      var p = person(st);
+    var found = [], unknown = [];
+    var students = d.scores.students.slice().sort(function (a, b) { return studentNo(a).localeCompare(studentNo(b), "th", { numeric: true }); });
+    var cols = regularCols(d.scores);
+    cols.forEach(function (c) {
+      if (maxOf(d.room, c) === null && students.some(function (st) { return scoreOf(st, c) !== ""; })) unknown.push(c.title);
+    });
+    students.forEach(function (st) {
       cols.forEach(function (c) {
-        var v = scoreOf(st, c), max = maxOf(d.room, c);
-        if (v === "") p.empty.push(c.title);
-        else if (!/^-?\d+(\.\d+)?$/.test(v)) p.wrong.push(c.title + " กรอกว่า “" + v + "” (ไม่ใช่ตัวเลข)");
-        else if (Number(v) < 0) p.wrong.push(c.title + " กรอก " + v + " (ติดลบ)");
-        else if (max !== null && Number(v) > max) p.wrong.push(c.title + " กรอก " + v + " (เต็ม " + max + ")");
+        var v = scoreOf(st, c), max = maxOf(d.room, c), kind = null, why = "";
+        if (v === "") return;
+        if (!/^-?\d+(\.\d+)?$/.test(v)) { kind = "bad"; why = "กรอกว่า “" + v + "” (ไม่ใช่ตัวเลข)"; }
+        else if (Number(v) < 0) { kind = "bad"; why = "กรอก " + v + " (ติดลบ)"; }
+        else if (max !== null && Number(v) > max) { kind = "over"; why = "กรอก " + v + " จากเต็ม " + max + ""; }
+        else if (max !== null && max > 0 && Number(v) * 100 <= max * LOW_PERCENT) { kind = "low"; why = "กรอก " + v + " จากเต็ม " + max + ""; }
+        if (kind) found.push({ no: studentNo(st), name: st.name || st.id, col: c, kind: kind, why: why });
       });
     });
-    d.work.students.forEach(function (st) {
-      var p = person(st);
-      d.work.assignments.forEach(function (a) {
-        if (PENDING.indexOf((st.statuses || [])[a.column - 5] || "missing") !== -1) p.pending.push(a.title);
-      });
-    });
-    return order.map(function (k) {
-      var p = byId[k];
-      p.risk = p.empty.length > 0 || p.pending.length >= RISK_MIN_PENDING;
-      return p;
-    }).filter(function (p) { return p.empty.length || p.wrong.length || p.pending.length; })
-      .sort(function (a, b) { return a.no.localeCompare(b.no, "th", { numeric: true }); });
+    return { found: found, unknown: unknown };
   }
 
   function renderCheck() {
     var body = check.body, open = {};
     body.querySelectorAll("details[data-k]").forEach(function (d) { open[d.dataset.k] = d.open; });
     body.replaceChildren();
-    var total = { empty: 0, wrong: 0, pending: 0, risk: 0 }, failed = 0, rows = [], roomFolds = [];
+    var total = { over: 0, low: 0, bad: 0 }, unknownCount = 0, failed = 0, rows = [], roomFolds = [];
+    var kinds = { over: ["เกินเต็ม", "tt-red"], low: ["ต่ำมาก", "tt-amber"], bad: ["ผิดรูปแบบ", "tt-red"] };
 
     check.data.forEach(function (d) {
       var key = d.room.subject + "|" + d.room.room;
@@ -296,30 +289,23 @@
         roomFolds.push(h("p", "tt-err", roomTitle(d.room) + ": โหลดไม่ได้ ห้องนี้ยังไม่ได้เช็ก (" + d.error + ")"));
         return;
       }
-      var people = inspectRoom(d);
-      var f = fold(roomTitle(d.room), people.length ? "ต้องดู " + people.length + " คน" : "เรียบร้อย", people.length ? "tt-amber" : "tt-green");
+      var res = inspectRoom(d);
+      unknownCount += res.unknown.length;
+      var badge = res.found.length ? "ต้องดู " + res.found.length + " รายการ" : res.unknown.length ? "ยังเช็กไม่ครบ" : "เรียบร้อย";
+      var f = fold(roomTitle(d.room), badge, res.found.length || res.unknown.length ? "tt-amber" : "tt-green");
       f.dataset.k = key;
       f.open = !!open[key];
-      people.forEach(function (p) {
-        if (p.empty.length) total.empty++;
-        if (p.wrong.length) total.wrong++;
-        if (p.pending.length) total.pending++;
-        if (p.risk) total.risk++;
-        var item = h("div", "tt-item"), m = h("div", "tt-item-main");
-        m.appendChild(h("b", "", "เลขที่ " + p.no + "  " + p.name));
-        var list = h("div", "tt-issues");
-        if (p.wrong.length) list.appendChild(h("span", "r", "กรอกผิดปกติ: " + p.wrong.join(" · ")));
-        if (p.empty.length) list.appendChild(h("span", "a", "คะแนนว่าง: " + p.empty.join(", ")));
-        if (p.pending.length) list.appendChild(h("span", "g", "ค้าง " + p.pending.length + " งาน: " + p.pending.join(", ")));
-        m.appendChild(list);
-        item.appendChild(m);
-        if (p.risk) item.appendChild(h("span", "tt-badge tt-red", "เสี่ยงติด ร"));
+      if (res.unknown.length) f.list.appendChild(h("p", "tt-err", "ยังไม่ทราบคะแนนเต็ม: " + res.unknown.join(", ") + " (ใส่ด้านล่างเพื่อเช็กเกิน/ต่ำ)"));
+      res.found.forEach(function (x) {
+        total[x.kind]++;
+        var item = jumpItem("เลขที่ " + x.no + "  " + x.name, x.col.title + " · " + x.why, function () { jump(d.room, "scores", itemId(x.col)); });
+        item.insertBefore(h("span", "tt-badge " + kinds[x.kind][1], kinds[x.kind][0]), item.lastChild);
+        item.lastChild.textContent = "แก้ ›";
         f.list.appendChild(item);
-        rows.push([roomTitle(d.room), p.no, p.name, p.empty.join(", "), p.wrong.join(", "), p.pending.length, p.pending.join(", "), p.risk ? "เสี่ยงติด ร" : ""]);
+        rows.push([roomTitle(d.room), x.no, x.name, x.col.title, scoreValue(d, x), maxOf(d.room, x.col), kinds[x.kind][0]]);
       });
       var tools = h("div", "tt-btns");
       tools.appendChild(btn("ไปหน้าคะแนน", "teacher-tool-button", function () { jump(d.room, "scores"); }));
-      tools.appendChild(btn("ไปหน้างาน", "teacher-tool-button", function () { jump(d.room, "jobs"); }));
       f.list.appendChild(tools);
       var cols = regularCols(d.scores);
       if (cols.length) {
@@ -341,7 +327,12 @@
               if (i.value === "") localStorage.removeItem(maxKey(d.room, c));
               else localStorage.setItem(maxKey(d.room, c), i.value);
             } catch (e) {}
-            renderCheck();
+            // ถ้าช่องนี้มีคะแนนเต็มบนการ์ดคะแนนอยู่แล้ว ให้แก้ค่านั้นด้วย
+            if (window.ScoreFull && window.ScoreFull.get(d.room, c.title)) {
+              Promise.resolve(window.ScoreFull.set(d.room, c.title, Number(i.value) || null))
+                .catch(function () { alert("บันทึกคะแนนเต็มไม่สำเร็จ ลองใหม่อีกครั้ง"); })
+                .then(renderCheck);
+            } else renderCheck();
           });
           grid.appendChild(i);
         });
@@ -352,16 +343,20 @@
     });
 
     var sum = h("div", "tt-btns");
-    [["กรอกผิดปกติ", total.wrong, "tt-red"], ["คะแนนว่าง", total.empty, "tt-amber"], ["ค้างงาน", total.pending, "tt-purple"], ["เสี่ยงติด ร", total.risk, "tt-red"]].forEach(function (x) {
-      sum.appendChild(h("span", "tt-badge " + (x[1] ? x[2] : "tt-green"), x[0] + " " + x[1] + " คน"));
+    [["เกินคะแนนเต็ม", total.over, "tt-red"], ["ต่ำมาก", total.low, "tt-amber"], ["ผิดรูปแบบ", total.bad, "tt-red"]].forEach(function (x) {
+      sum.appendChild(h("span", "tt-badge " + (x[1] ? x[2] : "tt-green"), x[0] + " " + x[1] + " รายการ"));
     });
     body.appendChild(sum);
     if (failed) body.appendChild(h("p", "tt-err", "ยังเช็กไม่ครบ มี " + failed + " ห้องโหลดไม่ได้ กดเช็กใหม่อีกครั้งก่อนส่งเกรด"));
-    else if (!rows.length) body.appendChild(h("p", "tt-ok", "เช็กครบทุกห้องแล้ว ไม่พบปัญหา"));
-    body.appendChild(h("p", "tt-note", "เสี่ยงติด ร = มีคะแนนว่างอย่างน้อย 1 ช่อง หรือค้างงานตั้งแต่ " + RISK_MIN_PENDING + " งานขึ้นไป · คะแนนเต็มระบบอ่านจากชื่อช่อง เช่น “สอบเก็บ 10 คะแนน” ถ้าอ่านผิดแก้ได้ในแต่ละห้อง"));
+    else if (!rows.length && !unknownCount) body.appendChild(h("p", "tt-ok", "เช็กครบทุกห้องแล้ว ไม่พบคะแนนผิดปกติ"));
+    body.appendChild(h("p", "tt-note", "ต่ำมาก = ได้ไม่เกิน " + LOW_PERCENT + "% ของคะแนนเต็ม (เช่น เต็ม 10 ได้ 1 หรือน้อยกว่า) · คะแนนเต็มใช้ค่าจากการ์ดคะแนน ถ้าไม่มีจะอ่านจากชื่อช่อง"));
     roomFolds.forEach(function (n) { body.appendChild(n); });
     check.rows = rows;
     check.csv.classList.toggle("hidden", !rows.length);
+  }
+  function scoreValue(d, x) {
+    var st = d.scores.students.filter(function (s) { return studentNo(s) === x.no && (s.name || s.id) === x.name; })[0];
+    return st ? scoreOf(st, x.col) : "";
   }
 
   function runCheck() {
@@ -392,12 +387,12 @@
       if (/^[=+\-@\t\r]/.test(s)) s = "'" + s;
       return '"' + s.replace(/"/g, '""') + '"';
     }
-    var lines = [["ห้อง", "เลขที่", "ชื่อ-นามสกุล", "คะแนนว่าง", "กรอกผิดปกติ", "จำนวนงานค้าง", "งานที่ค้าง", "สถานะ"]].concat(check.rows || [])
+    var lines = [["ห้อง", "เลขที่", "ชื่อ-นามสกุล", "ช่องคะแนน", "คะแนนที่กรอก", "คะแนนเต็ม", "ปัญหา"]].concat(check.rows || [])
       .map(function (r) { return r.map(cell).join(","); });
     var url = URL.createObjectURL(new Blob(["﻿" + lines.join("\r\n")], { type: "text/csv;charset=utf-8" }));
     var a = h("a");
     a.href = url;
-    a.download = "เช็กก่อนส่งเกรด_" + todayBangkok() + ".csv";
+    a.download = "เช็กคะแนนก่อนส่งเกรด_" + todayBangkok() + ".csv";
     a.click();
     setTimeout(function () { URL.revokeObjectURL(url); }, 1000);
   }
@@ -431,7 +426,7 @@
   today.sub = tc.sub;
   review.appendChild(tc);
 
-  var cc = makeCard("teacher-precheck-card", "เช็กก่อนส่งเกรด", "ไล่ทุกห้องหาคะแนนว่าง คะแนนเกินเต็ม งานค้าง และคนที่เสี่ยงติด ร", "tt-part");
+  var cc = makeCard("teacher-precheck-card", "เช็กคะแนนก่อนส่งเกรด", "ไล่ทุกห้องหาคะแนนที่น่าจะกรอกผิด: เกินคะแนนเต็ม หรือต่ำผิดปกติ", "tt-part");
   check.run = cc.btns.appendChild(btn("เช็กทุกห้อง", "teacher-tool-button is-primary", runCheck));
   check.csv = cc.btns.appendChild(btn("ดาวน์โหลด Excel (.csv)", "teacher-tool-button hidden", downloadCsv));
   check.body = cc.body;
