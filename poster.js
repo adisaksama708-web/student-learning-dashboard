@@ -6,7 +6,19 @@
   var KEY = "teacherPosterDraft";
   var SIZES = [["a4", "A4 (พิมพ์แจก)", 1240, 1754], ["line", "แนวตั้ง (ส่งในไลน์)", 1080, 1350], ["square", "จัตุรัส", 1080, 1080], ["story", "เต็มจอมือถือ", 1080, 1920]];
   var COLORS = [["purple", "ม่วง", "#4c1d95", "#7c3aed", "#f3efff"], ["green", "เขียว", "#14532d", "#16a34a", "#eefbf3"],
-    ["blue", "น้ำเงิน", "#1e3a8a", "#2563eb", "#eff5ff"], ["brown", "น้ำตาล", "#713f12", "#b45309", "#fdf6e9"]];
+    ["blue", "น้ำเงิน", "#1e3a8a", "#2563eb", "#eff5ff"], ["brown", "น้ำตาล", "#713f12", "#b45309", "#fdf6e9"],
+    ["pink", "ชมพู", "#9d174d", "#db2777", "#fdf2f8"], ["orange", "ส้ม", "#9a3412", "#ea580c", "#fff7ed"],
+    ["teal", "เขียวน้ำทะเล", "#115e59", "#0d9488", "#f0fdfa"], ["red", "แดง", "#991b1b", "#dc2626", "#fef2f2"]];
+  var STYLES = [["classic", "เรียบ"], ["rainbow", "หลากสี"], ["solid", "หัวสีเข้ม"], ["bar", "แถบสีข้าง"], ["note", "สมุดโน้ต"], ["chalk", "กระดานดำ"]];
+  var RAINBOW = [["#6d28d9", "#8b5cf6", "#f5f3ff"], ["#be185d", "#ec4899", "#fdf2f8"], ["#c2410c", "#f97316", "#fff7ed"],
+    ["#15803d", "#22c55e", "#f0fdf4"], ["#1d4ed8", "#3b82f6", "#eff6ff"], ["#0f766e", "#14b8a6", "#f0fdfa"]];
+  // ช่องกรอกของแต่ละรูปแบบ (ตารางใช้กล่องข้อความอย่างเดียว)
+  var FIELDS = {
+    sheet: ["ชื่อหัวข้อ", "เช่น การปกครอง", "เนื้อหา (บรรทัดละ 1 ข้อ)", "พ่อปกครองลูก: พ่อขุนดูแลราษฎร"],
+    cards: ["หัวข้อการ์ด", "เช่น ทำเลที่ตั้ง", "รายละเอียด", "อยู่ลุ่มแม่น้ำยม"],
+    timeline: ["ปี / ช่วงเวลา", "เช่น พ.ศ. 1792", "เหตุการณ์", "สถาปนากรุงสุโขทัย"],
+    map: ["ชื่อกิ่ง", "เช่น เศรษฐกิจ", "รายละเอียด", "เกษตรกรรม ค้าขาย"]
+  };
   var TYPES = {
     sheet: ["ชีตสรุป", "เว้น 1 บรรทัดเพื่อขึ้นหัวข้อใหม่ บรรทัดแรกของแต่ละชุดคือชื่อหัวข้อ\nที่ตั้งและสภาพภูมิประเทศ\nลุ่มแม่น้ำ: ยม และน่าน\nเป็นที่ราบเชิงเขา เหมาะแก่การเพาะปลูก\n\nการปกครอง\nพ่อปกครองลูก: พ่อขุนดูแลราษฎรอย่างใกล้ชิด\nธรรมราชา: กษัตริย์ปกครองโดยธรรม\n\nเศรษฐกิจ\nเกษตรกรรม ค้าขาย\nสังคโลก: เครื่องปั้นดินเผาที่เป็นสินค้าสำคัญ\n\nมรดกสำคัญ\nลายสือไทย: ประดิษฐ์ พ.ศ. 1826\n* จำให้แม่น: ศิลาจารึกหลักที่ 1 คือหลักฐานสำคัญ"],
     cards: ["การ์ดเป็นข้อ", "บรรทัดละ 1 ข้อ เช่น\nทำเลที่ตั้ง: อยู่ลุ่มแม่น้ำยม\nการปกครอง: แบบพ่อปกครองลูก"],
@@ -29,6 +41,8 @@
     return text.match(/\s+|[^\s\u0E00-\u0E7F]+|[\u0E00-\u0E7F][\u0E31\u0E34-\u0E3A\u0E47-\u0E4E]*/g) || [];
   }
   function wrap(ctx, text, width) {
+    var parts = String(text).split("\u2028");
+    if (parts.length > 1) return parts.reduce(function (all, part) { return all.concat(wrap(ctx, part, width)); }, []);
     var lines = [], line = "";
     function push() { lines.push(line.replace(/\s+$/, "")); line = ""; }
     words(String(text)).forEach(function (w) {
@@ -76,6 +90,37 @@
   }
   function rows(body) { return String(body).split("\n").map(function (s) { return s.trim(); }).filter(Boolean); }
 
+  // ---------- เทมเพลต ----------
+  function theme(color, style) {
+    var col = COLORS.filter(function (s) { return s[0] === color; })[0] || COLORS[0];
+    var c = { style: style, dark: col[2], accent: col[3], soft: col[4], bg: col[4], card: "#ffffff", title: col[2], ink: "#1f2937", muted: "#4b5563" };
+    if (style === "solid") c.bg = "#ffffff";
+    if (style === "note") c.bg = "#fffdf5";
+    if (style === "chalk") Object.assign(c, { bg: col[2], dark: "#00000055", accent: "#fbbf24", soft: "#ffffff1f", card: "#ffffff14", title: "#fde68a", ink: "#ffffff", muted: "#e5e7eb" });
+    return c;
+  }
+  function tone(c, i) {
+    if (c.style !== "rainbow") return c;
+    var t = RAINBOW[i % RAINBOW.length];
+    return Object.assign({}, c, { dark: t[0], accent: t[1], soft: t[2], title: t[0] });
+  }
+  function fillCard(ctx, x, y, w, hgt, r, c) { box(ctx, x, y, w, hgt, r, c.style === "solid" || c.style === "rainbow" ? c.soft : c.card); }
+  function trimCard(ctx, x, y, w, hgt, r, c, k) {
+    if (c.style === "bar") {
+      ctx.save(); box(ctx, x, y, w, hgt, r); ctx.clip();
+      ctx.fillStyle = c.accent; ctx.fillRect(x, y, 11 * k, hgt); ctx.restore();
+    }
+    ctx.save();
+    if (c.style === "note" || c.style === "chalk") ctx.setLineDash([11 * k, 8 * k]);
+    box(ctx, x, y, w, hgt, r, null, c.style === "chalk" ? "#ffffffaa" : c.accent + (c.style === "classic" ? "55" : "99"));
+    ctx.restore();
+    if (c.style === "note") {   // เทปกาว
+      ctx.save(); ctx.translate(x + w / 2, y); ctx.rotate(-0.035);
+      ctx.fillStyle = c.accent + "4d"; ctx.fillRect(-52 * k, -10 * k, 104 * k, 22 * k); ctx.restore();
+    }
+  }
+  function itemBox(ctx, x, y, w, hgt, r, c, k) { fillCard(ctx, x, y, w, hgt, r, c); trimCard(ctx, x, y, w, hgt, r, c, k); }
+
   // ---------- รูปแบบเนื้อหา: แต่ละฟังก์ชันคืนความสูงที่ใช้ ----------
   var LAYOUT = {
     sheet: function (ctx, draw, list, x, y, w, k, c, extra, title, body) {
@@ -115,12 +160,13 @@
         var bh = p[1] ? text(ctx, false, p[1], 0, 0, inner, 30 * k, "") : 0;
         var hgt = Math.max(th + bh, num * 2) + pad * 2;
         if (draw) {
-          box(ctx, x, y, w, hgt, 22 * k, "#ffffff", c.accent + "40");
-          dot(ctx, x + pad + num, y + hgt / 2, num, c.accent);
+          var t = tone(c, i);
+          itemBox(ctx, x, y, w, hgt, 22 * k, t, k);
+          dot(ctx, x + pad + num, y + hgt / 2, num, t.accent);
           text(ctx, true, String(i + 1), x + pad, y + hgt / 2 - 22 * k, num * 2, 29 * k, "#fff", true, "center");
           var ty = y + (hgt - th - bh) / 2;
-          if (p[0]) text(ctx, true, p[0], tx, ty, inner, 34 * k, c.dark, true);
-          if (p[1]) text(ctx, true, p[1], tx, ty + th, inner, 30 * k, "#374151");
+          if (p[0]) text(ctx, true, p[0], tx, ty, inner, 34 * k, t.title, true);
+          if (p[1]) text(ctx, true, p[1], tx, ty + th, inner, 30 * k, t.ink);
         }
         y += hgt + 18 * k + (i < list.length - 1 ? extra : 0);
       });
@@ -141,11 +187,12 @@
       }
       items.forEach(function (it, i) {
         if (draw) {
-          box(ctx, left, y, w - 62 * k, it.h, 20 * k, "#ffffff", c.accent + "40");
-          dot(ctx, rail, centers[i], 16 * k, c.accent);
+          var t = tone(c, i);
+          itemBox(ctx, left, y, w - 62 * k, it.h, 20 * k, t, k);
+          dot(ctx, rail, centers[i], 16 * k, t.accent);
           dot(ctx, rail, centers[i], 7 * k, "#fff");
-          if (it.p[0]) text(ctx, true, it.p[0], left + pad, y + pad, inner, 34 * k, c.dark, true);
-          if (it.p[1]) text(ctx, true, it.p[1], left + pad, y + pad + it.th, inner, 30 * k, "#374151");
+          if (it.p[0]) text(ctx, true, it.p[0], left + pad, y + pad, inner, 34 * k, t.title, true);
+          if (it.p[1]) text(ctx, true, it.p[1], left + pad, y + pad + it.th, inner, 30 * k, t.ink);
         }
         y += it.h + 22 * k + (i < items.length - 1 ? extra : 0);
       });
@@ -166,10 +213,11 @@
           var cx = x;
           for (var j = 0; j < cols; j++) {
             var cw = j ? other : first;
-            ctx.fillStyle = head ? c.dark : j === 0 ? c.soft : "#ffffff";
+            var t = head ? c : tone(c, ri - 1);
+            ctx.fillStyle = head ? c.dark : j === 0 || c.style === "rainbow" ? t.soft : c.card;
             ctx.fillRect(cx, y, cw, hgt);
             ctx.strokeStyle = c.accent + "55"; ctx.lineWidth = 2; ctx.strokeRect(cx, y, cw, hgt);
-            text(ctx, true, row[j] || "", cx + pad, y + (hgt - heights[j]) / 2, cw - pad * 2, size, head ? "#fff" : j === 0 ? c.dark : "#374151", head || j === 0, head ? "center" : "left");
+            text(ctx, true, row[j] || "", cx + pad, y + (hgt - heights[j]) / 2, cw - pad * 2, size, head ? "#fff" : j === 0 ? t.title : c.ink, head || j === 0, head ? "center" : "left");
             cx += cw;
           }
         }
@@ -200,10 +248,10 @@
           pair.forEach(function (a, j) { ctx.moveTo(mid, y + hgt / 2); ctx.lineTo(j ? mid + gap / 2 : mid - gap / 2, y + hgt / 2); });
           ctx.stroke();
           pair.forEach(function (a, j) {
-            var bx = j ? x + colW + gap : x, ty = y + (hgt - a.h) / 2 + pad;
-            box(ctx, bx, y, colW, hgt, 22 * k, "#ffffff", c.accent);
-            if (a.p[0]) text(ctx, true, a.p[0], bx + pad, ty, colW - pad * 2, 32 * k, c.dark, true, "center");
-            if (a.p[1]) text(ctx, true, a.p[1], bx + pad, ty + a.th, colW - pad * 2, 28 * k, "#374151", false, "center");
+            var bx = j ? x + colW + gap : x, ty = y + (hgt - a.h) / 2 + pad, t = tone(c, i + j);
+            itemBox(ctx, bx, y, colW, hgt, 22 * k, t, k);
+            if (a.p[0]) text(ctx, true, a.p[0], bx + pad, ty, colW - pad * 2, 32 * k, t.title, true, "center");
+            if (a.p[1]) text(ctx, true, a.p[1], bx + pad, ty + a.th, colW - pad * 2, 28 * k, t.ink, false, "center");
           });
           dot(ctx, mid, y + hgt / 2, 9 * k, c.accent);
         }
@@ -249,6 +297,7 @@
   }
   // กรอบหัวข้อหนึ่งกรอบ
   function panel(ctx, draw, sec, x, y, w, k, c, index, minHeight) {
+    c = tone(c, index);
     var pad = 20 * k, inner = w - pad * 2;
     var headH = text(ctx, false, sec.title, 0, 0, inner - 52 * k, 30 * k, "", true) + 20 * k;
     function content(paint, cy) {
@@ -272,7 +321,7 @@
         } else {
           var q = split(line.replace(/^[-•]\s*/, ""));
           if (paint) dot(ctx, x + pad + 6 * k, cy + 27 * k * 0.75, 5 * k, c.accent);
-          cy += rich(ctx, paint, q[0], q[1], x + pad + 24 * k, cy, inner - 24 * k, 27 * k, c.dark, "#1f2937") + 7 * k;
+          cy += rich(ctx, paint, q[0], q[1], x + pad + 24 * k, cy, inner - 24 * k, 27 * k, c.title, c.ink) + 7 * k;
         }
         i++;
       }
@@ -281,25 +330,42 @@
     var bodyH = content(false, 0);
     var hgt = Math.max(headH + bodyH + pad * 1.6, minHeight || 0);
     if (draw) {
-      box(ctx, x, y, w, hgt, 18 * k, "#ffffff");
+      var solid = c.style === "solid";
+      box(ctx, x, y, w, hgt, 18 * k, c.card);
       ctx.save(); box(ctx, x, y, w, hgt, 18 * k); ctx.clip();
-      ctx.fillStyle = c.soft; ctx.fillRect(x, y, w, headH);
+      ctx.fillStyle = solid ? c.dark : c.soft; ctx.fillRect(x, y, w, headH);
       ctx.fillStyle = c.accent; ctx.fillRect(x, y + headH - 3 * k, w, 3 * k);
       ctx.restore();
-      box(ctx, x, y, w, hgt, 18 * k, null, c.accent + "66");
-      dot(ctx, x + pad + 18 * k, y + headH / 2, 19 * k, c.dark);
-      text(ctx, true, String(index + 1), x + pad, y + headH / 2 - 17 * k, 36 * k, 23 * k, "#fff", true, "center");
-      text(ctx, true, sec.title, x + pad + 50 * k, y + 10 * k, inner - 52 * k, 30 * k, c.dark, true);
+      trimCard(ctx, x, y, w, hgt, 18 * k, c, k);
+      dot(ctx, x + pad + 18 * k, y + headH / 2, 19 * k, solid ? "#fff" : c.style === "chalk" ? "#b45309" : c.dark);
+      text(ctx, true, String(index + 1), x + pad, y + headH / 2 - 17 * k, 36 * k, 23 * k, solid ? c.dark : "#fff", true, "center");
+      text(ctx, true, sec.title, x + pad + 50 * k, y + 10 * k, inner - 52 * k, 30 * k, solid ? "#fff" : c.title, true);
       content(true, y + headH + pad * 0.7);
     }
     return hgt;
   }
 
   // ---------- ประกอบทั้งหน้า ----------
-  function drawNameLine(ctx, x, y, w, k) {
+  function headBand(ctx, x, y, w, hgt, r, c, k) {
+    if (c.style === "chalk") {
+      ctx.save(); ctx.setLineDash([16 * k, 10 * k]); ctx.strokeStyle = "#ffffff99"; ctx.lineWidth = 3;
+      ctx.beginPath(); ctx.moveTo(x + 64, y + hgt); ctx.lineTo(x + w - 64, y + hgt); ctx.stroke(); ctx.restore();
+      return;
+    }
+    box(ctx, x, y, w, hgt, r, c.dark);
+    ctx.save(); box(ctx, x, y, w, hgt, r); ctx.clip();
+    if (c.style === "rainbow") RAINBOW.forEach(function (t, i) { ctx.fillStyle = t[1]; ctx.fillRect(x + w * i / RAINBOW.length, y + hgt - 12 * k, w / RAINBOW.length + 1, 12 * k); });
+    else { ctx.fillStyle = c.accent; ctx.fillRect(x, y + hgt - 10 * k, w, 10 * k); }
+    ctx.restore();
+    dot(ctx, x + w - 52 * k, y + 28 * k, 15 * k, "rgba(255,255,255,.22)");
+    dot(ctx, x + w - 90 * k, y + 26 * k, 8 * k, "rgba(255,255,255,.16)");
+    dot(ctx, x + 46 * k, y + hgt - 40 * k, 11 * k, "rgba(255,255,255,.14)");
+  }
+
+  function drawNameLine(ctx, x, y, w, k, color) {
     var blank = "ชื่อ-นามสกุล ................................................   ชั้น ..............   เลขที่ ..........";
     ctx.font = "400 " + 25 * k + "px " + FONT;
-    text(ctx, true, blank, x, y, w, 25 * k * Math.min(1, (w - 8) / ctx.measureText(blank).width), "#4b5563", false, "center");
+    text(ctx, true, blank, x, y, w, 25 * k * Math.min(1, (w - 8) / ctx.measureText(blank).width), color, false, "center");
   }
 
   function compose(ctx, draw, d, c, W, k, extra, picture, shift) {
@@ -310,15 +376,13 @@
       var st = d.subtitle ? text(ctx, false, d.subtitle, 0, 0, w - 60 * k, 27 * k, "") : 0;
       var bandH = th + st + 40 * k, top = 36;
       if (draw) {
-        box(ctx, m, top, w, bandH, 24 * k, c.dark);
-        dot(ctx, m + w - 50 * k, top + 26 * k, 14 * k, "rgba(255,255,255,.25)");
-        dot(ctx, m + w - 86 * k, top + 26 * k, 8 * k, "rgba(255,255,255,.18)");
-        text(ctx, true, d.title || "หัวข้อบทเรียน", m + 30 * k, top + 20 * k, w - 60 * k, 50 * k, "#fff", true, "center");
+        headBand(ctx, m, top, w, bandH, 24 * k, c, k);
+        text(ctx, true, d.title || "หัวข้อบทเรียน", m + 30 * k, top + 20 * k, w - 60 * k, 50 * k, c.style === "chalk" ? c.title : "#fff", true, "center");
         if (d.subtitle) text(ctx, true, d.subtitle, m + 30 * k, top + 20 * k + th, w - 60 * k, 27 * k, "rgba(255,255,255,.85)", false, "center");
       }
       var sy = top + bandH + 16 * k;
       if (d.nameLine) {
-        if (draw) drawNameLine(ctx, m, sy, w, k);
+        if (draw) drawNameLine(ctx, m, sy, w, k, c.muted);
         sy += 46 * k;
       }
     }
@@ -327,16 +391,14 @@
     var subH = d.subtitle ? text(ctx, false, d.subtitle, 0, 0, w, 32 * k, "") : 0;
     var headH = titleH + subH + 90 * k;
     if (draw && !sheet) {
-      ctx.fillStyle = c.dark; ctx.fillRect(0, 0, W, headH);
-      ctx.fillStyle = c.accent; ctx.fillRect(0, headH, W, 10 * k);
-      dot(ctx, W - 40, 20, 110 * k, "rgba(255,255,255,.08)");
-      dot(ctx, 30, headH - 20, 70 * k, "rgba(255,255,255,.08)");
-      text(ctx, true, d.title || "หัวข้อบทเรียน", m, 44 * k, w, 62 * k, "#fff", true, "center");
+      if (c.style === "note" || c.style === "solid" || c.style === "bar") headBand(ctx, 28, 22 * k, W - 56, headH - 26 * k, 28 * k, c, k);
+      else headBand(ctx, 0, 0, W, headH, 0, c, k);
+      text(ctx, true, d.title || "หัวข้อบทเรียน", m, 44 * k, w, 62 * k, c.style === "chalk" ? c.title : "#fff", true, "center");
       if (d.subtitle) text(ctx, true, d.subtitle, m, 44 * k + titleH, w, 32 * k, "rgba(255,255,255,.85)", false, "center");
     }
     var y = sheet ? sy + 8 * k + (shift || 0) : headH + 10 * k + 40 * k + (shift || 0);
     if (!sheet && d.nameLine) {
-      if (draw) drawNameLine(ctx, m, headH + 10 * k + 26 * k, w, k);
+      if (draw) drawNameLine(ctx, m, headH + 10 * k + 26 * k, w, k, c.muted);
       y += 46 * k;
     }
     if (picture) {
@@ -370,8 +432,7 @@
   // หาขนาดตัวอักษรใหญ่สุดที่ยังพอดีหน้า คืน true ถ้าเนื้อหายาวจนต้องต่อความสูง
   function render(canvas, d, picture) {
     var size = SIZES.filter(function (s) { return s[0] === d.size; })[0] || SIZES[0];
-    var col = COLORS.filter(function (s) { return s[0] === d.color; })[0] || COLORS[0];
-    var c = { dark: col[2], accent: col[3], soft: col[4] };
+    var c = theme(d.color, d.style || "classic");
     var W = size[2], H = size[3], ctx = canvas.getContext("2d");
     function need(k, extra) { return compose(ctx, false, d, c, W, k, extra, picture); }
     var lo = d.type === "sheet" ? 0.7 : 0.6, hi = 1.45;
@@ -383,12 +444,17 @@
     canvas.width = W;
     canvas.height = over ? Math.min(Math.ceil(used), 6000) : H;
     ctx = canvas.getContext("2d");
-    ctx.fillStyle = c.soft;
+    ctx.fillStyle = c.bg;
     ctx.fillRect(0, 0, W, canvas.height);
+    if (c.style === "note") {   // กระดาษตาราง
+      ctx.fillStyle = c.accent + "1c";
+      for (var gx = 40; gx < W; gx += 40) ctx.fillRect(gx, 0, 2, canvas.height);
+      for (var gy = 40; gy < canvas.height; gy += 40) ctx.fillRect(0, gy, W, 2);
+    }
     // ถ้ายังเหลือที่ว่าง วางเนื้อหาไว้กลางหน้า
-    var shift = over || d.type === "sheet" ? 0 : Math.max(0, (H - need(lo, extra)) / 2);
+    var shift = over || d.type === "sheet" ? 0 : Math.min(90, Math.max(0, (H - need(lo, extra)) / 2));
     compose(ctx, true, d, c, W, lo, extra, picture, shift);
-    if (d.footer) text(ctx, true, d.footer, 64, canvas.height - 36 - 26 * lo * 1.5, W - 128, 26 * lo, "#6b7280", false, "center");
+    if (d.footer) text(ctx, true, d.footer, 64, canvas.height - 36 - 26 * lo * 1.5, W - 128, 26 * lo, c.muted, false, "center");
     return over;
   }
 
@@ -425,43 +491,78 @@
     setTimeout(function () { URL.revokeObjectURL(url); }, 4000);
   }
 
+  // ---------- แปลงหัวข้อ <-> ข้อความ ----------
+  function parseBlocks(body, type) {
+    if (type === "sheet") return String(body).split(/\n\s*\n/).map(rows).filter(function (r) { return r.length; })
+      .map(function (r) { return { h: r[0], t: r.slice(1).join("\n") }; });
+    return rows(body).map(function (line) { var p = split(line); return { h: p[0], t: p[1].split("\u2028").join("\n") }; });
+  }
+  function joinBlocks(blocks, type) {
+    var list = blocks.map(function (b) {
+      var head = b.h.trim(), lines = rows(b.t);
+      if (type === "sheet") return (head ? [head] : []).concat(lines).join("\n");
+      var detail = lines.join("\u2028");
+      if (!head) return detail;
+      return head.replace(/[:：](?!\d)/g, " -") + ": " + detail;
+    }).filter(Boolean);
+    return list.join(type === "sheet" ? "\n\n" : "\n");
+  }
+
   // ---------- หน้าจอ ----------
+  var P = "#teacher-lesson-page ";
   var css = [
-    ".ps-back{position:fixed;inset:0;z-index:10020;display:flex;align-items:center;justify-content:center;padding:1rem;background:rgba(30,24,60,.45)}",
-    ".ps-box{display:flex;flex-direction:column;width:min(100%,1040px);height:min(100%,820px);overflow:hidden;border-radius:1.25rem;background:#fff;font-family:'AppFont',sans-serif}",
-    ".ps-top{display:flex;align-items:center;justify-content:space-between;gap:.8rem;padding:.8rem 1.1rem;background:#faf8ff;border-bottom:1px solid #eee9ff}",
-    ".ps-top h3{margin:0;font-size:1rem;font-weight:700;color:#4c1d95}",
-    ".ps-main{flex:1;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);min-height:0}",
-    ".ps-form{overflow-y:auto;padding:1rem 1.1rem}",
-    ".ps-form label{display:block;margin:0 0 .7rem;font-size:.82rem;font-weight:600;color:#4c1d95}",
-    ".ps-form :is(input,select,textarea){box-sizing:border-box;width:100%;margin-top:.25rem;padding:.5rem .7rem;border:1.5px solid #ddd6fe;border-radius:.75rem;background:#fff;color:#1f2937;font:400 16px 'AppFont',sans-serif;-webkit-user-select:text;user-select:text}",
-    ".ps-form textarea{min-height:10rem;resize:vertical;line-height:1.6}",
-    ".ps-two{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}",
-    ".ps-view{display:flex;flex-direction:column;min-height:0;padding:1rem;background:#f5f3ff}",
-    ".ps-canvas{flex:1;min-height:0;overflow:auto;text-align:center}",
-    ".ps-canvas canvas{max-width:100%;max-height:100%;border-radius:.5rem;box-shadow:0 6px 24px rgba(45,35,92,.18)}",
-    ".ps-canvas.is-long canvas{max-height:none}",
-    ".ps-note{margin:.5rem 0 0;min-height:1.1rem;font-size:.75rem;color:#6b7280;text-align:center}",
-    ".ps-btns{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin-top:.5rem}",
-    ".ps-btn{min-height:2.6rem;padding:.3rem 1.1rem;border:1.5px solid #c4b5fd;border-radius:999px;background:#fff;color:#6d28d9;font:600 .85rem 'AppFont',sans-serif;cursor:pointer}",
-    ".ps-btn.is-primary{border-color:#7c3aed;background:#7c3aed;color:#fff}",
-    ".ps-entry{margin-top:1rem;padding-top:1rem;border-top:1px dashed #ddd6fe}",
-    "@media (max-width:760px){.ps-back{padding:0}.ps-box{width:100%;height:100%;border-radius:0}.ps-main{display:block;overflow-y:auto}.ps-form{overflow:visible}.ps-canvas{overflow:visible}.ps-canvas canvas{max-height:none}}"
+    "#teacher-lesson-page{font-family:'AppFont',sans-serif;color:#1f2937}",
+    "#teacher-dashboard[data-lesson] .ps-host>:not(#teacher-lesson-page){display:none!important}",
+    P + ".ps-top{display:flex;align-items:center;justify-content:space-between;gap:1rem;margin-bottom:1rem}",
+    P + ".ps-top h2{margin:0;font-size:1.35rem;font-weight:700;color:#4c1d95}",
+    P + ".ps-top p{margin:.2rem 0 0;font-size:.85rem;color:#6b7280}",
+    "#teacher-dashboard.has-sidebar #teacher-lesson-page .ps-home{display:none}",
+    P + ".ps-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem;align-items:start}",
+    P + ".ps-form," + P + ".ps-view{box-sizing:border-box;border:1px solid #e9e3ff;border-radius:1.25rem;background:#fff;padding:1.1rem;box-shadow:0 4px 18px rgba(76,29,149,.07)}",
+    P + ".ps-view{position:sticky;top:5rem}",
+    P + "label," + P + ".ps-label{display:block;margin:0 0 .75rem;font-size:.82rem;font-weight:600;color:#4c1d95}",
+    P + ":is(input,select,textarea){box-sizing:border-box;width:100%;margin-top:.25rem;padding:.5rem .7rem;border:1.5px solid #ddd6fe;border-radius:.75rem;background:#fff;color:#1f2937;font:400 16px 'AppFont',sans-serif;-webkit-user-select:text;user-select:text}",
+    P + "textarea{min-height:5.2rem;resize:vertical;line-height:1.6}",
+    P + "textarea.ps-raw{min-height:10rem}",
+    P + ".ps-two{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}",
+    P + ".ps-styles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-top:.35rem}",
+    P + ".ps-style{display:flex;flex-direction:column;align-items:center;gap:.25rem;padding:.35rem;border:2px solid #eee9ff;border-radius:.85rem;background:#fff;color:#4b5563;font:600 .75rem 'AppFont',sans-serif;cursor:pointer}",
+    P + ".ps-style canvas{display:block;width:100%;height:auto;border-radius:.45rem}",
+    P + ".ps-style[aria-pressed=true]{border-color:#7c3aed;background:#f5f3ff;color:#4c1d95}",
+    P + ".ps-colors{display:flex;flex-wrap:wrap;gap:.5rem;margin-top:.4rem}",
+    P + ".ps-color{width:2.3rem;height:2.3rem;min-height:0;padding:0;border:3px solid #fff;border-radius:50%;box-shadow:0 0 0 1px #ddd6fe;cursor:pointer}",
+    P + ".ps-color[aria-pressed=true]{box-shadow:0 0 0 3px #7c3aed}",
+    P + ".ps-block{margin:0 0 .7rem;padding:.7rem .75rem .2rem;border:1.5px solid #e9e3ff;border-radius:1rem;background:#faf8ff}",
+    P + ".ps-block-top{display:flex;align-items:center;justify-content:space-between;gap:.4rem;margin-bottom:.4rem;font-size:.85rem;font-weight:700;color:#6d28d9}",
+    P + ".ps-block-top div{display:flex;gap:.3rem}",
+    P + ".ps-mini{min-width:2.2rem;min-height:2.2rem;padding:0 .6rem;border:1.5px solid #ddd6fe;border-radius:.7rem;background:#fff;color:#6d28d9;font:600 .8rem 'AppFont',sans-serif;cursor:pointer}",
+    P + ".ps-mini:disabled{opacity:.35;cursor:default}",
+    P + ".ps-add{width:100%;margin-bottom:.75rem;border-style:dashed}",
+    P + ".ps-hint{margin:-.2rem 0 .75rem;font-size:.75rem;color:#6b7280;line-height:1.6}",
+    P + ".ps-canvas{text-align:center}",
+    P + ".ps-canvas canvas{max-width:100%;max-height:calc(100vh - 18rem);border-radius:.5rem;box-shadow:0 6px 24px rgba(45,35,92,.18)}",
+    P + ".ps-canvas.is-long{max-height:calc(100vh - 18rem);overflow:auto}",
+    P + ".ps-canvas.is-long canvas{max-height:none}",
+    P + ".ps-note{margin:.6rem 0 0;min-height:1.1rem;font-size:.75rem;color:#6b7280;text-align:center}",
+    P + ".ps-btns{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin-top:.5rem}",
+    P + ".ps-btn{min-height:2.6rem;padding:.3rem 1.1rem;border:1.5px solid #c4b5fd;border-radius:999px;background:#fff;color:#6d28d9;font:600 .85rem 'AppFont',sans-serif;cursor:pointer}",
+    P + ".ps-btn.is-primary{border-color:#7c3aed;background:#7c3aed;color:#fff}",
+    "@media (max-width:900px){" + P + ".ps-main{display:block}" + P + ".ps-view{position:static;margin-top:1rem}" + P + ".ps-canvas canvas{max-height:none}" + P + ".ps-canvas.is-long{max-height:none}}"
   ].join("");
 
-  function open() {
-    var d = { type: "sheet", size: "a4", color: "purple", title: "", subtitle: "", body: "", summary: "", footer: "", nameLine: true };
+  function buildPage() {
+    var d = { type: "sheet", style: "classic", size: "a4", color: "purple", title: "", subtitle: "", body: "", summary: "", footer: "", nameLine: true };
     try { Object.assign(d, JSON.parse(localStorage.getItem(KEY) || "{}")); } catch (e) {}
     if (!TYPES[d.type] || d.draft !== 2) d.type = "sheet";
     d.draft = 2;
-    var picture = null, over = false;
+    var picture = null, over = false, timer = 0, blocks = [];
 
-    var back = h("div", "ps-back"); back.id = "poster-pop";
-    var panel = h("div", "ps-box");
-    panel.setAttribute("role", "dialog"); panel.setAttribute("aria-label", "สร้างภาพสรุปบทเรียน");
-    var top = h("div", "ps-top");
-    var close = h("button", "ps-btn", "ปิด"); close.type = "button";
-    top.append(h("h3", "", "สร้างภาพสรุปบทเรียน"), close);
+    var page = h("section"); page.id = "teacher-lesson-page";
+    var top = h("div", "ps-top"), heading = h("div");
+    heading.append(h("h2", "", "สร้างบทเรียน"), h("p", "", "พิมพ์เนื้อหา เลือกเทมเพลตและสี แล้วบันทึกเป็นรูปภาพหรือ PDF"));
+    var home = h("button", "ps-btn ps-home", "กลับ"); home.type = "button";
+    home.addEventListener("click", leave);
+    top.append(heading, home);
     var main = h("div", "ps-main"), form = h("div", "ps-form"), view = h("div", "ps-view");
 
     function field(parent, label, key, tag, options, hint) {
@@ -470,26 +571,111 @@
       if (hint) f.placeholder = hint;
       f.value = d[key];
       f.addEventListener(options ? "change" : "input", function () {
-        d[key] = f.value;
-        if (key === "type") body.placeholder = TYPES[d.type][1];
+        if (key === "type") {
+          // ตารางเก็บข้อความแยกไว้ สลับไปมาแล้วหัวข้อที่พิมพ์ไว้ไม่หาย ส่วนรูปแบบอื่นย้ายหัวข้อตามไปด้วย
+          if (f.value === "table") { d.textBody = d.body; d.textType = d.type; d.body = d.tableBody || ""; }
+          else if (d.type === "table") { d.tableBody = d.body; d.body = joinBlocks(parseBlocks(d.textBody || "", d.textType || f.value), f.value); }
+          else d.body = joinBlocks(parseBlocks(d.body, d.type), f.value);
+          d.type = f.value;
+          drawEditor();
+        } else d[key] = f.value;
         later();
       });
       l.appendChild(f); parent.appendChild(l);
       return f;
     }
     field(form, "รูปแบบ", "type", "select", Object.keys(TYPES).map(function (k) { return [k, TYPES[k][0]]; }));
+
+    // เทมเพลต (มีภาพย่อให้ดู) และสี
+    form.appendChild(h("div", "ps-label", "เทมเพลต"));
+    var styleRow = h("div", "ps-styles"); styleRow.style.marginBottom = ".75rem";
+    var thumbs = STYLES.map(function (s) {
+      var b = h("button", "ps-style"), cv = h("canvas");
+      b.type = "button"; b.dataset.style = s[0];
+      b.append(cv, h("span", "", s[1]));
+      b.addEventListener("click", function () { d.style = s[0]; mark(); later(); });
+      styleRow.appendChild(b);
+      return { id: s[0], button: b, canvas: cv };
+    });
+    form.appendChild(styleRow);
+    form.appendChild(h("div", "ps-label", "สี"));
+    var colorRow = h("div", "ps-colors"); colorRow.style.marginBottom = ".85rem";
+    COLORS.forEach(function (col) {
+      var b = h("button", "ps-color"); b.type = "button"; b.dataset.color = col[0];
+      b.title = col[1]; b.setAttribute("aria-label", "สี" + col[1]);
+      b.style.background = col[3];
+      b.addEventListener("click", function () { d.color = col[0]; mark(); drawThumbs(); later(); });
+      colorRow.appendChild(b);
+    });
+    form.appendChild(colorRow);
+    function mark() {
+      thumbs.forEach(function (t) { t.button.setAttribute("aria-pressed", String(t.id === d.style)); });
+      Array.from(colorRow.children).forEach(function (b) { b.setAttribute("aria-pressed", String(b.dataset.color === d.color)); });
+    }
+    function drawThumbs() {
+      thumbs.forEach(function (t) {
+        var big = h("canvas");
+        render(big, { type: "cards", style: t.id, color: d.color, size: "square", title: "บทเรียน", subtitle: "", body: "หัวข้อที่ 1: รายละเอียด\nหัวข้อที่ 2: รายละเอียด\nหัวข้อที่ 3: รายละเอียด", summary: "", footer: "", nameLine: false }, null);
+        t.canvas.width = 270; t.canvas.height = 270;
+        t.canvas.getContext("2d").drawImage(big, 0, 0, 270, 270);
+      });
+    }
+
     var two = h("div", "ps-two"); form.appendChild(two);
     field(two, "ขนาด", "size", "select", SIZES);
-    field(two, "สี", "color", "select", COLORS);
-    field(form, "หัวข้อ", "title", "input", null, "เช่น อาณาจักรสุโขทัย");
-    field(form, "หัวข้อรอง (ไม่ใส่ก็ได้)", "subtitle", "input", null, "เช่น ประวัติศาสตร์ ม.2");
     var nameSelect = h("select"), nameLabel = h("label", "", "ช่องเขียนชื่อ ชั้น เลขที่");
     nameSelect.id = "poster-name-line";
     nameSelect.append(new Option("ใส่", "1"), new Option("ไม่ใส่", "0"));
     nameSelect.value = d.nameLine ? "1" : "0";
     nameSelect.addEventListener("change", function () { d.nameLine = nameSelect.value === "1"; later(); });
-    nameLabel.appendChild(nameSelect); form.appendChild(nameLabel);
-    var body = field(form, "เนื้อหา", "body", "textarea", null, TYPES[d.type][1]);
+    nameLabel.appendChild(nameSelect); two.appendChild(nameLabel);
+    field(form, "หัวข้อบทเรียน", "title", "input", null, "เช่น อาณาจักรสุโขทัย");
+    field(form, "หัวข้อรอง (ไม่ใส่ก็ได้)", "subtitle", "input", null, "เช่น ประวัติศาสตร์ ม.2");
+
+    var editor = h("div", "ps-editor"); form.appendChild(editor);
+    function sync() { d.body = joinBlocks(blocks, d.type); later(); }
+    function drawBlocks(focus) {
+      var names = FIELDS[d.type];
+      editor.textContent = "";
+      blocks.forEach(function (b, i) {
+        var wrapBox = h("div", "ps-block"), bar = h("div", "ps-block-top"), tools = h("div");
+        bar.appendChild(h("span", "", "ข้อ " + (i + 1)));
+        [["↑", "เลื่อนขึ้น", i === 0, -1], ["↓", "เลื่อนลง", i === blocks.length - 1, 1], ["ลบ", "ลบข้อนี้", blocks.length === 1 && !b.h && !b.t, 0]].forEach(function (a) {
+          var btn = h("button", "ps-mini", a[0]); btn.type = "button"; btn.disabled = a[2]; btn.setAttribute("aria-label", a[1]);
+          btn.addEventListener("click", function () {
+            if (a[3]) blocks.splice(i + a[3], 0, blocks.splice(i, 1)[0]);
+            else { blocks.splice(i, 1); if (!blocks.length) blocks.push({ h: "", t: "" }); }
+            sync(); drawBlocks();
+          });
+          tools.appendChild(btn);
+        });
+        bar.appendChild(tools); wrapBox.appendChild(bar);
+        [["h", "input", names[0], names[1]], ["t", "textarea", names[2], names[3]]].forEach(function (a) {
+          var l = h("label", "", a[2]), f = h(a[1]);
+          f.className = "ps-field-" + a[0]; f.placeholder = a[3]; f.value = b[a[0]];
+          f.addEventListener("input", function () { b[a[0]] = f.value; sync(); });
+          l.appendChild(f); wrapBox.appendChild(l);
+        });
+        editor.appendChild(wrapBox);
+      });
+      var add = h("button", "ps-btn ps-add", "+ เพิ่มหัวข้อ"); add.type = "button";
+      add.addEventListener("click", function () { blocks.push({ h: "", t: "" }); drawBlocks(blocks.length - 1); });
+      editor.appendChild(add);
+      if (d.type === "sheet") editor.appendChild(h("p", "ps-hint", "ในช่องเนื้อหา: \"คำ: ความหมาย\" จะเป็นคำตัวหนา · ขึ้นต้นด้วย * จะเป็นกรอบเน้น · คั่นด้วย | จะเป็นตาราง"));
+      if (focus != null) editor.querySelectorAll(".ps-field-h")[focus].focus();
+    }
+    function drawEditor() {
+      if (d.type === "table") {
+        editor.textContent = "";
+        var raw = field(editor, "เนื้อหาตาราง", "body", "textarea", null, TYPES.table[1]);
+        raw.className = "ps-raw";
+        return;
+      }
+      blocks = parseBlocks(d.body, d.type);
+      if (!blocks.length) blocks = [{ h: "", t: "" }];
+      drawBlocks();
+    }
+
     field(form, "สรุปสำคัญ (ไม่ใส่ก็ได้)", "summary", "input");
     field(form, "ท้ายภาพ (ไม่ใส่ก็ได้)", "footer", "input", null, "เช่น ครูผู้สอน ...");
     var picLabel = h("label", "", "รูปประกอบ (ไม่ใส่ก็ได้)"), pic = h("input");
@@ -506,6 +692,14 @@
       img.src = url;
     });
     noPic.addEventListener("click", function () { picture = null; pic.value = ""; noPic.hidden = true; paint(); });
+    var clear = h("button", "ps-btn", "ล้างเนื้อหาทั้งหมด"); clear.type = "button"; clear.style.marginLeft = ".4rem";
+    clear.addEventListener("click", function () {
+      if (!window.confirm("ล้างหัวข้อและเนื้อหาที่พิมพ์ไว้ทั้งหมดใช่ไหม")) return;
+      d.title = d.subtitle = d.body = d.summary = d.textBody = d.tableBody = "";
+      try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
+      var fresh = buildPage(); page.replaceWith(fresh);
+    });
+    form.appendChild(clear);
 
     var holder = h("div", "ps-canvas"), canvas = h("canvas");
     holder.appendChild(canvas);
@@ -530,13 +724,10 @@
     }
     view.append(holder, note, btns);
     main.append(form, view);
-    panel.append(top, main);
-    back.appendChild(panel);
-    document.body.appendChild(back);
+    page.append(top, main);
 
-    var timer = 0;
     function paint() {
-      if (!back.isConnected) return;
+      if (!page.isConnected) return;
       var sample = !rows(d.body).length;
       var data = sample ? Object.assign({}, d, { title: d.title || "ตัวอย่าง", body: TYPES[d.type][1].split("\n").slice(1).join("\n") }) : d;
       over = render(canvas, data, picture);
@@ -547,12 +738,14 @@
       try { localStorage.setItem(KEY, JSON.stringify(d)); } catch (e) {}
       clearTimeout(timer); timer = setTimeout(paint, 250);
     }
-    close.addEventListener("click", function () { back.remove(); });
+    drawEditor();
+    mark();
     var fonts = document.fonts ? Promise.all([document.fonts.load("400 30px AppFont", "กa1"), document.fonts.load("700 30px AppFont", "กa1")]) : Promise.resolve();
-    fonts.catch(function () {}).then(paint);
+    fonts.catch(function () {}).then(function () { drawThumbs(); paint(); });
+    return page;
   }
 
-  // ---------- ปุ่มเข้าใช้งาน (หน้าครู): การ์ดบนหน้าแรก + ปุ่มในเมนูซ้าย ----------
+  // ---------- เปิด/ปิดหน้า และปุ่มเมนู ----------
   var dash = document.getElementById("teacher-dashboard");
   var anchor = document.getElementById("teacher-exam-entry");
   if (!dash || !anchor) return;
@@ -561,15 +754,48 @@
     "#teacher-dashboard[data-page=exam] #teacher-poster-card,#teacher-dashboard[data-page=analytics] #teacher-poster-card," +
     "#teacher-dashboard.has-sidebar[data-poster-menu] #teacher-poster-card{display:none!important}";
   document.head.appendChild(style);
+  // กล่องเนื้อหาหลัก = ลูกชั้นแรกของหน้าครูที่มีการ์ดต่าง ๆ อยู่
+  var host = anchor;
+  while (host.parentNode !== dash) host = host.parentNode;
+  host.classList.add("ps-host");
+
+  var previous = null;
+  function enter() {
+    if (!dash.hasAttribute("data-lesson")) {
+      var old = document.getElementById("teacher-lesson-page");
+      if (!old) host.appendChild(buildPage());
+      previous = document.querySelector('#teacher-sidebar .ts-item[aria-current="page"]');
+      if (previous) previous.removeAttribute("aria-current");
+      dash.setAttribute("data-lesson", "");
+    }
+    var item = document.getElementById("teacher-poster-menu");
+    if (item) item.setAttribute("aria-current", "page");
+    window.scrollTo(0, 0);
+  }
+  function leave() {
+    if (!dash.hasAttribute("data-lesson")) return;
+    dash.removeAttribute("data-lesson");
+    var item = document.getElementById("teacher-poster-menu");
+    if (item) item.removeAttribute("aria-current");
+    if (previous) previous.setAttribute("aria-current", "page");
+    var page = document.getElementById("teacher-lesson-page");
+    if (page) page.remove();   // เนื้อหาที่พิมพ์ถูกเก็บเป็นฉบับร่างแล้ว
+  }
+  // กดเมนูอื่น (หรือออกจากระบบ) ให้ออกจากหน้านี้ก่อน
+  document.addEventListener("click", function (e) {
+    var b = e.target.closest && e.target.closest("#teacher-sidebar button, #teacher-dashboard-logout");
+    if (b && b.id !== "teacher-poster-menu") leave();
+  }, true);
+  if (window.MutationObserver) new MutationObserver(leave).observe(dash, { attributes: true, attributeFilter: ["data-focus", "data-page"] });
 
   var card = h("section", "teacher-card"); card.id = "teacher-poster-card";
   var head = h("div", "teacher-card-head"); head.style.marginBottom = "0";
   var left = h("div");
-  left.append(h("h2", "text-lg font-bold text-gray-800", "สร้างภาพสรุปบทเรียน"),
-    h("p", "mt-1 text-sm text-gray-500", "พิมพ์เนื้อหา เลือกรูปแบบ แล้วบันทึกเป็นรูปภาพหรือ PDF"));
-  var go = h("button", "teacher-tool-button", "สร้างภาพ");
+  left.append(h("h2", "text-lg font-bold text-gray-800", "สร้างบทเรียน"),
+    h("p", "mt-1 text-sm text-gray-500", "พิมพ์เนื้อหา เลือกเทมเพลต แล้วบันทึกเป็นรูปภาพหรือ PDF"));
+  var go = h("button", "teacher-tool-button", "สร้างบทเรียน");
   go.type = "button"; go.id = "teacher-poster-open";
-  go.addEventListener("click", open);
+  go.addEventListener("click", enter);
   head.append(left, go);
   card.appendChild(head);
   anchor.parentNode.insertBefore(card, anchor);
@@ -578,15 +804,14 @@
   setInterval(function () {
     var side = document.getElementById("teacher-sidebar");
     if (!side || side.querySelector("#teacher-poster-menu")) return;
-    // กลุ่มเมนูหลัก: กลุ่มที่หัวข้อมีคำว่า "หลัก" ถ้าไม่มีใช้กลุ่มแรก
     var groups = Array.from(side.querySelectorAll(".ts-group"));
-    var group = groups.find(function (g) { var t = g.querySelector(".ts-group-title"); return t && t.textContent.indexOf("หลัก") >= 0; }) || groups[0] || side;
+    var group = groups.find(function (g) { var t = g.querySelector(".ts-group-title"); return t && t.textContent.indexOf("จัดการเรียนการสอน") >= 0; }) || groups[0] || side;
     var items = group.querySelectorAll(".ts-item");
     if (!items.length) return;
     var last = items[items.length - 1];
-    var item = h("button", "ts-item", "สร้างภาพสรุป");
+    var item = h("button", "ts-item", "สร้างบทเรียน");
     item.type = "button"; item.id = "teacher-poster-menu";
-    item.addEventListener("click", function (e) { e.stopPropagation(); open(); });
+    item.addEventListener("click", function (e) { e.stopPropagation(); enter(); });
     last.parentNode.insertBefore(item, last.nextSibling);
     dash.setAttribute("data-poster-menu", "");
   }, 800);
