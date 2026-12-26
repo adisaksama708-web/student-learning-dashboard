@@ -2222,6 +2222,46 @@
     var table = null;
     var plan = [];
 
+    // แสดงตัวเลือกเป็นปุ่มให้เห็นทั้งหมด (ค่ายังเก็บใน select เดิมที่ซ่อนไว้ การคิดคะแนนไม่เปลี่ยน)
+    function chipGroup(sel, title, before) {
+      var wrap = h("div"); wrap.style.cssText = "text-align:left";
+      var label = h("div", "", title); label.style.cssText = "font-size:.85rem;font-weight:600;color:#4c1d95;margin:.2rem 0 .3rem";
+      var row = h("div", "tex-chips"); row.style.cssText = "display:flex;flex-wrap:wrap;gap:.4rem;max-height:9rem;overflow:auto";
+      wrap.appendChild(label); wrap.appendChild(row);
+      before.parentNode.insertBefore(wrap, before);
+      sel.style.display = "none";
+      return { wrap: wrap, draw: function () {
+        row.replaceChildren();
+        Array.prototype.forEach.call(sel.options, function (o) {
+          var on = o.value === sel.value;
+          var b = h("button", "", o.text.replace("คนที่มีคะแนนแล้ว: ", "")); b.type = "button";
+          b.setAttribute("aria-pressed", String(on));
+          b.style.cssText = "min-height:2.5rem;max-width:100%;padding:.3rem .85rem;border-radius:999px;border:1.5px solid " + (on ? "#7c3aed" : "#d8d0f7") +
+            ";background:" + (on ? "#7c3aed" : "#fff") + ";color:" + (on ? "#fff" : "#4c1d95") + ";font:inherit;font-size:.85rem;text-align:left;cursor:pointer";
+          b.addEventListener("click", function () {
+            if (sel.disabled || sel.value === o.value) return;
+            sel.value = o.value;
+            sel.dispatchEvent(new Event("change"));
+          });
+          row.appendChild(b);
+        });
+      } };
+    }
+    var destChips = chipGroup(select, "ส่งคะแนนไปที่ช่อง", select);
+    var modeChips = chipGroup(mode, "ถ้านักเรียนมีคะแนนในช่องนั้นแล้ว", mode);
+    var opChips = chipGroup(op, "วิธีคิดคะแนน", scaleRow.parentNode ? scaleRow : select);
+    if (!scaleRow.parentNode) opChips.wrap.remove();   // ข้อสอบมีข้อเขียน ใช้ช่องแยกข้อกา/ข้อเขียนแทน
+    var destHint = h("p", "tex-meta"); destHint.style.textAlign = "left";
+    controls.insertBefore(destHint, newName);
+    function drawChips() {
+      var isNew = select.value === "__new";
+      modeChips.wrap.style.display = isNew ? "none" : "";
+      destHint.textContent = select.options.length < 2 ? "ห้องนี้ยังไม่มีช่องคะแนนอื่นในตาราง จึงสร้างช่องใหม่ได้อย่างเดียว"
+        : isNew ? "กดชื่อช่องที่มีอยู่ ถ้าต้องการเขียนทับหรือบวกเพิ่ม" : "";
+      destHint.style.display = destHint.textContent ? "" : "none";
+      destChips.draw(); modeChips.draw(); opChips.draw();
+    }
+
     function cmp(v) { var t = f2(v); return t.replace(/\.00$/, "").replace(/(\.\d)0$/, "$1"); }
     function fullOfExam() {
       if (!hasWritten) return convert(a.totalPoints);
@@ -2230,7 +2270,6 @@
     function preview() {
       var isNew = select.value === "__new";
       newName.style.display = isNew ? "" : "none";
-      mode.style.display = isNew ? "none" : "";
       var how = isNew ? "skip" : mode.value;
       var col = (table.columns || []).filter(function (c) { return String(c.id) === select.value; })[0];
       var added = how === "add" && col ? readAdded(col.id) : {};
@@ -2274,6 +2313,7 @@
         body.appendChild(tr);
       });
       content.replaceChildren(t);
+      drawChips();
       go.disabled = !plan.length;
       go.textContent = plan.length ? "ส่งคะแนน " + plan.length + " คน" : "ไม่มีคะแนนที่ต้องส่ง";
     }
