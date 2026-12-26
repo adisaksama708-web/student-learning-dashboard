@@ -3077,3 +3077,13 @@ button.an-legend-item{cursor:pointer}button.an-legend-item:hover{background:#f5f
 .an-line-sum i{width:.65rem;height:.65rem;border-radius:50%}
 .an-line-sum b{color:#4c1d95}
 .an-line-works{display:flex;flex-wrap:wrap;gap:.1rem .9rem;margin-top:.45rem;font-size:.72rem;color:#6b7280}
+
+/* วงกลม % รายห้อง */
+.an-rings{display:flex;flex-wrap:wrap;gap:.8rem 1.6rem;margin-bottom:.6rem}
+.an-ring-item{display:flex;flex-direction:column;align-items:center;gap:.35rem}
+.an-ring-item p{margin:0;font-size:.82rem;color:#374151}
+@media (max-width:640px){
+  .an-rings{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.7rem .4rem}
+  .an-rings .an-donut{width:5.6rem;height:5.6rem}
+  .an-rings .an-donut-hole{width:4.1rem;height:4.1rem}
+}
