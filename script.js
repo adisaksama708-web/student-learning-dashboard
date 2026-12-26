@@ -6323,40 +6323,6 @@ if (document.readyState === "loading") {
     return r.subjectLabel + " ห้อง " + (r.roomLabel || r.room);
   }
 
-  function makeTable(headers, rows, className, leftCols) {
-    leftCols = leftCols || [0];
-    const wrap = el("div", "analytics-table-wrap");
-    const table = el("table", "analytics-table " + (className || ""));
-    const thead = el("thead");
-    const hr = el("tr");
-    headers.forEach(function (t, i) { hr.appendChild(el("th", leftCols.indexOf(i) !== -1 ? "is-left" : "", t)); });
-    thead.appendChild(hr);
-    table.appendChild(thead);
-    const tbody = el("tbody");
-    rows.forEach(function (cells) {
-      const tr = el("tr");
-      cells.forEach(function (c, i) {
-        const cls = leftCols.indexOf(i) !== -1 ? "is-left" : "";
-        if (c instanceof Node) { const td = el("td", cls); td.appendChild(c); tr.appendChild(td); }
-        else tr.appendChild(el("td", cls, String(c)));
-      });
-      tbody.appendChild(tr);
-    });
-    table.appendChild(tbody);
-    wrap.appendChild(table);
-    return wrap;
-  }
-
-  function section(title, note, open) {
-    const d = el("details", "analytics-block");
-    if (open) d.open = true;
-    const sm = el("summary");
-    sm.appendChild(el("strong", "", title));
-    if (note) sm.appendChild(el("span", "analytics-note", note));
-    d.appendChild(sm);
-    return d;
-  }
-
   // เกณฑ์ผ่านเก็บบนเซิร์ฟเวอร์ ผูกกับห้องแรก (เรียงตามวิชา/ห้อง) ของข้อมูลสถิติ เพราะเกณฑ์ใช้ร่วมกันทุกห้อง
   function passAnchor() {
     const all = Array.isArray(analytics.data) ? analytics.data : [];
@@ -6475,64 +6441,225 @@ if (document.readyState === "loading") {
     ], "เคยเข้าดู", pct(t.students - t.never, t.students) + "%"));
     return row;
   }
-  // กราฟแท่งแนวตั้ง: อัตราส่งงานของแต่ละห้อง
-  function roomColumns(rooms) {
-    const c = chartCard("อัตราการส่งงานรายห้อง (%)");
-    const chart = el("div", "an-cols");
-    rooms.forEach(function (r) {
-      const rate = pct(r.summary.submitted, r.summary.submitted + r.summary.missing);
-      const col = el("button", "an-col");
-      col.type = "button";
-      col.setAttribute("aria-label", roomName(r) + " ส่งงาน " + rate + "% กดดูคนที่ยังไม่ส่ง");
-      col.appendChild(el("b", "", Math.round(rate) + "%"));
-      const track = el("span", "an-col-track");
-      const bar = el("span", "an-col-bar" + (rate < 50 ? " is-low" : window.teacherSubjectRank(r.subject) === 1 ? " is-alt" : ""));
-      bar.style.height = Math.max(rate, 1) + "%";
-      track.appendChild(bar);
-      col.appendChild(track);
-      col.appendChild(el("small", "", String(r.subjectLabel).replace("ศึกษา", "").replace("ประวัติศาสตร์", "ประวัติฯ")));
-      col.appendChild(el("small", "", String(r.roomLabel || r.room)));
-      col.addEventListener("click", function () { showList("missing", [r]); });
-      chart.appendChild(col);
+  // เปรียบเทียบระหว่างห้อง: แถบสัดส่วนสถานะงาน + ตัวเลขที่กดดูรายชื่อได้
+  const STATUS_PARTS = [["done", "ส่งตรงเวลา", "#22a55a"], ["late", "ส่งช้า", "#f0a92e"], ["missing", "ยังไม่ส่ง", "#e05252"], ["noperm", "ไม่มีสิทธิ์ส่ง", "#9ca3af"]];
+  function stack(parts) {
+    const total = parts.reduce(function (a, p) { return a + p[0]; }, 0);
+    const bar = el("span", "an-stack");
+    parts.forEach(function (p) {
+      if (!p[0]) return;
+      const seg = el("span");
+      seg.style.width = (p[0] * 100 / total) + "%";
+      seg.style.background = p[1];
+      bar.appendChild(seg);
     });
-    c.appendChild(chart);
-    c.appendChild(el("p", "an-hint", "กดที่แท่งเพื่อดูคนที่ยังไม่ส่งของห้องนั้น"));
+    return bar;
+  }
+  function legend(items) {
+    const box = el("div", "an-keys");
+    items.forEach(function (x) {
+      const key = el("span");
+      const dot = el("i"); dot.style.background = x[2];
+      key.append(dot, document.createTextNode(x[1]));
+      box.appendChild(key);
+    });
+    return box;
+  }
+  function roomCompare(rooms) {
+    const c = chartCard("เปรียบเทียบระหว่างห้อง");
+    c.appendChild(legend(STATUS_PARTS));
+    const list = rooms.map(function (r) { return { r: r, t: totals([r]), rate: pct(r.summary.submitted, r.summary.submitted + r.summary.missing) }; });
+    const most = Math.max.apply(null, list.map(function (x) { return x.t.missing; }));
+    const grid = el("div", "an-rooms");
+    list.forEach(function (x) {
+      const card = el("div", "an-room");
+      const head = el("div", "an-room-head");
+      const name = el("div");
+      name.appendChild(el("p", "an-room-name", roomName(x.r)));
+      name.appendChild(el("p", "an-room-sub", "นักเรียน " + x.t.students + " คน"));
+      head.appendChild(name);
+      head.appendChild(el("b", "an-room-rate" + (x.rate < 50 ? " is-low" : ""), x.rate + "%"));
+      card.appendChild(head);
+      if (most > 0 && x.t.missing === most && list.some(function (o) { return o.t.missing < most; })) card.appendChild(el("span", "an-flag", "ค้างมากสุด"));
+      card.appendChild(stack(STATUS_PARTS.map(function (p) { return [x.t[p[0]], p[2]]; })));
+      const nums = el("div", "an-room-nums");
+      [["missing", "ยังไม่ส่ง", x.t.missing], ["late", "ส่งช้า", x.t.late], ["risk", "เสี่ยง", x.t.risk]].forEach(function (n) {
+        const b = el("button", "an-room-num is-" + n[0]);
+        b.type = "button";
+        b.appendChild(el("strong", "", String(n[2])));
+        b.appendChild(el("small", "", n[1] + " ›"));
+        b.addEventListener("click", function () { showList(n[0], [x.r]); });
+        nums.appendChild(b);
+      });
+      card.appendChild(nums);
+      grid.appendChild(card);
+    });
+    c.appendChild(grid);
     return c;
   }
-  // กราฟแท่งแนวนอน: คะแนนเฉลี่ยเป็น % ของคะแนนเต็ม
-  function scoreBars(rooms) {
+
+  function riskPanel(rooms) {
+    const risky = [];
+    rooms.forEach(function (r) {
+      r.students.forEach(function (s) { if (s.pending >= RISK_MIN_PENDING) risky.push({ r: r, s: s }); });
+    });
+    risky.sort(function (a, b) { return b.s.pending - a.s.pending || window.compareRooms(a.r, b.r) || parseFloat(a.s.no) - parseFloat(b.s.no); });
+    const c = chartCard("นักเรียนเสี่ยง (ค้าง " + RISK_MIN_PENDING + " งานขึ้นไป) " + risky.length + " คน");
+    if (!risky.length) { c.appendChild(el("p", "an-good", "ไม่มีนักเรียนที่ค้างถึงเกณฑ์")); return c; }
+    const max = risky[0].s.pending;
+    const grid = el("div", "an-risks");
+    risky.forEach(function (x) {
+      const card = el("button", "an-risk");
+      card.type = "button";
+      const top = el("span", "an-risk-top");
+      top.appendChild(el("span", "an-risk-name", x.s.name));
+      top.appendChild(el("b", "", "ค้าง " + x.s.pending));
+      card.appendChild(top);
+      card.appendChild(el("span", "an-risk-sub", roomName(x.r) + " · เลขที่ " + x.s.no + (x.s.late ? " · ส่งช้า " + x.s.late : "")));
+      const track = el("span", "an-risk-track");
+      const fill = el("span");
+      fill.style.width = (x.s.pending * 100 / max) + "%";
+      track.appendChild(fill);
+      card.appendChild(track);
+      card.addEventListener("click", function () { showList("risk", [x.r]); });
+      grid.appendChild(card);
+    });
+    c.appendChild(grid);
+    c.appendChild(el("p", "an-hint", "กดที่ชื่อเพื่อดูว่าค้างงานอะไรบ้าง"));
+    return c;
+  }
+
+  function workRates(rooms) {
+    const map = {};
+    rooms.forEach(function (r) {
+      r.works.forEach(function (w) {
+        const m = map[w.title] || (map[w.title] = { title: w.title, submitted: 0, noperm: 0, total: 0 });
+        m.submitted += w.submitted; m.noperm += w.noperm; m.total += w.total;
+      });
+    });
+    const list = Object.keys(map).map(function (k) {
+      const m = map[k];
+      m.eligible = m.total - m.noperm;
+      m.rate = pct(m.submitted, m.eligible);
+      return m;
+    }).sort(function (a, b) { return a.rate - b.rate; });
+    const c = chartCard("อัตราการส่งต่องาน (เรียงจากส่งน้อยสุด)");
+    if (!list.length) { c.appendChild(el("p", "an-hint", "ยังไม่มีงาน")); return c; }
+    const bars = el("div", "an-bars is-two");
+    list.forEach(function (m) {
+      const row = el("div", "an-bar-row");
+      row.appendChild(el("span", "an-bar-name", m.title));
+      row.appendChild(el("b", "", m.rate + "% (" + m.submitted + "/" + m.eligible + ")"));
+      const track = el("span", "an-bar-track");
+      const bar = el("span", "an-bar-fill" + (m.rate < 50 ? " is-low" : ""));
+      bar.style.width = Math.min(Math.max(m.rate, 1), 100) + "%";
+      track.appendChild(bar);
+      row.appendChild(track);
+      bars.appendChild(row);
+    });
+    c.appendChild(bars);
+    return c;
+  }
+
+  // คะแนน: เฉลี่ยรายห้อง + ผ่าน/ไม่ผ่านตามเกณฑ์ที่ครูใส่
+  function scorePanel(rooms) {
     const map = {}, order = [];
     rooms.forEach(function (r) {
       r.scores.forEach(function (sc) {
-        const full = Number(window.ScoreFull.get(r, sc.title));
-        if (!(full > 0) || !sc.values.length) return;
-        if (!map[sc.title]) { map[sc.title] = { sum: 0, n: 0 }; order.push(sc.title); }
-        sc.values.forEach(function (v) { map[sc.title].sum += v / full; map[sc.title].n++; });
+        if (!sc.values.length) return;
+        if (!map[sc.title]) { map[sc.title] = []; order.push(sc.title); }
+        map[sc.title].push({ r: r, v: sc.values });
       });
     });
-    const c = chartCard("คะแนนเฉลี่ยแต่ละช่อง (% ของคะแนนเต็ม)");
-    if (!order.length) { c.appendChild(el("p", "an-hint", "ยังไม่มีช่องที่ใส่คะแนนเต็ม ใส่ได้ที่การ์ดคะแนนของแต่ละห้อง")); return c; }
-    const list = el("div", "an-bars");
-    order.forEach(function (title) {
-      const rate = Math.round(map[title].sum * 1000 / map[title].n) / 10;
-      const row = el("div", "an-bar-row");
-      row.appendChild(el("span", "an-bar-name", title));
-      row.appendChild(el("b", "", rate + "%"));
-      const track = el("span", "an-bar-track");
-      const bar = el("span", "an-bar-fill" + (rate < 50 ? " is-low" : ""));
-      bar.style.width = Math.min(Math.max(rate, 1), 100) + "%";
-      track.appendChild(bar);
-      row.appendChild(track);
-      list.appendChild(row);
-    });
-    c.appendChild(list);
+    const c = chartCard("คะแนนแต่ละช่อง: ค่าเฉลี่ย และผ่าน/ไม่ผ่าน");
+    if (!order.length) { c.appendChild(el("p", "an-hint", "ยังไม่มีคะแนนที่เป็นตัวเลข")); return c; }
+    const grid = el("div", "an-scores");
+    order.forEach(function (title) { grid.appendChild(scoreCard(title, map[title], rooms.length > 1)); });
+    c.appendChild(grid);
+    c.appendChild(el("p", "an-hint", "เกณฑ์ที่ใส่ในหน้านี้ใช้ดูกราฟของครูเท่านั้น ส่วนที่นักเรียนเห็นตั้งที่การ์ดคะแนนของแต่ละห้อง"));
     return c;
   }
+  function scoreCard(title, groups, showRoom) {
+    const card = el("div", "an-score");
+    card.appendChild(el("p", "an-score-title", title));
+    const all = groups.reduce(function (a, g) { return a.concat(g.v); }, []);
+    const mean = function (v) { return v.reduce(function (a, b) { return a + b; }, 0) / v.length; };
+    const typed = passMarks()[title];
+    const onCard = groups.map(function (g) { return Number((window.RoomKV.get(g.r, "passmark") || {})[String(title).trim()]) || null; });
+    const same = onCard.every(function (m) { return m === onCard[0]; }) ? onCard[0] : null;
+
+    const field = el("label", "an-pass-field", "เกณฑ์ผ่าน (คะแนน)");
+    const input = el("input", "pass-mark-input");
+    input.type = "number"; input.step = "any"; input.min = "0"; input.inputMode = "decimal";
+    input.placeholder = same !== null ? String(same) : "ใส่เกณฑ์";
+    input.setAttribute("aria-label", "เกณฑ์ผ่าน " + title);
+    if (typed !== undefined) input.value = typed;
+    field.appendChild(input);
+    card.appendChild(field);
+
+    const body = el("div");
+    card.appendChild(body);
+    function draw() {
+      body.replaceChildren();
+      const marks = groups.map(function (g, i) { return input.value !== "" ? Number(input.value) : onCard[i]; });
+      let pass = 0, judged = 0;
+      groups.forEach(function (g, i) {
+        if (marks[i] === null) return;
+        judged += g.v.length;
+        pass += g.v.filter(function (x) { return x >= marks[i]; }).length;
+      });
+      const top = el("div", "an-donut-body");
+      const ring = el("div", "an-donut is-small");
+      const ok = judged ? pass * 100 / judged : 0;
+      ring.style.background = judged ? "conic-gradient(#22a55a 0% " + ok + "%,#e05252 " + ok + "% 100%)" : "#eceaf5";
+      const hole = el("div", "an-donut-hole");
+      hole.appendChild(el("strong", "", judged ? Math.round(ok) + "%" : "–"));
+      hole.appendChild(el("small", "", judged ? "ผ่าน" : "ยังไม่มีเกณฑ์"));
+      ring.appendChild(hole);
+      const info = el("div", "an-score-info");
+      info.appendChild(el("p", "", "เฉลี่ย " + fmt(mean(all)) + " คะแนน"));
+      if (judged) {
+        info.appendChild(el("p", "is-pass", "ผ่าน " + pass + " คน"));
+        info.appendChild(el("p", "is-fail", "ไม่ผ่าน " + (judged - pass) + " คน"));
+      } else info.appendChild(el("p", "an-hint", "ใส่เกณฑ์เพื่อดูผ่าน/ไม่ผ่าน"));
+      top.append(ring, info);
+      body.appendChild(top);
+
+      groups.forEach(function (g, i) {
+        const full = Number(window.ScoreFull.get(g.r, title)) || 0;
+        const avg = mean(g.v);
+        const row = el("div", "an-score-row");
+        const line = el("div", "an-score-line");
+        line.appendChild(el("span", "", showRoom ? roomName(g.r) : "คะแนนเฉลี่ยห้อง"));
+        line.appendChild(el("b", "", "เฉลี่ย " + fmt(avg) + (full ? " / " + full : "")));
+        row.appendChild(line);
+        const scale = full || Math.max.apply(null, all) || 1;
+        const track = el("span", "an-bar-track");
+        const fill = el("span", "an-bar-fill");
+        fill.style.width = Math.min(Math.max(avg * 100 / scale, 1), 100) + "%";
+        track.appendChild(fill);
+        row.appendChild(track);
+        if (marks[i] !== null) {
+          const p = g.v.filter(function (x) { return x >= marks[i]; }).length;
+          row.appendChild(stack([[p, "#22a55a"], [g.v.length - p, "#e05252"]]));
+          row.appendChild(el("span", "an-score-count", "ผ่าน " + p + " · ไม่ผ่าน " + (g.v.length - p) + " (เกณฑ์ " + marks[i] + ")"));
+        }
+        body.appendChild(row);
+      });
+    }
+    input.addEventListener("input", draw);
+    input.addEventListener("change", function () { savePassMark(title, input.value); });
+    draw();
+    return card;
+  }
+
   let fullsLoaded = false;
   function loadFulls() {
     if (fullsLoaded || !analytics.data) return;
     fullsLoaded = true;
-    Promise.all(analytics.data.map(function (r) { return window.ScoreFull.load(r).catch(function () {}); })).then(renderAnalytics);
+    Promise.all(analytics.data.map(function (r) {
+      return Promise.all([window.ScoreFull.load(r).catch(function () {}), window.RoomKV.load(r, "passmark")]);
+    })).then(renderAnalytics);
   }
 
   function renderSubjectCards(box, rooms) {
@@ -6541,7 +6668,7 @@ if (document.readyState === "loading") {
     box.appendChild(el("h3", "analytics-heading", "สถิติเชิงลึก ทุกห้อง"));
     box.appendChild(kpiRow(rooms));
     box.appendChild(donutRow(rooms));
-    box.appendChild(roomColumns(rooms));
+    box.appendChild(roomCompare(rooms));
     box.appendChild(el("h3", "analytics-heading", "เลือกวิชาเพื่อดูรายละเอียด"));
     const grid = el("div", "subject-card-grid");
     const order = [];
@@ -6615,172 +6742,10 @@ if (document.readyState === "loading") {
       scope.mode === "subject" ? "สถิติเชิงลึก " + rooms[0].subjectLabel : "สถิติเชิงลึก " + roomName(rooms[0])));
     box.appendChild(kpiRow(rooms));
     box.appendChild(donutRow(rooms));
-    if (scope.mode !== "room" && rooms.length > 1) box.appendChild(roomColumns(rooms));
-    box.appendChild(scoreBars(rooms));
-
-    if (scope.mode !== "room" && rooms.length > 1) {
-      const rows = rooms.map(function (r) {
-        const done = r.summary.submitted, miss = r.summary.missing;
-        const risk = r.students.filter(function (s) { return s.pending >= RISK_MIN_PENDING; }).length;
-        const never = r.students.filter(function (s) { return s.views === 0; }).length;
-        return { r: r, rate: pct(done, done + miss), miss: miss, risk: risk, never: never };
-      }).sort(function (a, b) { return byRoomNo(a.r, b.r); });
-      const maxMiss = Math.max.apply(null, rows.map(function (x) { return x.miss; }));
-
-      const d = section("เปรียบเทียบระหว่างห้อง", "เรียงตามเลขห้อง • ตัวหนาสีแดง = ค้างมากสุด", true);
-      d.appendChild(makeTable(
-        ["ห้อง", "นักเรียน", "ส่งแล้ว", "ยังไม่ส่ง (รายการ)", "เสี่ยง (คน)", "ไม่เคยเข้าดู (คน)"],
-        rows.map(function (x) {
-          const link = function (kind, n, cls) {
-            const b = el("button", "an-num " + (cls || ""), String(n));
-            b.type = "button";
-            b.addEventListener("click", function () { showList(kind, [x.r]); });
-            return b;
-          };
-          return [rn(x.r), x.r.students.length, x.rate + "%",
-            link("missing", x.miss, x.miss === maxMiss && maxMiss > 0 ? "is-worst" : ""), link("risk", x.risk), link("never", x.never)];
-        })
-      ));
-      box.appendChild(d);
-    }
-
-    const risky = [];
-    rooms.forEach(function (r) {
-      r.students.forEach(function (s) { if (s.pending >= RISK_MIN_PENDING) risky.push({ r: r, s: s }); });
-    });
-    risky.sort(function (a, b) { return b.s.pending - a.s.pending || byRoomNo(a.r, b.r) || parseFloat(a.s.no) - parseFloat(b.s.no); });
-    {
-      const d = section("นักเรียนเสี่ยง (ค้าง " + RISK_MIN_PENDING + " งานขึ้นไป)", risky.length + " คน", risky.length > 0 && risky.length <= 12);
-      if (risky.length) {
-        d.appendChild(makeTable(
-          scope.mode !== "room" ? ["ห้อง", "เลขที่", "ชื่อ", "ค้าง (งาน)", "ส่งช้า"] : ["เลขที่", "ชื่อ", "ค้าง (งาน)", "ส่งช้า"],
-          risky.map(function (x) {
-            const row = [x.s.no, x.s.name, x.s.pending, x.s.late];
-            return scope.mode !== "room" ? [rn(x.r)].concat(row) : row;
-          }),
-          "is-risk",
-          scope.mode !== "room" ? [0, 2] : [1]
-        ));
-      } else d.appendChild(el("p", "analytics-empty", "ไม่มีนักเรียนที่ค้างถึงเกณฑ์"));
-      box.appendChild(d);
-    }
-
-    {
-      const map = {};
-      rooms.forEach(function (r) {
-        r.works.forEach(function (w) {
-          const m = map[w.title] || (map[w.title] = { title: w.title, submitted: 0, late: 0, missing: 0, noperm: 0, total: 0 });
-          m.submitted += w.submitted; m.late += w.late; m.missing += w.missing; m.noperm += w.noperm; m.total += w.total;
-        });
-      });
-      const list = Object.keys(map).map(function (k) {
-        const m = map[k];
-        const eligible = m.total - m.noperm;
-        m.rate = pct(m.submitted, eligible);
-        m.eligible = eligible;
-        return m;
-      }).sort(function (a, b) { return a.rate - b.rate; });
-
-      const d = section("อัตราการส่งต่องาน", "เรียงจากส่งน้อยสุด", false);
-      if (list.length) {
-        const wrap = el("div", "work-rate-list");
-        list.forEach(function (m) {
-          const row = el("div", "work-rate-row");
-          row.appendChild(el("span", "work-rate-title", m.title));
-          const track = el("span", "work-rate-track");
-          const bar = el("span", "work-rate-bar" + (m.rate < 50 ? " is-low" : ""));
-          bar.style.width = Math.max(m.rate, 1) + "%";
-          track.appendChild(bar);
-          row.appendChild(track);
-          row.appendChild(el("span", "work-rate-value", m.rate + "% (" + m.submitted + "/" + m.eligible + ")"));
-          wrap.appendChild(row);
-        });
-        d.appendChild(wrap);
-      } else d.appendChild(el("p", "analytics-empty", "ยังไม่มีงาน"));
-      box.appendChild(d);
-    }
-
-    {
-      const map = {};
-      rooms.forEach(function (r) {
-        r.scores.forEach(function (sc) {
-          const m = map[sc.title] || (map[sc.title] = { title: sc.title, values: [] });
-          m.values = m.values.concat(sc.values);
-        });
-      });
-      const titles = Object.keys(map).filter(function (t) { return map[t].values.length; });
-      const marks = passMarks();
-
-      const d = section("คะแนนเชิงสถิติ", "เฉลี่ย / สูงสุด / ต่ำสุด / ต่ำกว่าเกณฑ์", false);
-      if (titles.length) {
-        const wrap = el("div", "analytics-table-wrap");
-        const table = el("table", "analytics-table");
-        const thead = el("thead");
-        const hr = el("tr");
-        ["หัวข้อ", "จำนวนคน", "เฉลี่ย", "สูงสุด", "ต่ำสุด", "เกณฑ์ผ่าน (คะแนน)", "ต่ำกว่าเกณฑ์ (คน)"].forEach(function (t, i) { hr.appendChild(el("th", i === 0 ? "is-left" : "", t)); });
-        thead.appendChild(hr);
-        table.appendChild(thead);
-        const tbody = el("tbody");
-
-        titles.forEach(function (t) {
-          const v = map[t].values;
-          const avg = v.reduce(function (a, b) { return a + b; }, 0) / v.length;
-          const tr = el("tr");
-          tr.appendChild(el("td", "is-left", t));
-          tr.appendChild(el("td", "", v.length));
-          tr.appendChild(el("td", "", fmt(avg)));
-          tr.appendChild(el("td", "", fmt(Math.max.apply(null, v))));
-          tr.appendChild(el("td", "", fmt(Math.min.apply(null, v))));
-
-          const tdIn = el("td");
-          const input = el("input", "pass-mark-input");
-          input.type = "number";
-          input.step = "any";
-          input.placeholder = "ใส่เกณฑ์";
-          input.setAttribute("aria-label", "เกณฑ์ผ่าน " + t);
-          if (marks[t] !== undefined) input.value = marks[t];
-          tdIn.appendChild(input);
-          tr.appendChild(tdIn);
-
-          const below = el("td", "", "–");
-          function update() {
-            savePassMark(t, input.value);
-            below.textContent = input.value === "" ? "–" : String(v.filter(function (x) { return x < Number(input.value); }).length);
-          }
-          input.addEventListener("input", update);
-          if (marks[t] !== undefined) below.textContent = String(v.filter(function (x) { return x < marks[t]; }).length);
-          tr.appendChild(below);
-          tbody.appendChild(tr);
-        });
-        table.appendChild(tbody);
-        wrap.appendChild(table);
-        d.appendChild(wrap);
-        d.appendChild(el("p", "analytics-note-block", "เกณฑ์ผ่านที่กรอกจะจำไว้ในเบราว์เซอร์เครื่องนี้ (ไม่ได้บันทึกลงฐานข้อมูล)"));
-      } else d.appendChild(el("p", "analytics-empty", "ยังไม่มีคะแนนที่เป็นตัวเลข"));
-      box.appendChild(d);
-    }
-
-    {
-      const never = [];
-      let total = 0;
-      rooms.forEach(function (r) {
-        r.students.forEach(function (s) { total++; if (s.views === 0) never.push({ r: r, s: s }); });
-      });
-      const d = section("นักเรียนที่ไม่เคยเข้ามาตรวจงาน", never.length + " จาก " + total + " คน", false);
-      if (never.length) {
-        d.appendChild(makeTable(
-          scope.mode !== "room" ? ["ห้อง", "เลขที่", "ชื่อ"] : ["เลขที่", "ชื่อ"],
-          never.map(function (x) {
-            const row = [x.s.no, x.s.name];
-            return scope.mode !== "room" ? [rn(x.r)].concat(row) : row;
-          }),
-          "",
-          scope.mode !== "room" ? [0, 2] : [1]
-        ));
-      } else d.appendChild(el("p", "analytics-empty", "ทุกคนเคยเข้ามาตรวจแล้ว"));
-      d.appendChild(el("p", "analytics-note-block", "นับจากประวัติการเข้าดูทั้งหมดที่บันทึกไว้"));
-      box.appendChild(d);
-    }
+    if (scope.mode !== "room" && rooms.length > 1) box.appendChild(roomCompare(rooms));
+    box.appendChild(riskPanel(rooms));
+    box.appendChild(workRates(rooms));
+    box.appendChild(scorePanel(rooms));
   }
 
   window.addEventListener("teacherLoginSuccess", function () {
