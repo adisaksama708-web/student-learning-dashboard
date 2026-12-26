@@ -564,6 +564,10 @@
     P + ".ps-block-top div{display:flex;gap:.3rem}",
     P + ".ps-mini{min-width:2.2rem;min-height:2.2rem;padding:0 .6rem;border:1.5px solid #ddd6fe;border-radius:.7rem;background:#fff;color:#6d28d9;font:600 .8rem 'AppFont',sans-serif;cursor:pointer}",
     P + ".ps-mini:disabled{opacity:.35;cursor:default}",
+    P + ".ps-help{list-style:none;margin:0 0 .8rem;padding:0;border:1.5px solid #e9e3ff;border-radius:1rem;background:#faf8ff;font-size:.75rem;line-height:1.6;color:#4b5563}",
+    P + ".ps-help li{display:flex;flex-wrap:wrap;justify-content:space-between;gap:.1rem .75rem;margin:0;padding:.4rem .75rem;border-top:1px solid #eee9ff}",
+    P + ".ps-help li:first-child{border-top:0}",
+    P + ".ps-help b{font-weight:700;color:#4c1d95}",
     P + ".ps-bullet{margin:-.35rem 0 .65rem}",
     P + ".ps-add{width:100%;margin-bottom:.75rem;border-style:dashed}",
     P + ".ps-hint{margin:-.2rem 0 .75rem;font-size:.75rem;color:#6b7280;line-height:1.6}",
@@ -707,7 +711,14 @@
       var add = h("button", "ps-btn ps-add", "+ เพิ่มหัวข้อ"); add.type = "button";
       add.addEventListener("click", function () { blocks.push({ h: "", t: "" }); drawBlocks(blocks.length - 1); });
       editor.appendChild(add);
-      if (d.type === "sheet") editor.appendChild(h("p", "ps-hint", "กด Enter เพื่อขึ้นบรรทัดใหม่ เคาะเว้นหน้าบรรทัดเพื่อย่อหน้าได้ จะมีจุดเฉพาะบรรทัดที่ใส่ • หรือ - เอง · \"คำ: ความหมาย\" เป็นคำตัวหนา · ขึ้นต้นด้วย * เป็นกรอบเน้น · คั่นด้วย | เป็นตาราง"));
+      if (d.type === "sheet" || d.type === "cards") {
+        var help = h("ul", "ps-help");
+        [["กด Enter", "ขึ้นบรรทัดใหม่"], ["เคาะเว้นหน้าบรรทัด", "ย่อหน้า"], ["พิมพ์ • หรือ - หน้าบรรทัด", "ใส่จุด (ไม่พิมพ์ก็ไม่มีจุด)"],
+          ["คำ: ความหมาย", "คำข้างหน้าเป็นตัวหนา"], ["ขึ้นต้นด้วย *", "กรอบเน้นข้อความ"], ["คั่นด้วย |", "ทำเป็นตาราง"]].forEach(function (x) {
+          var li = h("li"); li.append(h("b", "", x[0]), h("span", "", x[1])); help.appendChild(li);
+        });
+        editor.insertBefore(help, editor.firstChild);   // อ่านวิธีใช้ก่อนเริ่มพิมพ์
+      }
       if (focus != null) editor.querySelectorAll(".ps-field-h")[focus].focus();
     }
     function drawEditor() {
