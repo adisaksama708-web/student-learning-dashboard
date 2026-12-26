@@ -639,9 +639,7 @@
         var canvas = h("canvas");
         render(canvas, ann.data, null);
         var src = canvas.toDataURL("image/png"), title = ann.data.title || "ประกาศ";
-        if (!document.getElementById("lesson-ann-style")) {
-          var st = h("style"); st.id = "lesson-ann-style"; st.textContent = annCss; document.head.appendChild(st);
-        }
+        annStyle();
         // เปิดดูซ้ำได้จากหัวข้อประกาศ
         var host = document.getElementById("announcements-section");
         if (host) {
@@ -650,16 +648,10 @@
           card.append(h("summary", "", "ประกาศรูปภาพ: " + title), thumb);
           host.appendChild(card);
         }
-        var seenKey = "lessonAnnSeen:" + info.subject + ":" + info.room + ":" + (info.studentId || "");
-        var seen = ""; try { seen = localStorage.getItem(seenKey) || ""; } catch (err) {}
-        if (seen === ann.id) return;
         var back = h("div", "ann-back"), box = h("div", "ann-box"), img = h("img", "ann-img"), btns = h("div", "ann-btns");
         back.id = "lesson-ann-pop"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "ประกาศจากครู");
         img.src = src; img.alt = title; img.addEventListener("click", function () { openFull(src); });
-        btns.append(button("", "ขยายดูเต็มจอ", function () { openFull(src); }), button("is-primary", "รับทราบ", function () {
-          try { localStorage.setItem(seenKey, ann.id); } catch (err) {}
-          back.remove();
-        }));
+        btns.append(button("", "ขยายดูเต็มจอ", function () { openFull(src); }), button("is-primary", "รับทราบ", function () { back.remove(); }));
         box.append(h("h3", "", "ประกาศจากครู"), img, btns);
         back.appendChild(box);
         document.body.appendChild(back);
@@ -670,11 +662,76 @@
     if (e.target.closest && e.target.closest("#home-button")) { loadNo++; clearStudentAnnouncement(); }
   }, true);
 
-  // ครูเลือกห้องที่จะประกาศ
-  function openAnnounce(data, hadPicture) {
-    if (!document.getElementById("lesson-ann-style")) {
-      var st = h("style"); st.id = "lesson-ann-style"; st.textContent = annCss; document.head.appendChild(st);
+  function teacherRooms() {
+    return window.supabaseRpc("dash_teacher_get_overview", { p_token: sessionStorage.getItem("teacherToken") || "" }).then(function (res) {
+      if (!res || res.success === false) throw new Error((res && res.message) || "โหลดรายชื่อห้องไม่สำเร็จ");
+      var labels = res.subjectLabels || {};
+      return (res.rooms || []).map(function (r) { return { subject: r.subject, room: r.room, label: (labels[r.subject] || r.subject) + " " + (r.roomLabel || r.room) }; });
+    });
+  }
+
+  // รายการประกาศที่กำลังแสดงอยู่ พร้อมปุ่มยกเลิก (ยกเลิกได้ทุกเมื่อ ไม่ขึ้นกับใบงานที่กำลังพิมพ์)
+  function activePanel() {
+    var box = h("div", "ps-active"), head = h("div", "ps-active-head"), list = h("div"), note = h("p", "ps-note");
+    note.setAttribute("aria-live", "polite");
+    var reloadNo = 0;
+    var again = h("button", "ps-mini", "รีเฟรช"); again.type = "button"; again.addEventListener("click", function () { reload(); });
+    head.append(h("b", "", "ประกาศที่กำลังแสดงอยู่"), again);
+    box.append(head, list, note);
+    function cancel(items, question) {
+      if (!window.confirm(question)) return;
+      Array.prototype.forEach.call(box.querySelectorAll("button"), function (b) { b.disabled = true; });
+      var failed = [];
+      inOrder(items, function (it) {
+        note.textContent = "กำลังยกเลิก " + it.room.label + "...";
+        return publish(it.room, null).catch(function () { failed.push(it.room.label); });
+      }).then(function () {
+        again.disabled = false;
+        return reload(failed.length ? "ยกเลิกไม่สำเร็จ: " + failed.join(", ") : "ยกเลิกแล้ว");
+      });
     }
+    function reload(done) {
+      var mine = ++reloadNo;
+      note.textContent = "กำลังตรวจประกาศ...";
+      return teacherRooms().then(function (rooms) {
+        return Promise.all(rooms.map(function (room) {
+          return visibility(room).then(function (all) { return { room: room, ann: readAnnouncement(all) }; });
+        }));
+      }).then(function (items) {
+        if (mine !== reloadNo) return;
+        var on = items.filter(function (it) { return it.ann; });
+        list.textContent = "";
+        on.forEach(function (it) {
+          var row = h("div", "ps-active-row"), text = h("div"), title = it.ann.data.title || "ไม่มีหัวข้อ";
+          text.append(h("strong", "", it.room.label), h("span", "", title + " · " + new Date(Number(it.ann.id)).toLocaleString("th-TH", { dateStyle: "short", timeStyle: "short" })));
+          var see = h("button", "ps-mini", "ดูภาพ"); see.type = "button";
+          see.addEventListener("click", function () {
+            annStyle();
+            fontsReady().then(function () { var c = h("canvas"); render(c, it.ann.data, null); openFull(c.toDataURL("image/png")); });
+          });
+          var off = h("button", "ps-mini ps-off", "ยกเลิกประกาศ"); off.type = "button";
+          off.addEventListener("click", function () { cancel([it], "ยกเลิกประกาศ \"" + title + "\" ของ " + it.room.label + " ?"); });
+          row.append(text, see, off); list.appendChild(row);
+        });
+        if (!on.length) list.appendChild(h("p", "ps-note", "ตอนนี้ไม่มีประกาศ"));
+        if (on.length > 1) {
+          var all = h("button", "ps-mini ps-off", "ยกเลิกทุกห้อง"); all.type = "button";
+          all.addEventListener("click", function () { cancel(on, "ยกเลิกประกาศทั้ง " + on.length + " ห้อง ?"); });
+          list.appendChild(all);
+        }
+        note.textContent = done || "";
+      }).catch(function (e) { if (mine === reloadNo) note.textContent = "ตรวจประกาศไม่สำเร็จ: " + e.message; });
+    }
+    return { box: box, reload: reload };
+  }
+  function annStyle() {
+    if (document.getElementById("lesson-ann-style")) return;
+    var st = h("style"); st.id = "lesson-ann-style"; st.textContent = annCss; document.head.appendChild(st);
+  }
+
+  // ครูเลือกห้องที่จะประกาศ
+  function openAnnounce(data, hadPicture, after) {
+    annStyle();
     var back = h("div", "ann-back"); back.style.zIndex = "10020"; back.id = "lesson-ann-send";
     var box = h("div", "ann-box"); box.style.overflow = "auto";
     box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "ประกาศให้นักเรียน");
@@ -683,10 +740,9 @@
     var rooms = [], btns = h("div", "ann-btns");
     function chosen() { return rooms.filter(function (r) { return r.box.checked; }); }
     var send = button("is-primary", "ประกาศ", function () { run(data, "ประกาศแล้ว"); });
-    var stop = button("", "ยกเลิกประกาศ", function () { run(null, "ยกเลิกประกาศแล้ว"); });
     var close = button("", "ปิด", function () { back.remove(); });
-    send.disabled = stop.disabled = true;
-    function refresh() { send.disabled = stop.disabled = !chosen().length; }
+    send.disabled = true;
+    function refresh() { send.disabled = !chosen().length; }
     function status(r) {
       return visibility(r).then(function (all) {
         var a = readAnnouncement(all);
@@ -695,34 +751,32 @@
     }
     function run(payload, done) {
       var targets = chosen(), failed = [];
-      send.disabled = stop.disabled = close.disabled = true;
+      send.disabled = close.disabled = true;
       inOrder(targets, function (r) {
         note.textContent = "กำลังบันทึก " + r.label + "...";
         return publish(r, payload).then(function () { return status(r); }).catch(function (e) { failed.push(r.label + " (" + e.message + ")"); });
       }).then(function () {
         note.textContent = done + " " + (targets.length - failed.length) + " ห้อง" + (failed.length ? " · ไม่สำเร็จ: " + failed.join(", ") : "");
         close.disabled = false; refresh();
+        if (after) after();
       });
     }
-    btns.append(close, stop, send);
+    btns.append(close, send);
     box.append(h("h3", "", "ประกาศให้นักเรียน"), list, note, btns);
     back.appendChild(box);
     document.body.appendChild(back);
-    window.supabaseRpc("dash_teacher_get_overview", { p_token: sessionStorage.getItem("teacherToken") || "" }).then(function (res) {
-      if (!res || res.success === false) throw new Error((res && res.message) || "โหลดรายชื่อห้องไม่สำเร็จ");
-      var labels = res.subjectLabels || {};
-      (res.rooms || []).forEach(function (r) {
+    teacherRooms().then(function (all) {
+      all.forEach(function (r) {
         var line = h("label"); line.style.cssText = "display:flex;gap:.6rem;align-items:flex-start;padding:.55rem 0;border-top:1px solid #eee9ff;cursor:pointer";
         var check = h("input"); check.type = "checkbox"; check.style.cssText = "width:1.2rem;height:1.2rem;margin:.1rem 0 0;accent-color:#7c3aed;flex:none";
-        var label = (labels[r.subject] || r.subject) + " " + (r.roomLabel || r.room);
         var text = h("span"), state = h("small", "", "กำลังตรวจ..."); state.style.cssText = "display:block;color:#6b7280";
-        text.append(document.createTextNode(label), state);
+        text.append(document.createTextNode(r.label), state);
         line.append(check, text); list.appendChild(line);
-        var room = { subject: r.subject, room: r.room, label: label, box: check, state: state };
+        r.box = check; r.state = state;
         check.addEventListener("change", refresh);
-        rooms.push(room); status(room);
+        rooms.push(r); status(r);
       });
-      note.textContent = rooms.length ? "นักเรียนจะเห็นเป็นป๊อปอัปเมื่อเปิดดูคะแนน" + (hadPicture ? " (รูปประกอบที่แนบไว้จะไม่ติดไปกับประกาศ)" : "") : "ยังไม่มีห้องเรียน";
+      note.textContent = rooms.length ? "ห้องที่มีประกาศอยู่แล้วจะถูกแทนด้วยอันนี้" + (hadPicture ? " · รูปประกอบที่แนบไว้จะไม่ติดไปกับประกาศ" : "") : "ยังไม่มีห้องเรียน";
     }).catch(function (e) { note.textContent = e.message; });
   }
 
@@ -766,6 +820,13 @@
     P + ".ps-canvas canvas{max-width:100%;max-height:calc(100vh - 18rem);border-radius:.5rem;box-shadow:0 6px 24px rgba(45,35,92,.18)}",
     P + ".ps-canvas.is-long{max-height:calc(100vh - 18rem);overflow:auto}",
     P + ".ps-canvas.is-long canvas{max-height:none}",
+    P + ".ps-active{margin-top:1rem;padding-top:.8rem;border-top:1px solid #e9e3ff;font-size:.82rem}",
+    P + ".ps-active-head{display:flex;align-items:center;justify-content:space-between;gap:.5rem;color:#4c1d95}",
+    P + ".ps-active-row{display:flex;flex-wrap:wrap;align-items:center;gap:.4rem;padding:.55rem 0;border-bottom:1px solid #eee9ff}",
+    P + ".ps-active-row div{flex:1 1 10rem;min-width:0;overflow-wrap:anywhere}",
+    P + ".ps-active-row strong{display:block;color:#1f2937}",
+    P + ".ps-active-row span{color:#6b7280;font-size:.75rem}",
+    P + ".ps-off{border-color:#fca5a5;color:#b91c1c}",
     P + ".ps-note{margin:.6rem 0 0;min-height:1.1rem;font-size:.75rem;color:#6b7280;text-align:center}",
     P + ".ps-btns{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin-top:.5rem}",
     P + ".ps-btn{min-height:2.6rem;padding:.3rem 1.1rem;border:1.5px solid #c4b5fd;border-radius:999px;background:#fff;color:#6d28d9;font:600 .85rem 'AppFont',sans-serif;cursor:pointer}",
@@ -971,8 +1032,10 @@
         toPng(function (blob) { navigator.share({ files: [new File([blob], fileName("png"), { type: "image/png" })] }).catch(function () {}); });
       });
     }
-    action("ประกาศให้นักเรียน (ป๊อปอัป)", "", function () { openAnnounce(Object.assign({}, d), !!picture); });
-    view.append(holder, note, btns);
+    action("ประกาศให้นักเรียน (ป๊อปอัป)", "", function () { openAnnounce(Object.assign({}, d), !!picture, function () { active.reload(); }); });
+    var active = activePanel();
+    view.append(holder, note, btns, active.box);
+    active.reload();
     main.append(form, view);
     page.append(top, main);
 
