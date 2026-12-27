@@ -3087,3 +3087,67 @@ button.an-legend-item{cursor:pointer}button.an-legend-item:hover{background:#f5f
   .an-rings .an-donut{width:5.6rem;height:5.6rem}
   .an-rings .an-donut-hole{width:4.1rem;height:4.1rem}
 }
+
+/* ===== หน้าต่างส่งคะแนนสอบเข้าตาราง: ขนาดใหญ่ ตารางอ่านง่าย ===== */
+.oe-dialog.tex-grade.tex-push{box-sizing:border-box;width:100%;max-width:1100px;height:94vh;height:94dvh;display:flex;flex-direction:column;overflow:hidden;padding:1.1rem 1.25rem}
+.tex-push>*{flex:none}
+.tex-push>.tex-push-body{flex:1 1 auto;min-height:0;display:flex;flex-direction:column;gap:.75rem;overflow:auto}
+.tex-push .tex-push-side{text-align:left}
+.tex-push .tex-push-side .tex-push-controls{margin:0}
+.tex-push .tex-table-wrap{overflow:auto;border:1px solid #e4dcfb;border-radius:.9rem}
+.oe-dialog.tex-grade.tex-push .tex-table{display:table;width:100%;max-width:none;white-space:normal;font-size:1rem}
+.oe-dialog.tex-grade.tex-push .tex-table :is(th,td){width:auto;max-width:none;overflow:visible;font-size:1rem!important;padding:.7rem .9rem;white-space:normal!important}
+.oe-dialog.tex-grade.tex-push .tex-table th{position:sticky;top:0;z-index:1;white-space:nowrap!important}
+.oe-dialog.tex-grade.tex-push .tex-table :is(th,td):nth-child(2){text-align:center}
+.oe-dialog.tex-grade.tex-push .tex-table tbody tr:nth-child(even){background:#faf9ff}
+.oe-dialog.tex-grade.tex-push .tex-table .tex-last{font-size:.9rem!important}
+.tex-push>.oe-dialog-actions{margin-top:.6rem}
+.tex-push>.oe-dialog-actions button{min-height:2.9rem;min-width:9rem}
+.tex-push>p:empty{display:none}
+@media (min-width:860px){
+  .tex-push>.tex-push-body{flex-direction:row;overflow:hidden}
+  .tex-push .tex-push-side{flex:0 0 340px;min-height:0;overflow:auto;padding-right:.25rem}
+  .tex-push .tex-table-wrap{flex:1 1 auto;min-width:0;min-height:0}
+}
+@media (max-width:859px){
+  .tex-push .tex-table-wrap{flex:none;max-height:62vh;max-height:62dvh;min-height:16rem}
+  .tex-push .tex-push-side{flex:none}
+}
+@media (max-width:640px){
+  .oe-overlay:has(>.tex-push){padding:.4rem}
+  .oe-dialog.tex-grade.tex-push{height:97vh;height:97dvh;padding:.8rem .7rem}
+  .oe-dialog.tex-grade.tex-push .tex-table :is(th,td){font-size:.82rem!important;padding:.55rem .4rem}
+  .oe-dialog.tex-grade.tex-push .tex-table th{white-space:normal!important}
+  .oe-dialog.tex-grade.tex-push .tex-table .tex-last{font-size:.75rem!important}
+  .tex-push>.oe-dialog-actions button{min-width:0;flex:1}
+}
+
+/* ===== ประกาศและป๊อปอัป: การ์ดส่งข้อความเดียว ===== */
+#teacher-messages-view .msg-compose{border:1px solid #e4dcfb;border-radius:16px;padding:16px;background:#fff;margin-bottom:16px}
+#teacher-messages-view .msg-step{font-size:.9rem;font-weight:700;color:#4c1d95;margin:14px 0 6px}
+#teacher-messages-view .msg-compose>.msg-step:first-child{margin-top:0}
+#teacher-messages-view .msg-seg{display:grid;grid-template-columns:1fr 1fr;gap:.5rem}
+#teacher-dashboard #teacher-messages-view .msg-seg button{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:.1rem;min-height:3.4rem;padding:.45rem .5rem;border:1.5px solid #d8d0f7;border-radius:12px;background:#fff;color:#4c1d95;font:inherit;font-weight:600;line-height:1.35;text-align:center;cursor:pointer}
+#teacher-dashboard #teacher-messages-view .msg-seg button small{font-weight:400;font-size:.75rem;opacity:.85}
+#teacher-dashboard #teacher-messages-view .msg-seg button[aria-pressed="true"]{border-color:#7c3aed;background:#7c3aed;color:#fff}
+#teacher-messages-view .msg-compose textarea{min-height:6rem}
+#teacher-messages-view .msg-hint{font-size:.8rem;color:#6b7280;margin:6px 0 0;line-height:1.5}
+#teacher-dashboard #teacher-messages-view .msg-send{display:block;width:100%;min-height:3rem;margin-top:14px;padding:.5rem 1rem;border:0;border-radius:12px;background:#6d28d9;color:#fff;font:inherit;font-weight:700;cursor:pointer}
+#teacher-dashboard #teacher-messages-view #teacher-popup-title-save{margin-top:4px;padding:.2rem 0;border:0;background:none;color:#6d28d9;font:inherit;font-size:.8rem;text-decoration:underline;cursor:pointer}
+#teacher-messages-view #pick-kind,#teacher-messages-view .ui-pick:has(>#pick-kind){display:none}
+#teacher-messages-view .msg-compose .pick-cols{margin:0;gap:.5rem}
+#teacher-dashboard #teacher-messages-view .pick-cols label{display:inline-flex;align-items:center;gap:.45rem;min-height:2.6rem;margin:0;padding:.3rem .85rem;border:1.5px solid #d8d0f7;border-radius:999px;font-size:.88rem;cursor:pointer}
+#teacher-dashboard #teacher-messages-view .pick-cols label:has(input:checked){border-color:#7c3aed;background:#ede9fe;color:#4c1d95;font-weight:600}
+#teacher-dashboard #teacher-messages-view .pick-cols input{width:1.05rem;height:1.05rem;margin:0;padding:0;flex:none;accent-color:#6d28d9}
+#teacher-messages-view .msg-compose #pick-result:empty{display:none}
+#teacher-messages-view .msg-each{border:1px solid #e4dcfb;border-radius:16px;padding:0 16px;background:#fff}
+#teacher-messages-view .msg-each>summary{min-height:3.2rem;display:flex;align-items:center;justify-content:space-between;gap:.5rem;font-weight:700;color:#4c1d95;cursor:pointer;list-style:none}
+#teacher-messages-view .msg-each>summary::-webkit-details-marker{display:none}
+#teacher-messages-view .msg-each>summary::after{content:"▾"}
+#teacher-messages-view .msg-each[open]>summary::after{content:"▴"}
+#teacher-messages-view .msg-each[open]{padding-bottom:16px}
+#teacher-messages-view .msg-each>div:last-child{overflow-x:auto}
+#teacher-messages-view [data-msg-show]{display:none}
+#teacher-messages-view .msg-compose[data-kind="announcement"][data-mode="text"] [data-msg-show="announcement text"],
+#teacher-messages-view .msg-compose[data-kind="popup"][data-mode="text"] [data-msg-show="popup text"],
+#teacher-messages-view .msg-compose[data-mode="score"] [data-msg-show="score"]{display:block}
