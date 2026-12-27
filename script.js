@@ -5263,6 +5263,10 @@ if (document.readyState === "loading") {
   }
 
   const WC_CSS = [
+    ".wc-table tbody tr.wc-np td{background:#fff4e5!important}",
+    ".wc-table td small{display:block;font-size:.7rem;font-weight:500;color:#b45309;white-space:nowrap}",
+    ".wc-layer button.wc-stat.np{border:1.5px solid #f0b968;background:#fff;color:#a85a07;font-family:inherit;cursor:pointer}",
+    ".wc-layer button.wc-stat.np.on{background:#b45309;border-color:#b45309;color:#fff}",
     /* ---------- โครง ---------- */
     ".wc-layer{position:fixed;top:0;left:0;right:0;height:100vh;height:100dvh;z-index:1200;background:rgba(34,27,58,.5);-webkit-backdrop-filter:blur(4px);backdrop-filter:blur(4px);display:flex;align-items:center;justify-content:center;padding:12px;animation:wcFade .2s ease}",
     "body.tap-open #contact-teacher{display:none!important}",
@@ -5574,7 +5578,9 @@ if (document.readyState === "loading") {
     const npValWrap = el("div", "wc-input-wrap"); npValWrap.append(npVal, el("span", "wc-unit", "คะแนน"));
     const npValField = el("div"); npValField.append(lab("หักเพิ่มชิ้นละกี่คะแนน"), npValWrap);
     const npHint = el("p", "wc-hint");
-    foldBody.append(lateRow, absentField, npField, npValField, npHint, deltaLabel, el("p", "wc-hint", "ยังไม่ส่ง = 0 คะแนน"));
+    const npNote = el("div", "wc-callout");
+    let npOnly = false;
+    foldBody.append(lateRow, absentField, npField, npValField, npHint, npNote, deltaLabel, el("p", "wc-hint", "ยังไม่ส่ง = 0 คะแนน"));
     s3.root.append(ruleSum, foldBody);
 
     // ---------- 4) ปลายทาง ----------
@@ -5690,6 +5696,16 @@ if (document.readyState === "loading") {
       [["เลขที่", "num"], ["ชื่อ", ""], ["คะแนนเดิม", "num"], ["ได้", "num"], [how === "add" ? "รวมเป็น" : "ลงช่อง", ""], ["สถานะงาน", ""]].forEach(function (x) { hr.appendChild(el("th", x[1], x[0])); });
       t.appendChild(el("thead")).appendChild(hr);
       const tb = t.appendChild(el("tbody"));
+      // ใครไม่มีสิทธิ์ส่งในงานที่นับ และคะแนนต่างจากแบบ "เท่างานค้าง" กี่คน
+      const zeroCfg = Object.assign({}, cfg, { npMode: "zero" });
+      let npPeople = 0, npPieces = 0, npChanged = 0;
+      students.forEach(function (st) {
+        const r = wcCompute(st, picked, cfg);
+        if (!r.noperm) return;
+        npPeople++; npPieces += r.noperm;
+        if (r.score !== wcCompute(st, picked, zeroCfg).score) npChanged++;
+      });
+      if (!npPeople) npOnly = false;
       students.forEach(function (st) {
         const r = wcCompute(st, picked, cfg);
         const old0 = oldOf[String(st.id)];
@@ -5709,10 +5725,16 @@ if (document.readyState === "loading") {
         tr.appendChild(el("td", "", st.name || st.id));
         // คะแนนที่กรอกไว้แล้วในช่องปลายทาง (ช่องใหม่ = ยังไม่มีใครกรอก, โหลดตารางไม่ได้ = -)
         tr.appendChild(el("td", old !== "" ? "num wc-score" : "num wc-none", old !== "" ? old : isNew || col ? "ยังไม่กรอก" : "-"));
-        tr.appendChild(el("td", "num wc-score", r.score === null ? "-" : fmt2(r.score)));
+        const got = el("td", "num wc-score", r.score === null ? "-" : fmt2(r.score));
+        if (r.noperm) {
+          tr.classList.add("wc-np");
+          const base = wcCompute(st, picked, zeroCfg).score;
+          if (r.score !== null && base !== r.score) got.appendChild(el("small", "", "จาก " + fmt2(base) + " (" + (r.score > base ? "+" : "−") + fmt2(Math.abs(r.score - base)) + ")"));
+        }
+        tr.appendChild(got);
         tr.appendChild(el("td", skip ? "wc-skip" : "wc-ok", skip ? "ข้าม: " + skip : (how === "add" ? fmt2(old || "0") + " + " + fmt2(r.score) + " = " + fmt2(final) : fmt2(final))));
         tr.appendChild(el("td", "", r.n ? "ส่ง " + r.sub + " · ช้า " + r.late + " · ค้าง " + r.miss + (r.noperm ? " · ไม่มีสิทธิ์ " + r.noperm : "") + (r.excl ? " · ไม่นับ " + r.excl : "") : "-"));
-        tb.appendChild(tr);
+        if (!npOnly || r.noperm) tb.appendChild(tr);
         expRows.push({
           no: studentNumber(st), id: st.id || "", name: st.name || "",
           sub: r.n ? r.sub : "", late: r.n ? r.late : "", miss: r.n ? r.miss : "", noperm: r.n ? r.noperm : "", excl: r.n ? r.excl : "",
@@ -5725,6 +5747,24 @@ if (document.readyState === "loading") {
       stats.replaceChildren();
       stats.appendChild(el("span", "wc-stat ok", "จะส่ง " + plan.length + " คน"));
       Object.keys(reasons).forEach(function (k) { stats.appendChild(el("span", "wc-stat skip", "ข้าม " + reasons[k] + " คน · " + k)); });
+
+      if (npPeople) {
+        const only = el("button", "wc-stat np" + (npOnly ? " on" : ""), npOnly ? "ดูทุกคน" : "ดูเฉพาะคนไม่มีสิทธิ์ส่ง (" + npPeople + " คน)");
+        only.type = "button";
+        only.onclick = function () { npOnly = !npOnly; preview(); };
+        stats.appendChild(only);
+      }
+      npNote.replaceChildren();
+      npNote.classList.toggle("warn", !npPeople);
+      if (!npPeople) {
+        const others = assigns.filter(function (a) { return picked.indexOf(a) < 0 && students.some(function (st) { return (st.statuses || [])[Number(a.column) - 5] === "no_permission"; }); });
+        npNote.append(el("b", "", "ไม่มีใครไม่มีสิทธิ์ส่งในงานที่นับ"),
+          el("span", "", "กดตัวเลือกไหน คะแนนก็เท่าเดิม" + (others.length ? " (มีในงานที่ไม่ได้ติ๊ก: " + others.map(function (a) { return a.title; }).join(", ") + ")" : "")));
+      } else {
+        npNote.append(el("b", "", "ไม่มีสิทธิ์ส่ง " + npPeople + " คน รวม " + npPieces + " ชิ้น"),
+          el("span", "", cfg.npMode === "zero" ? "ตอนนี้คิดเท่างานค้าง"
+            : "คะแนนเปลี่ยน " + npChanged + " คน" + (npChanged && how === "skip" && !isNew ? " · ถ้าจะส่งคะแนนใหม่ทับของเดิม ให้เลือก \"เขียนทับ\" ในข้อ 4" : "")));
+      }
 
       go.disabled = !plan.length;
       go.textContent = plan.length ? "ส่งคะแนน " + plan.length + " คน"
