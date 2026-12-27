@@ -3184,7 +3184,7 @@ body:has(.tap-layer,.oe-overlay,.au-overlay,.sp-back,.ui-back) #teacher-refresh{
 #teacher-refresh small{font-size:.68rem;font-weight:400;opacity:.85}
 
 /* ===== แถบแจ้งเตือนบนหน้าหลัก ===== */
-#teacher-dashboard #tx-banner{display:flex;align-items:stretch;gap:.4rem;margin:.75rem 0 1rem;padding:.35rem;border:1.5px solid;border-radius:18px;text-align:left}
+#teacher-dashboard #tx-banner{display:flex;flex:0 0 auto;align-self:stretch;height:auto;min-height:0;max-height:8rem;grid-column:1/-1;align-items:stretch;gap:.4rem;margin:0 0 1rem;padding:.35rem;border:1.5px solid;border-radius:18px;text-align:left}
 #teacher-dashboard #tx-banner.is-red{background:#fef2f2;border-color:#fecaca;color:#991b1b}
 #teacher-dashboard #tx-banner.is-amber{background:#fffbeb;border-color:#fde68a;color:#92400e}
 #teacher-dashboard #tx-banner button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;border-radius:12px;min-height:2.6rem}
