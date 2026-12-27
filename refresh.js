@@ -1,0 +1,127 @@
+// ปุ่ม "อัปเดตข้อมูล" ของครู: ดึงข้อมูลล่าสุดของหน้าที่เปิดอยู่ โดยไม่ออกจากหน้านั้น
+(function () {
+  const $ = (id) => document.getElementById(id);
+  const shown = (el) => !!el && el.getClientRects().length > 0;
+  const ICON = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12a9 9 0 1 1-2.6-6.4"/><path d="M21 3v6h-6"/></svg>';
+
+  const button = document.createElement("button");
+  button.type = "button";
+  button.id = "teacher-refresh";
+  button.hidden = true;
+  button.setAttribute("aria-live", "polite");
+  button.innerHTML = ICON + "<span></span>";
+  document.body.appendChild(button);
+  const text = button.querySelector("span");
+  const IDLE = "อัปเดตข้อมูล";
+  text.textContent = IDLE;
+  let busy = false, resetTimer = 0;
+
+  // หน้าที่เป็นการพิมพ์/สร้างเอกสาร ไม่มีข้อมูลนักเรียนให้อัปเดต จึงซ่อนปุ่ม
+  function available() {
+    const dash = $("teacher-dashboard");
+    if (!sessionStorage.getItem("teacherToken") || !shown(dash)) return false;
+    if (shown($("teacher-lesson-page"))) return false;
+    if (dash.dataset.page === "exam") {
+      const state = window.__examState;
+      return !!state && (state.view === "list" || state.view === "monitor");
+    }
+    return true;
+  }
+
+  function sync() {
+    const ok = available();
+    if (button.hidden === ok) button.hidden = !ok;
+  }
+  setInterval(sync, 500);
+
+  // รอให้สิ่งที่กำลังบันทึกเสร็จก่อน ไม่ให้ข้อมูลเก่ามาทับ
+  async function waitForSaving() {
+    for (let i = 0; i < 40; i++) {
+      await new Promise((r) => setTimeout(r, 200));
+      if (!document.querySelector("#teacher-dashboard .teacher-saving")) return true;
+    }
+    return false;
+  }
+
+  // กดปุ่มรีเฟรชที่มีอยู่แล้วในการ์ดนั้น
+  function press(cardId, label) {
+    const card = $(cardId);
+    if (!shown(card)) return;
+    const found = Array.from(card.querySelectorAll("button")).find((b) => b.textContent.trim() === label);
+    if (found && !found.disabled) found.click();
+  }
+
+  function jobs() {
+    const dash = $("teacher-dashboard");
+    const page = dash.dataset.page || "home";
+    const list = [];
+    const add = (fn) => { if (fn) list.push(fn()); };
+
+    if (page === "exam") {
+      add(window.__examRefresh);
+      return list;
+    }
+    add(window.__refreshOverview);
+    if (page === "room") {
+      const detail = $("teacher-room-detail");
+      if (window.__refreshRoomView) list.push(window.__refreshRoomView(detail && detail.dataset.view));
+      return list;
+    }
+    if (shown($("teacher-analytics-card"))) add(window.__refreshAnalytics);
+    if (shown($("teacher-viewlog-card"))) add(window.__refreshViewlog);
+    press("teacher-today-card", "รีเฟรช");
+    press("teacher-requests-card", "รีเฟรช");
+    return list;
+  }
+
+  // ข้อความที่พิมพ์ค้างไว้ (ยังไม่ส่ง) ต้องอยู่เหมือนเดิมหลังอัปเดต
+  function keepTyped() {
+    const kept = ["teacher-announcement-all", "teacher-popup-all", "teacher-popup-title"]
+      .map($).filter((el) => shown(el) && el.value !== "").map((el) => [el, el.value]);
+    return () => kept.forEach(([el, value]) => { el.value = value; });
+  }
+
+  function finish(cls, message) {
+    button.classList.remove("is-busy");
+    button.classList.add(cls);
+    text.textContent = message;
+    button.disabled = false;
+    busy = false;
+    resetTimer = setTimeout(() => { button.classList.remove("is-ok", "is-bad"); text.textContent = IDLE; }, 4000);
+  }
+
+  button.addEventListener("click", async function () {
+    if (busy) return;
+    busy = true;
+    clearTimeout(resetTimer);
+    button.disabled = true;
+    button.classList.remove("is-ok", "is-bad");
+    button.classList.add("is-busy");
+    text.textContent = "กำลังอัปเดต...";
+
+    if (!(await waitForSaving())) return finish("is-bad", "ยังบันทึกไม่เสร็จ ลองอีกครั้ง");
+
+    const dash = $("teacher-dashboard");
+    const restoreTyped = keepTyped();
+    const x = window.scrollX, y = window.scrollY;
+    const boxes = Array.from(dash.querySelectorAll("*"))
+      .filter((el) => el.scrollLeft || el.scrollTop).map((el) => [el, el.scrollLeft, el.scrollTop]);
+    dash.style.minHeight = dash.offsetHeight + "px";   // กันหน้ากระโดดขณะวาดตารางใหม่
+    const errorsBefore = window.__rpcErrors || 0;
+    let failed = false;
+    try {
+      await Promise.all(jobs());
+    } catch (error) {
+      console.error(error);
+      failed = true;
+    }
+    restoreTyped();
+    window.scrollTo(x, y);
+    boxes.forEach(([el, left, top]) => { el.scrollLeft = left; el.scrollTop = top; });
+    dash.style.minHeight = "";
+
+    if (failed || (window.__rpcErrors || 0) > errorsBefore) return finish("is-bad", "อัปเดตไม่สำเร็จ ลองอีกครั้ง");
+    const time = new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
+    finish("is-ok", "อัปเดตแล้ว " + time + " น.");
+  });
+})();
