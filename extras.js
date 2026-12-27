@@ -108,6 +108,11 @@
       const dash = $("teacher-dashboard");
       const top = dash.querySelector(".ts-topbar");
       if (top) top.after(banner); else dash.prepend(banner);
+      // ถ้าแถบชิดขอบพอดี (กรอบหน้าไม่มีระยะขอบ) ให้เว้นด้านข้างเอง
+      banner.style.marginLeft = banner.style.marginRight = "";
+      if (top && banner.getBoundingClientRect().left - top.getBoundingClientRect().left < 8) {
+        banner.style.marginLeft = banner.style.marginRight = "1rem";
+      }
       paint();
     } else if (changed) paint();
     // หยุดสลับขณะชี้หรือโฟกัสอยู่ จะได้อ่านทัน
