@@ -9,9 +9,29 @@
   button.id = "teacher-refresh";
   button.hidden = true;
   button.setAttribute("aria-live", "polite");
-  button.innerHTML = ICON + "<span></span>";
+  button.innerHTML = ICON + '<span class="trf-words"><span></span><small></small></span>';
   document.body.appendChild(button);
-  const text = button.querySelector("span");
+  const text = button.querySelector(".trf-words > span");
+  const age = button.querySelector("small");
+  // เวลาที่ดึงข้อมูลล่าสุดของแต่ละหน้า
+  const loadedAt = {};
+  let lastKey = "";
+  const pageKey = () => {
+    const dash = $("teacher-dashboard");
+    const page = dash.dataset.page || "home";
+    const room = window.teacherSelectedRoom || {};
+    const detail = $("teacher-room-detail");
+    return page === "room" ? [page, room.subject, room.room, detail && detail.dataset.view].join("|") : page;
+  };
+  function showAge() {
+    const key = pageKey();
+    // หน้าในห้องเรียนโหลดใหม่ทุกครั้งที่เปิด หน้าอื่นนับจากครั้งแรกที่โหลด
+    if (!loadedAt[key] || (key !== lastKey && key.indexOf("room|") === 0)) loadedAt[key] = Date.now();
+    lastKey = key;
+    const minutes = Math.floor((Date.now() - loadedAt[key]) / 60000);
+    const value = minutes < 1 ? "ล่าสุดเมื่อสักครู่" : minutes < 60 ? "ล่าสุด " + minutes + " นาทีที่แล้ว" : "ล่าสุด " + Math.floor(minutes / 60) + " ชม. ที่แล้ว";
+    if (age.textContent !== value) age.textContent = value;
+  }
   const IDLE = "อัปเดตข้อมูล";
   text.textContent = IDLE;
   let busy = false, resetTimer = 0;
@@ -48,6 +68,7 @@
   function sync() {
     const ok = available();
     if (button.hidden === ok) button.hidden = !ok;
+    if (ok) showAge();
   }
   setInterval(sync, 500);
 
@@ -144,6 +165,8 @@
 
     if (failed || (window.__rpcErrors || 0) > errorsBefore) return finish("is-bad", "อัปเดตไม่สำเร็จ ลองอีกครั้ง");
     const time = new Date().toLocaleTimeString("th-TH", { hour: "2-digit", minute: "2-digit" });
+    loadedAt[pageKey()] = Date.now();
+    showAge();
     finish("is-ok", "อัปเดตแล้ว " + time + " น.");
   });
 })();
