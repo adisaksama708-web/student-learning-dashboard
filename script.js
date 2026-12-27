@@ -5365,6 +5365,24 @@ if (document.readyState === "loading") {
     ".wc-actions button.wc-go{flex:1 1 auto;max-width:22rem;background:#5b3fd6;border-color:#5b3fd6;color:#fff;box-shadow:0 6px 16px rgba(91,63,214,.3)}",
     ".wc-actions button.wc-go:hover{background:#432ba8}",
     ".wc-actions button.wc-go:disabled{background:#cbbff3;border-color:#cbbff3;box-shadow:none;opacity:1}",
+    ".wc-none{color:#9ca3af}",
+    ".wc-layer{box-sizing:border-box}",
+    ".wc-side{display:flex;flex-direction:column;gap:.85rem;flex:none}",
+    ".wc-preview{flex:none}",
+    ".wc-preview .wc-tablewrap{max-height:62vh;max-height:62dvh}",
+    ".wc-preview .wc-table{font-size:.86rem}",
+    "@media (min-width:900px){",
+    ".wc-box{max-width:1240px;height:100%}",
+    ".wc-main{flex-direction:row;overflow:hidden}",
+    ".wc-side{flex:0 0 340px;min-height:0;overflow:auto;padding-right:.2rem}",
+    ".wc-side>.wc-sec{flex:none}",
+    ".wc-side .wc-row{grid-template-columns:1fr}",
+    ".wc-side>.wc-sec:nth-child(4){order:-1}",
+    ".wc-side .wc-picks{max-height:11rem;overflow:auto}",
+    ".wc-preview{flex:1 1 auto;min-width:0;min-height:0}",
+    ".wc-preview .wc-tablewrap{flex:1 1 0;min-height:0;max-height:none}",
+    ".wc-preview .wc-table th,.wc-preview .wc-table td{padding:.55rem .6rem}",
+    "}",
     "@keyframes wcFade{from{opacity:0}to{opacity:1}}",
     "@keyframes wcPop{from{opacity:0;transform:translateY(12px) scale(.98)}to{opacity:1;transform:translateY(0) scale(1)}}",
     "@keyframes wcSheet{from{opacity:.5;transform:translateY(48px)}to{opacity:1;transform:translateY(0)}}",
@@ -5571,7 +5589,10 @@ if (document.readyState === "loading") {
     exp.append(pdfBtn, xlsBtn); s5.head.appendChild(exp);
     s5.root.append(stats, wrap);
 
-    main.append(s1.root, s2.root, s3.root, s4.root, s5.root);
+    // จอกว้าง: ตัวเลือกอยู่ซ้าย ตารางอยู่ขวาเต็มความสูง
+    const side = el("div", "wc-side"); side.append(s1.root, s2.root, s3.root, s4.root);
+    s5.root.classList.add("wc-preview");
+    main.append(side, s5.root);
 
     // ---------- ส่วนท้าย ----------
     const foot = el("div", "wc-foot");
@@ -5650,7 +5671,7 @@ if (document.readyState === "loading") {
       const reasons = {};
       const t = el("table", "wc-table");
       const hr = el("tr");
-      [["เลขที่", "num"], ["ชื่อ", ""], ["ได้", "num"], [how === "add" ? "รวมเป็น" : "ลงช่อง", ""], ["สถานะงาน", ""]].forEach(function (x) { hr.appendChild(el("th", x[1], x[0])); });
+      [["เลขที่", "num"], ["ชื่อ", ""], ["คะแนนเดิม", "num"], ["ได้", "num"], [how === "add" ? "รวมเป็น" : "ลงช่อง", ""], ["สถานะงาน", ""]].forEach(function (x) { hr.appendChild(el("th", x[1], x[0])); });
       t.appendChild(el("thead")).appendChild(hr);
       const tb = t.appendChild(el("tbody"));
       students.forEach(function (st) {
@@ -5670,6 +5691,8 @@ if (document.readyState === "loading") {
         const tr = el("tr");
         tr.appendChild(el("td", "num", String(studentNumber(st))));
         tr.appendChild(el("td", "", st.name || st.id));
+        // คะแนนที่กรอกไว้แล้วในช่องปลายทาง (ช่องใหม่ = ยังไม่มีใครกรอก, โหลดตารางไม่ได้ = -)
+        tr.appendChild(el("td", old !== "" ? "num wc-score" : "num wc-none", old !== "" ? old : isNew || col ? "ยังไม่กรอก" : "-"));
         tr.appendChild(el("td", "num wc-score", r.score === null ? "-" : fmt2(r.score)));
         tr.appendChild(el("td", skip ? "wc-skip" : "wc-ok", skip ? "ข้าม: " + skip : (how === "add" ? fmt2(old || "0") + " + " + fmt2(r.score) + " = " + fmt2(final) : fmt2(final))));
         tr.appendChild(el("td", "", r.n ? "ส่ง " + r.sub + " · ช้า " + r.late + " · ค้าง " + r.miss + (r.noperm ? " · ไม่มีสิทธิ์ " + r.noperm : "") + (r.excl ? " · ไม่นับ " + r.excl : "") : "-"));
