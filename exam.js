@@ -2086,7 +2086,7 @@
     var hasWritten = (d.questions || []).some(function (q) { return q.question_type === "written"; });
 
     var layer = h("div", "oe-overlay oe-overlay-top");
-    var box = h("div", "oe-dialog tex-grade");
+    var box = h("div", "oe-dialog tex-grade tex-push");
     box.appendChild(h("h3", "oe-dialog-title", "ส่งคะแนนสอบเข้าตารางคะแนน"));
     box.appendChild(h("p", "tex-meta", a.title + " · " + roomLabelOf(a.subject, a.room) + " · เต็ม " + a.totalPoints + " คะแนน"));
     var controls = h("div", "tex-push-controls");
@@ -2179,7 +2179,8 @@
       // ไม่ปัดเศษ: ตัดเก็บทศนิยม 2 ตำแหน่ง (1e-9 กันค่าคลาดของเลขทศนิยมในเครื่อง)
       return Math.floor(v * 100 + 1e-9) / 100;
     }
-    box.appendChild(controls);
+    var side = h("div", "tex-push-side");   // ฝั่งตัวเลือก (จอกว้างอยู่ซ้าย ตารางอยู่ขวา)
+    side.appendChild(controls);
     if (hasWritten) {
       var parts = h("div"); parts.style.cssText = "display:flex;flex-direction:column;gap:.45rem;margin:.4rem 0;text-align:left";
       function partRow(label, inp, extra) {
@@ -2191,9 +2192,9 @@
       var mcqHint = h("span", "tex-meta"), wrHint = h("span", "tex-meta");
       if (mcqMax > 0) parts.appendChild(partRow("ส่วนข้อกา " + mcqQs.length + " ข้อ (เดิมเต็ม " + f2(mcqMax) + ") ให้เต็มกี่คะแนน", mcqFull, mcqHint));
       parts.appendChild(partRow("ส่วนข้อเขียน " + wrQs.length + " ข้อ (เดิมเต็ม " + f2(wrMax) + ") ให้เต็มกี่คะแนน", wrFull, wrHint));
-      box.appendChild(parts);
+      side.appendChild(parts);
       scaleInfo.style.textAlign = "left";
-      box.appendChild(scaleInfo);
+      side.appendChild(scaleInfo);
       var partsUpdate = function () {
         var p = partVals();
         mcqHint.textContent = p && mcqMax > 0 && mcqQs.length ? "เฉลี่ยข้อละ " + f2(p.m / mcqQs.length) + " คะแนน" : "";
@@ -2204,9 +2205,10 @@
       partsUpdate();
     }
     var content = h("div", "tex-table-wrap");
-    content.style.cssText = "max-height:40vh;overflow:auto";
     content.appendChild(h("p", "tex-meta", "กำลังโหลดตารางคะแนน..."));
-    box.appendChild(content);
+    var main = h("div", "tex-push-body");
+    main.appendChild(side); main.appendChild(content);
+    box.appendChild(main);
     var note = h("p", "tex-meta");
     note.setAttribute("aria-live", "polite");
     box.appendChild(note);
