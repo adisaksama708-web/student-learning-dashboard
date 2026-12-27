@@ -675,8 +675,9 @@
     var box = h("div", "ps-active"), head = h("div", "ps-active-head"), list = h("div"), note = h("p", "ps-note");
     note.setAttribute("aria-live", "polite");
     var reloadNo = 0;
-    var again = h("button", "ps-mini", "รีเฟรช"); again.type = "button"; again.addEventListener("click", function () { reload(); });
-    head.append(h("b", "", "ประกาศที่กำลังแสดงอยู่"), again);
+    var again = h("button");   // ไม่แสดงบนหน้าแล้ว
+    head.append(h("b", "", "ประกาศที่กำลังแสดงอยู่"));
+    box.reload = function () { return reload(); };   // ให้ปุ่ม "อัปเดตข้อมูล" เรียก
     box.append(head, list, note);
     function cancel(items, question) {
       if (!window.confirm(question)) return;
