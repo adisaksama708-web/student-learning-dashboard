@@ -2420,8 +2420,6 @@
     ".exc{margin:.6rem 0 1rem}.exc-legend{display:flex;flex-wrap:wrap;gap:.4rem .9rem;font-size:.8rem;color:#374151;margin-bottom:.5rem}" +
     ".exc-key{display:inline-flex;align-items:center;gap:.35rem}.exc-dot{width:.75rem;height:.75rem;border-radius:3px;display:inline-block;flex:none}" +
     "button.exc-key{border:1px solid #e5defa;border-radius:999px;background:#fff;padding:.25rem .65rem;font:inherit;color:inherit}button.exc-key[aria-pressed=false]{opacity:.4;text-decoration:line-through}" +
-    ".exc-row{display:grid;grid-template-columns:3.4rem 1fr 6.6rem;align-items:center;gap:.5rem;font-size:.8rem;color:#374151;margin-bottom:5px}" +
-    ".exc-bar{display:flex;gap:2px;height:16px}.exc-bar i{display:block;height:100%;min-width:0}.exc-bar i:last-child{border-radius:0 4px 4px 0}" +
     ".exc-num{text-align:right;white-space:nowrap}.exc-scroll{overflow-x:auto}.exc svg{display:block;font-family:inherit;touch-action:pan-x pan-y}" +
     ".exc-read{font-size:.85rem;color:#374151;background:#f7f5ff;border-radius:.6rem;padding:.5rem .7rem;margin-top:.4rem}";
   function chartStyle() {
@@ -2432,38 +2430,6 @@
     document.head.appendChild(s);
   }
   function dot(color) { var d = h("span", "exc-dot"); d.style.background = color; return d; }
-
-  // แท่งแนวนอน: ข้อปรนัยแต่ละข้อ ถูก / ผิด / ไม่ตอบ กี่คน
-  function itemChart(rows, total) {
-    chartStyle();
-    var wrap = h("div", "exc");
-    var parts = [["ถูก", "#2e9e4f"], ["ผิด", "#e0524f"], ["ไม่ตอบ", "#c3c2cc"]];
-    var legend = h("div", "exc-legend");
-    parts.forEach(function (p) {
-      var k = h("span", "exc-key"); k.appendChild(dot(p[1])); k.appendChild(document.createTextNode(p[0])); legend.appendChild(k);
-    });
-    wrap.appendChild(legend);
-    rows.slice().sort(function (x, y) { return x.no - y.no; }).forEach(function (r) {
-      var wrong = total - r.right - r.blank;
-      var values = [r.right, wrong, r.blank];
-      var row = h("div", "exc-row");
-      row.appendChild(h("span", "", "ข้อ " + r.no));
-      var bar = h("div", "exc-bar");
-      values.forEach(function (v, i) {
-        if (!v) return;
-        var seg = document.createElement("i");
-        seg.style.flex = v + " 1 0";
-        seg.style.background = parts[i][1];
-        seg.title = "ข้อ " + r.no + " " + parts[i][0] + " " + v + " คน";
-        bar.appendChild(seg);
-      });
-      row.appendChild(bar);
-      row.appendChild(h("span", "exc-num", "ถูก " + r.right + " · ผิด " + wrong));
-      row.setAttribute("aria-label", "ข้อ " + r.no + " ถูก " + r.right + " ผิด " + wrong + " ไม่ตอบ " + r.blank);
-      wrap.appendChild(row);
-    });
-    return wrap;
-  }
 
   // กราฟเส้น: ร้อยละที่ตอบถูกรายข้อ เส้นละห้อง
   function roomLineChart(list) {
@@ -2578,84 +2544,182 @@
     return wrap;
   }
 
-  // ---------- ตรวจข้อสอบ ----------
+  // ---------- วิเคราะห์ข้อสอบ ----------
+  var AN_CSS =
+    ".oe-dialog.tex-grade.exa{box-sizing:border-box;width:100%;max-width:1200px;height:92vh;height:92dvh;max-height:100%;display:flex;flex-direction:column;overflow:hidden;padding:0;text-align:left}" +
+    ".exa button{font:inherit;cursor:pointer;width:auto;margin:0}" +
+    ".exa-head{flex:none;display:flex;flex-wrap:wrap;align-items:center;gap:.6rem 1rem;padding:.9rem 1.2rem;border-bottom:1px solid #eee9fb}" +
+    ".exa-title{flex:1;min-width:11rem}.exa-title h3{margin:0;font-size:1.15rem;font-weight:700;color:#432ba8}.exa-title p{margin:0;font-size:.8rem;color:#6b7280}" +
+    ".exa-head .exa-btn{border:1.5px solid #ddd6fe;border-radius:999px;background:#fff;color:#5b3fd6;padding:.45rem 1rem;font-size:.85rem}" +
+    ".exa-kpis{flex:none;display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.6rem;padding:.8rem 1.2rem 0}" +
+    ".exa-kpi{display:flex;flex-direction:column;border:1px solid #e6e1f5;border-radius:.9rem;padding:.5rem .8rem;background:#faf9ff;text-align:left;color:#221b3a}" +
+    ".exa-kpi small{font-size:.75rem;color:#6b7280}.exa-kpi strong{font-size:1.35rem;line-height:1.3;color:#432ba8}.exa-kpi.is-bad strong{color:#b91c1c}" +
+    ".exa-tools{flex:none;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:.5rem;padding:.7rem 1.2rem}" +
+    ".exa-group{display:flex;flex-wrap:wrap;gap:.35rem}" +
+    ".exa-chip{border:1.5px solid #e6e1f5;border-radius:999px;background:#fff;color:#4b4768;padding:.3rem .8rem;font-size:.82rem}" +
+    ".exa-chip[aria-pressed=true]{background:#5b3fd6;border-color:#5b3fd6;color:#fff}" +
+    ".exa-body{flex:1;min-height:0;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:.8rem;padding:0 1.2rem 1.1rem}" +
+    ".exa-list,.exa-detail{min-height:0;overflow:auto;border:1px solid #e6e1f5;border-radius:1rem;background:#fff}" +
+    ".exa-list{padding:.35rem}" +
+    ".exa .exa-row{display:grid;grid-template-columns:3.6rem minmax(0,1fr) 3rem;align-items:center;gap:.6rem;width:100%;border:0;border-radius:.6rem;background:transparent;padding:.42rem .55rem;font-size:.85rem;color:#221b3a;text-align:left}" +
+    ".exa-row:hover{background:#f7f5ff}.exa .exa-row[aria-current=true]{background:#ede9fe;box-shadow:inset 0 0 0 1.5px #8b6cf0}" +
+    ".exa-bar{display:flex;height:14px;border-radius:999px;overflow:hidden;background:#eceaf5}.exa-bar i{display:block;height:100%}" +
+    ".exa-pct{text-align:right;font-weight:600}.exa-pct.is-bad{color:#b91c1c}" +
+    ".exa-detail{padding:1rem 1.15rem}" +
+    ".exa-qtext{margin:.5rem 0 .8rem;font-size:1rem;line-height:1.7;white-space:pre-wrap;color:#221b3a}" +
+    ".exa-choice{border:1.5px solid #e6e1f5;border-radius:.8rem;padding:.55rem .75rem;margin-bottom:.45rem;font-size:.9rem;line-height:1.55;color:#221b3a}" +
+    ".exa-choice.is-key{border-color:#2e9e4f;background:#f0faf3}.exa-choice.is-top{border-color:#e0524f;background:#fdf3f3}" +
+    ".exa-choice-top{display:flex;gap:.6rem;justify-content:space-between}.exa-choice-top b{flex:none;white-space:nowrap}" +
+    ".exa-choice .exa-bar{height:6px;margin-top:.35rem}" +
+    ".exa-tag{display:inline-block;margin-top:.2rem;font-size:.75rem;font-weight:600}.is-key .exa-tag{color:#166534}.is-top .exa-tag{color:#b91c1c}" +
+    "@media(max-width:860px){.oe-dialog.tex-grade.exa{height:96vh;height:96dvh}.exa-kpis{padding:.6rem .7rem 0;gap:.4rem}.exa-kpi strong{font-size:1.05rem}.exa-head,.exa-tools{padding:.6rem .7rem}" +
+    ".exa-body{grid-template-columns:1fr;grid-template-rows:minmax(0,2fr) minmax(0,3fr);padding:0 .7rem .7rem;gap:.5rem}}";
+
   function openAnalysis(d) {
     var qs = d.questions || [];
     var done = d.students.filter(function (s) { return s.attempt && s.attempt.rawStatus !== "in_progress"; });
-    var layer = h("div", "oe-overlay oe-overlay-top");
-    var box = h("div", "oe-dialog tex-grade");
-    chartStyle();
-    box.classList.add("exc-wide");
-    box.appendChild(h("h3", "oe-dialog-title", "วิเคราะห์ข้อสอบ"));
-    box.appendChild(h("p", "tex-meta", "คิดจากผู้ที่ส่งแล้ว " + done.length + " คน · เรียงจากข้อที่ตอบถูกน้อยที่สุด"));
-    if (!done.length) {
-      box.appendChild(h("p", "tex-meta", "ยังไม่มีนักเรียนส่งข้อสอบ"));
+    if (!document.getElementById("exa-style")) {
+      var st = document.createElement("style"); st.id = "exa-style"; st.textContent = AN_CSS; document.head.appendChild(st);
     }
     var rows = qs.map(function (q, i) {
       var isMcq = q.question_type !== "written";
-      var info = { q: q, no: i + 1, mcq: isMcq };
+      var info = { q: q, no: i + 1, mcq: isMcq, pct: null };
       if (isMcq) {
         var key = q.correct_answer != null && q.correct_answer !== "" ? Number(q.correct_answer) : -1;
-        var right = 0, blank = 0, wrongBy = {};
+        var right = 0, blank = 0, by = {}, wrongBy = {};
         done.forEach(function (s) {
           var a = s.attempt.answers ? s.attempt.answers[q.id] : undefined;
           if (a === undefined || a === "") { blank++; return; }
+          by[Number(a)] = (by[Number(a)] || 0) + 1;
           if (Number(a) === key) right++;
           else wrongBy[a] = (wrongBy[a] || 0) + 1;
         });
         var topWrong = null;
         Object.keys(wrongBy).forEach(function (k) { if (topWrong === null || wrongBy[k] > wrongBy[topWrong]) topWrong = k; });
-        info.pct = done.length ? right / done.length : 0;
-        info.right = right; info.blank = blank; info.key = key;
-        info.topWrong = topWrong; info.topWrongN = topWrong === null ? 0 : wrongBy[topWrong];
+        info.pct = done.length ? right / done.length : null;
+        info.right = right; info.blank = blank; info.key = key; info.by = by;
+        info.topWrong = topWrong === null ? null : Number(topWrong);
       } else {
         var sum = 0, n = 0;
         done.forEach(function (s) {
           var v = s.attempt.questionScores ? s.attempt.questionScores[q.id] : undefined;
           if (v !== undefined && s.attempt.graded) { sum += Number(v) || 0; n++; }
         });
-        info.avg = n ? sum / n : null; info.n = n;
-        info.pct = n && Number(q.points) ? (sum / n) / Number(q.points) : 1.01;
+        info.avg = n ? sum / n : null;
+        info.pct = n && Number(q.points) ? (sum / n) / Number(q.points) : null;
       }
       return info;
-    }).sort(function (x, y) { return x.pct - y.pct; });
+    });
 
+    var layer = h("div", "oe-overlay oe-overlay-top");
+    var box = h("div", "oe-dialog tex-grade exa");
+    function btn(cls, text, fn) { var b = h("button", cls, text); b.type = "button"; b.addEventListener("click", fn); return b; }
+
+    var head = h("div", "exa-head");
+    var title = h("div", "exa-title");
+    title.appendChild(h("h3", "", "วิเคราะห์ข้อสอบ"));
+    title.appendChild(h("p", "", "คิดจากผู้ที่ส่งแล้ว " + done.length + " คน"));
+    head.appendChild(title);
     var thisExam = (T.exams || []).filter(function (e) {
       return (T.assigns || []).some(function (a) { return a.assignId === T.monitorId && a.examId === e.examId; });
     })[0];
-    if (thisExam) {
-      var compare = h("button", "teacher-tool-button", "เทียบรายห้อง (กราฟเส้น)"); compare.type = "button";
-      compare.addEventListener("click", function () { openRoomSummary(thisExam); });
-      box.appendChild(compare);
-    }
-    var mcqRows = rows.filter(function (r) { return r.mcq; });
-    if (done.length && mcqRows.length) box.appendChild(itemChart(mcqRows, done.length));
-    var list = h("div", "tex-grade-list");
-    rows.forEach(function (r) {
-      var c = h("div", "tex-q");
-      var head = h("div", "tex-q-head");
-      head.appendChild(h("strong", "", "ข้อ " + r.no));
-      head.appendChild(badge(r.mcq ? "ข้อกา" : "ข้อเขียน", r.mcq ? "is-open" : "is-closed"));
-      if (r.mcq) head.appendChild(h("span", "tex-meta", "ตอบถูก " + r.right + "/" + done.length + " (" + Math.round(r.pct * 100) + "%)"));
-      else head.appendChild(h("span", "tex-meta", r.avg === null ? "ยังไม่มีคะแนนที่ตรวจแล้ว" : "เฉลี่ย " + r.avg.toFixed(2) + "/" + f2(r.q.points)));
-      c.appendChild(head);
-      c.appendChild(h("p", "tex-q-text", r.q.question_text));
-      if (r.mcq) {
-        var ch = Array.isArray(r.q.choices) ? r.q.choices : [];
-        if (r.key >= 0) c.appendChild(h("p", "tex-ans is-key", "เฉลย: " + LETTERS[r.key] + ". " + (ch[r.key] || "")));
-        if (r.topWrong !== null) c.appendChild(h("p", "tex-ans is-wrong", "ตอบผิดมากสุด: " + LETTERS[Number(r.topWrong)] + ". " + (ch[Number(r.topWrong)] || "") + " (" + r.topWrongN + " คน)"));
-        if (r.blank) c.appendChild(h("p", "tex-meta", "ไม่ได้ตอบ " + r.blank + " คน"));
-      }
-      list.appendChild(c);
-    });
-    box.appendChild(list);
-    var actions = h("div", "oe-dialog-actions");
-    var close = h("button", "oe-btn-secondary", "ปิด"); close.type = "button";
-    close.addEventListener("click", function () { layer.remove(); });
-    actions.appendChild(close);
-    box.appendChild(actions);
+    if (thisExam) head.appendChild(btn("exa-btn", "เทียบรายห้อง (กราฟเส้น)", function () { openRoomSummary(thisExam); }));
+    head.appendChild(btn("exa-btn", "ปิด", function () { layer.remove(); }));
+    box.appendChild(head);
     layer.appendChild(box);
     document.body.appendChild(layer);
+    if (!done.length || !rows.length) {
+      box.appendChild(h("p", "tex-meta exa-tools", rows.length ? "ยังไม่มีนักเรียนส่งข้อสอบ" : "ข้อสอบชุดนี้ยังไม่มีคำถาม"));
+      return;
+    }
+
+    var mcqRows = rows.filter(function (r) { return r.mcq; });
+    var hardest = mcqRows.slice().sort(function (a, b) { return a.pct - b.pct; })[0];
+    var hardCount = rows.filter(function (r) { return r.pct !== null && r.pct < 0.5; }).length;
+    var current = rows[0].no, order = "no", only = "all";
+
+    var kpis = h("div", "exa-kpis");
+    function kpi(label, value, cls, fn) {
+      var k = fn ? btn("exa-kpi " + cls, "", fn) : h("div", "exa-kpi " + cls);
+      k.appendChild(h("small", "", label)); k.appendChild(h("strong", "", value)); kpis.appendChild(k);
+    }
+    var avg = mcqRows.length ? mcqRows.reduce(function (s, r) { return s + r.pct; }, 0) / mcqRows.length : null;
+    kpi("ข้อกา ตอบถูกเฉลี่ย", avg === null ? "-" : Math.round(avg * 100) + "%", "");
+    kpi("ข้อที่ถูกไม่ถึงครึ่ง (แตะดู)", hardCount + " ข้อ", hardCount ? "is-bad" : "", function () { only = "hard"; order = "hard"; draw(true); });
+    kpi("ข้อที่ยากที่สุด (แตะดู)", hardest ? "ข้อ " + hardest.no : "-", "is-bad", function () { if (!hardest) return; only = "all"; current = hardest.no; draw(); });
+    box.appendChild(kpis);
+
+    var tools = h("div", "exa-tools");
+    var filterBox = h("div", "exa-group"), sortBox = h("div", "exa-group");
+    var filterBtns = [["all", "ทุกข้อ (" + rows.length + ")"], ["hard", "เฉพาะข้อยาก (" + hardCount + ")"]].map(function (x) {
+      var b = btn("exa-chip", x[1], function () { only = x[0]; draw(true); }); filterBox.appendChild(b); return [x[0], b];
+    });
+    var sortBtns = [["no", "เรียงตามข้อ"], ["hard", "ยากสุดขึ้นก่อน"]].map(function (x) {
+      var b = btn("exa-chip", x[1], function () { order = x[0]; draw(true); }); sortBox.appendChild(b); return [x[0], b];
+    });
+    tools.appendChild(filterBox); tools.appendChild(sortBox);
+    box.appendChild(tools);
+
+    var body = h("div", "exa-body");
+    var list = h("div", "exa-list"), detail = h("div", "exa-detail");
+    body.appendChild(list); body.appendChild(detail);
+    box.appendChild(body);
+
+    function bar(part, color) {
+      var b = h("span", "exa-bar"), i = document.createElement("i");
+      i.style.width = Math.round(part * 100) + "%"; i.style.background = color; b.appendChild(i); return b;
+    }
+    function showDetail(r) {
+      detail.replaceChildren();
+      if (!r) { detail.appendChild(h("p", "tex-meta", "ไม่มีข้อที่ถูกไม่ถึงครึ่ง")); return; }
+      var qh = h("div", "tex-q-head");
+      qh.appendChild(h("strong", "", "ข้อ " + r.no));
+      qh.appendChild(badge(r.mcq ? "ข้อกา" : "ข้อเขียน", r.mcq ? "is-open" : "is-closed"));
+      if (r.mcq) qh.appendChild(h("span", "tex-meta", "ตอบถูก " + r.right + "/" + done.length + " (" + Math.round(r.pct * 100) + "%)"));
+      else qh.appendChild(h("span", "tex-meta", r.avg === null ? "ยังไม่มีคะแนนที่ตรวจแล้ว" : "เฉลี่ย " + r.avg.toFixed(2) + "/" + f2(r.q.points)));
+      detail.appendChild(qh);
+      detail.appendChild(h("p", "exa-qtext", r.q.question_text));
+      if (!r.mcq) return;
+      (Array.isArray(r.q.choices) ? r.q.choices : []).forEach(function (text, i) {
+        var n = r.by[i] || 0, isKey = i === r.key, isTop = !isKey && i === r.topWrong;
+        var c = h("div", "exa-choice" + (isKey ? " is-key" : isTop ? " is-top" : ""));
+        var line = h("div", "exa-choice-top");
+        line.appendChild(h("span", "", LETTERS[i] + ". " + (text || "")));
+        line.appendChild(h("b", "", n + " คน"));
+        c.appendChild(line);
+        c.appendChild(bar(n / done.length, isKey ? "#2e9e4f" : isTop ? "#e0524f" : "#a5a1b8"));
+        if (isKey || isTop) c.appendChild(h("span", "exa-tag", isKey ? "✓ เฉลย" : "ตอบผิดมากที่สุด"));
+        detail.appendChild(c);
+      });
+      if (r.blank) detail.appendChild(h("p", "tex-meta", "ไม่ได้ตอบ " + r.blank + " คน"));
+    }
+    function draw(toTop) {
+      var shown = rows.filter(function (r) { return only === "all" || (r.pct !== null && r.pct < 0.5); });
+      if (order === "hard") shown.sort(function (a, b) { return (a.pct === null ? 2 : a.pct) - (b.pct === null ? 2 : b.pct); });
+      if (!shown.some(function (r) { return r.no === current; })) current = shown.length ? shown[0].no : null;
+      else if (toTop) current = shown[0].no;
+      var keep = toTop ? 0 : list.scrollTop;
+      list.replaceChildren();
+      var active = null;
+      shown.forEach(function (r) {
+        var b = btn("exa-row", "", function () { current = r.no; draw(); });
+        b.appendChild(h("span", "", "ข้อ " + r.no));
+        b.appendChild(bar(r.pct || 0, r.pct !== null && r.pct < 0.5 ? "#e0524f" : "#2e9e4f"));
+        b.appendChild(h("span", "exa-pct" + (r.pct !== null && r.pct < 0.5 ? " is-bad" : ""), r.pct === null ? "-" : Math.round(r.pct * 100) + "%"));
+        if (r.no === current) { b.setAttribute("aria-current", "true"); active = b; }
+        list.appendChild(b);
+      });
+      list.scrollTop = keep;
+      if (active) {
+        var top = active.offsetTop - list.offsetTop;
+        if (top < list.scrollTop || top + active.offsetHeight > list.scrollTop + list.clientHeight) list.scrollTop = Math.max(0, top - list.clientHeight / 3);
+      }
+      filterBtns.forEach(function (x) { x[1].setAttribute("aria-pressed", String(x[0] === only)); });
+      sortBtns.forEach(function (x) { x[1].setAttribute("aria-pressed", String(x[0] === order)); });
+      showDetail(shown.filter(function (r) { return r.no === current; })[0]);
+      detail.scrollTop = 0;
+    }
+    draw();
   }
 
   // ---------- สรุปผลสอบเปรียบเทียบรายห้อง ----------
