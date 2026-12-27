@@ -20,12 +20,17 @@
   function available() {
     const dash = $("teacher-dashboard");
     if (!sessionStorage.getItem("teacherToken") || !shown(dash)) return false;
-    if (shown($("teacher-lesson-page"))) return false;
+    // หน้าสร้างบทเรียน: อัปเดตเฉพาะรายการประกาศ ไม่แตะงานที่กำลังพิมพ์
+    if (shown($("teacher-lesson-page"))) return !!activeList();
     if (dash.dataset.page === "exam") {
       const state = window.__examState;
       return !!state && (state.view === "list" || state.view === "monitor");
     }
     return true;
+  }
+
+  function activeList() {
+    return Array.from(document.querySelectorAll("#teacher-lesson-page .ps-active")).find(shown);
   }
 
   function sync() {
@@ -57,6 +62,11 @@
     const list = [];
     const add = (fn) => { if (fn) list.push(fn()); };
 
+    if (shown($("teacher-lesson-page"))) {
+      const box = activeList();
+      add(box && box.reload);
+      return list;
+    }
     if (page === "exam") {
       add(window.__examRefresh);
       return list;
