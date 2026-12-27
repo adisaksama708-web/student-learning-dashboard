@@ -1107,6 +1107,13 @@
 
   window.__examClosePanel = closePanel;
 
+  // ปุ่มอัปเดตข้อมูล: หน้ารายการและหน้าติดตามผลเท่านั้น (หน้าแก้ไขไม่โหลดทับงานที่พิมพ์ค้างไว้)
+  window.__examRefresh = function () {
+    if (T.view === "monitor") return pollMonitor(false);
+    if (T.view === "list") return refreshLists().then(function () { if (T.view === "list") renderList(); });
+    return null;
+  };
+
   function stopMonitor() {
     clearInterval(T.pollTimer);
     T.pollTimer = null;
