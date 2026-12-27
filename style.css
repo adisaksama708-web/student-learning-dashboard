@@ -3151,3 +3151,26 @@ button.an-legend-item{cursor:pointer}button.an-legend-item:hover{background:#f5f
 #teacher-messages-view .msg-compose[data-kind="announcement"][data-mode="text"] [data-msg-show="announcement text"],
 #teacher-messages-view .msg-compose[data-kind="popup"][data-mode="text"] [data-msg-show="popup text"],
 #teacher-messages-view .msg-compose[data-mode="score"] [data-msg-show="score"]{display:block}
+
+/* ===== หน้าประกาศและป๊อปอัป: มุมโค้งมนให้เข้ากับหน้าอื่น ===== */
+#teacher-dashboard #teacher-messages-view #teacher-messages-back{min-height:2.5rem;padding:.4rem 1.1rem;border:1.5px solid #c4b5fd;border-radius:999px;background:#fff;color:#6d28d9;font:inherit;font-size:.875rem;cursor:pointer}
+#teacher-dashboard #teacher-messages-view .msg-compose,#teacher-dashboard #teacher-messages-view .msg-each{border-radius:22px;box-shadow:0 8px 24px rgba(91,33,182,.07)}
+#teacher-dashboard #teacher-messages-view .msg-seg button{border-radius:18px}
+#teacher-dashboard #teacher-messages-view .msg-compose input[type=text],#teacher-dashboard #teacher-messages-view textarea{border-radius:16px;padding:.65rem .95rem}
+#teacher-dashboard #teacher-messages-view .msg-send{border-radius:999px}
+#teacher-dashboard #teacher-messages-view .msg-each [data-clear-msg]{border-radius:999px}
+#teacher-dashboard #teacher-messages-view .msg-each>div:last-child{border:1px solid #e4dcfb;border-radius:16px}
+#teacher-dashboard #teacher-messages-view .teacher-message-table{border-style:hidden}
+#teacher-dashboard #teacher-messages-view .teacher-message-table :is(th,td){border-color:#ede9fe}
+
+/* ===== ปุ่มอัปเดตข้อมูล (ลอยมุมจอ) ===== */
+#teacher-refresh{position:fixed;right:16px;bottom:calc(16px + env(safe-area-inset-bottom));z-index:1000;display:flex;align-items:center;gap:.5rem;min-height:3rem;padding:.55rem 1.15rem;border:0;border-radius:999px;background:#6d28d9;color:#fff;font:inherit;font-size:.9rem;font-weight:600;box-shadow:0 8px 22px rgba(76,29,149,.35);cursor:pointer}
+#teacher-refresh[hidden]{display:none}
+#teacher-refresh:disabled{opacity:.85;cursor:wait}
+#teacher-refresh svg{width:1.2rem;height:1.2rem;flex:none}
+#teacher-refresh.is-busy svg{animation:trf-spin .9s linear infinite}
+#teacher-refresh.is-ok{background:#15803d}
+#teacher-refresh.is-bad{background:#b91c1c}
+@keyframes trf-spin{to{transform:rotate(360deg)}}
+#teacher-dashboard{padding-bottom:5rem}
+body:has(.tap-layer,.oe-overlay,.au-overlay,.sp-back,.ui-back) #teacher-refresh{display:none}
