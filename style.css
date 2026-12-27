@@ -3178,3 +3178,40 @@ body:has(.tap-layer,.oe-overlay,.au-overlay,.sp-back,.ui-back) #teacher-refresh{
 
 /* เหลือปุ่มดึงข้อมูลปุ่มเดียวคือ "อัปเดตข้อมูล" (refresh.js) ซ่อนปุ่มรีเฟรชเดิม */
 #stats-refresh-btn,#teacher-overview-refresh,#teacher-requests-refresh,#teacher-today-card .tt-btns{display:none!important}
+
+/* ===== บอกความสดของข้อมูลบนปุ่มอัปเดต ===== */
+#teacher-refresh .trf-words{display:flex;flex-direction:column;align-items:flex-start;line-height:1.3}
+#teacher-refresh small{font-size:.68rem;font-weight:400;opacity:.85}
+
+/* ===== แถบแจ้งเตือนบนหน้าหลัก ===== */
+#teacher-dashboard #tx-banner{display:flex;align-items:stretch;gap:.4rem;margin:.75rem 0 1rem;padding:.35rem;border:1.5px solid;border-radius:18px;text-align:left}
+#teacher-dashboard #tx-banner.is-red{background:#fef2f2;border-color:#fecaca;color:#991b1b}
+#teacher-dashboard #tx-banner.is-amber{background:#fffbeb;border-color:#fde68a;color:#92400e}
+#teacher-dashboard #tx-banner button{border:0;background:none;color:inherit;font:inherit;cursor:pointer;border-radius:12px;min-height:2.6rem}
+#teacher-dashboard #tx-banner .tx-banner-main{flex:1;min-width:0;display:flex;align-items:center;gap:.65rem;padding:.3rem .7rem;text-align:left;font-weight:600}
+.tx-banner-dot{width:.6rem;height:.6rem;border-radius:999px;background:currentColor;flex:none}
+.tx-banner-text{flex:1;min-width:0;animation:tx-in .35s ease}
+.tx-banner-go{flex:none;font-size:.85rem}
+#teacher-dashboard #tx-banner .tx-banner-next{flex:none;padding:0 .7rem;font-size:.8rem;background:rgba(255,255,255,.7)}
+@keyframes tx-in{from{opacity:0}to{opacity:1}}
+
+/* ===== ตัวเลขแดงบนเมนู ===== */
+.tx-badge{display:inline-flex;align-items:center;justify-content:center;min-width:1.35rem;height:1.35rem;margin-left:.5rem;padding:0 .35rem;border-radius:999px;background:#dc2626;color:#fff;font-size:.72rem;font-weight:700;line-height:1;vertical-align:middle}
+
+/* ===== แถบอัตราการส่งงาน ===== */
+#teacher-dashboard .tx-row{flex-wrap:wrap}
+#teacher-dashboard .tx-bar{display:block;flex:0 0 100%;width:100%;grid-column:1/-1;height:.55rem;margin-top:.45rem;border-radius:999px;background:#ede9fe;overflow:hidden}
+.tx-bar>i{display:block;height:100%;border-radius:999px;transition:width .4s}
+.tx-bar.is-good>i{background:#16a34a}
+.tx-bar.is-mid>i{background:#eab308}
+.tx-bar.is-low>i{background:#dc2626}
+
+/* ===== ความเรียบร้อยโดยรวม (ใช้เมื่อชิ้นนั้นไม่ได้กำหนดเอง) ===== */
+:where(#teacher-dashboard) :where(button){border-radius:12px}
+:where(#teacher-dashboard) :where(input:not([type=checkbox]):not([type=radio]),select,textarea){border-radius:12px;border:1px solid #d8d0f7;padding:.45rem .75rem}
+#teacher-dashboard :is(input,select,textarea):focus-visible{outline:3px solid #c4b5fd;outline-offset:1px}
+#teacher-dashboard .tx-loading{display:flex;align-items:center;justify-content:center;gap:.6rem;padding:1.25rem;color:#6d28d9}
+#teacher-dashboard .tx-loading::before{content:"";width:1.1rem;height:1.1rem;flex:none;border:3px solid #ddd6fe;border-top-color:#6d28d9;border-radius:999px;animation:trf-spin .8s linear infinite}
+#teacher-dashboard .tx-empty{padding:1.25rem;text-align:center;color:#6b7280;border:1.5px dashed #d8d0f7;border-radius:16px}
+#teacher-dashboard td.tx-loading,#teacher-dashboard td.tx-empty{display:table-cell;text-align:center}
+@media (prefers-reduced-motion:reduce){.tx-banner-text,#teacher-dashboard .tx-loading::before{animation:none}}
