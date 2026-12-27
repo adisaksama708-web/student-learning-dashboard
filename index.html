@@ -8,7 +8,7 @@
   <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
   <title>ระบบตรวจสอบการส่งงาน วิชาสังคมศึกษาและประวัติศาสตร์</title>
   <link rel="preconnect" href="https://script.google.com">
-<link rel="stylesheet" href="style.css?v=83">
+<link rel="stylesheet" href="style.css?v=84">
   <script src="https://cdn.jsdelivr.net/npm/lucide@0.577.0/dist/umd/lucide.min.js" type="text/javascript" defer></script>
   <link rel="stylesheet" href="theme.css?v=1">
   <link rel="stylesheet" href="tailwind.css?v=1">
@@ -423,7 +423,7 @@
 <script src="script.js?v=107" defer></script>
 <script src="poster.js?v=10" defer></script>
 <script src="exam-paper.js?v=1" defer></script>
-<script src="exam.js?v=33" defer></script>
+<script src="exam.js?v=34" defer></script>
 <script src="class.js?v=14" defer></script>
 <script src="teacher-tools.js?v=8" defer></script>
 <script src="teacher-nav.js?v=13" defer></script>
@@ -671,33 +671,56 @@
         </button>
       </div>
 
-      <div class="teacher-message-box">
-        <h4>ประกาศ (ส่งทั้งห้อง)</h4>
-        <textarea id="teacher-announcement-all" rows="3" placeholder="พิมพ์ประกาศ"></textarea>
-        <button type="button" data-send-all="announcement">บันทึกประกาศทั้งห้อง</button>
-      </div>
+      <div id="msg-compose" class="msg-compose" data-kind="announcement" data-mode="text">
+        <div class="msg-step">1. ส่งเป็นแบบไหน</div>
+        <div class="msg-seg" role="group" aria-label="ส่งเป็นแบบไหน">
+          <button type="button" data-msg-kind="announcement" aria-pressed="true">ประกาศ<small>อยู่ในหน้าของนักเรียน</small></button>
+          <button type="button" data-msg-kind="popup" aria-pressed="false">ป๊อปอัป<small>เด้งขึ้นมาให้เห็น</small></button>
+        </div>
 
-      <div class="teacher-message-box">
-        <h4>ป๊อปอัป</h4>
-        <label for="teacher-popup-title">หัวข้อป๊อปอัป</label>
-        <input id="teacher-popup-title" type="text" placeholder="เช่น แจ้งคะแนนเก็บ">
-        <button type="button" id="teacher-popup-title-save">บันทึกหัวข้อ</button>
-        <label for="teacher-popup-all">ข้อความป๊อปอัป</label>
-        <textarea id="teacher-popup-all" rows="3" placeholder="พิมพ์ข้อความ"></textarea>
-        <button type="button" data-send-all="popup">บันทึกข้อความทั้งห้อง</button>
-      </div>
+        <div class="msg-step">2. จะส่งอะไร</div>
+        <div class="msg-seg" role="group" aria-label="จะส่งอะไร">
+          <button type="button" data-msg-mode="text" aria-pressed="true">พิมพ์ข้อความ<small>ส่งทั้งห้อง</small></button>
+          <button type="button" data-msg-mode="score" aria-pressed="false">คะแนนของแต่ละคน<small>เลือกเลขที่ได้</small></button>
+        </div>
+        <select id="pick-kind" aria-label="ส่งเป็น"><option value="announcement">ประกาศ</option><option value="popup">ป๊อปอัป</option></select>
 
-      <div class="teacher-message-box wg-bulk">
-        <h4>ส่งถึงเฉพาะเลขที่ที่เลือก</h4>
-        <label for="pick-kind">ส่งเป็น</label>
-        <select id="pick-kind"><option value="announcement">ประกาศ</option><option value="popup">ป๊อปอัป (ใช้หัวข้อจากกล่องด้านบน)</option></select>
-        <label>เลือกช่องคะแนนที่จะส่ง — ชื่อช่องจะเป็นหัวข้อป๊อปอัป และข้อความมีแค่คะแนนของแต่ละคน</label>
-        <div id="pick-cols" class="pick-cols" role="radiogroup" aria-label="เลือกช่องคะแนน"></div>
-        <button type="button" id="pick-open">เลือกเลขที่แบบแตะ</button>
-        <p id="pick-result" aria-live="polite"></p>
-      </div>
+        <div data-msg-show="announcement text">
+          <div class="msg-step">3. พิมพ์ประกาศ</div>
+          <textarea id="teacher-announcement-all" rows="4" placeholder="พิมพ์ประกาศ" aria-label="ข้อความประกาศ"></textarea>
+          <button type="button" class="msg-send" data-send-all="announcement">ส่งประกาศให้ทั้งห้อง</button>
+        </div>
 
-      <h4 class="mb-2 text-sm text-gray-600">ข้อความรายคน (พิมพ์แล้วคลิกที่อื่นเพื่อบันทึก ลบข้อความทั้งหมดเพื่อยกเลิก)</h4>
+        <div data-msg-show="popup text">
+          <div class="msg-step">3. หัวข้อและข้อความป๊อปอัป</div>
+          <input id="teacher-popup-title" type="text" placeholder="หัวข้อ เช่น แจ้งคะแนนเก็บ" aria-label="หัวข้อป๊อปอัป">
+          <button type="button" id="teacher-popup-title-save">บันทึกเฉพาะหัวข้อ (ไม่ส่งข้อความ)</button>
+          <textarea id="teacher-popup-all" rows="4" placeholder="พิมพ์ข้อความ" aria-label="ข้อความป๊อปอัป"></textarea>
+          <button type="button" class="msg-send" data-send-all="popup">ส่งป๊อปอัปให้ทั้งห้อง</button>
+        </div>
+
+        <div data-msg-show="score">
+          <div class="msg-step">3. เลือกช่องคะแนน</div>
+          <div id="pick-cols" class="pick-cols" role="radiogroup" aria-label="เลือกช่องคะแนน"></div>
+          <p class="msg-hint">แต่ละคนจะเห็นเฉพาะคะแนนของตัวเอง ถ้าส่งเป็นป๊อปอัป ชื่อช่องจะเป็นหัวข้อให้อัตโนมัติ</p>
+          <button type="button" class="msg-send" id="pick-open">ต่อไป: เลือกเลขที่</button>
+          <p id="pick-result" class="msg-hint" aria-live="polite"></p>
+        </div>
+      </div>
+      <script>
+        document.getElementById("msg-compose").addEventListener("click", function (event) {
+          var button = event.target.closest("[data-msg-kind], [data-msg-mode]");
+          if (!button) return;
+          var kind = button.getAttribute("data-msg-kind");
+          if (kind) { this.dataset.kind = kind; document.getElementById("pick-kind").value = kind; }
+          else this.dataset.mode = button.getAttribute("data-msg-mode");
+          button.parentNode.querySelectorAll("button").forEach(function (b) { b.setAttribute("aria-pressed", String(b === button)); });
+        });
+      </script>
+
+      <details class="msg-each">
+        <summary>ข้อความรายคน (ดู แก้ไข หรือล้าง)</summary>
+        <p class="msg-hint" style="margin:0 0 10px">พิมพ์ในช่องของคนนั้นแล้วแตะที่อื่นเพื่อบันทึก ลบข้อความออกหมดเพื่อยกเลิก</p>
       <div class="mb-3 flex flex-wrap items-center gap-2">
         <button type="button" class="teacher-tool-button" data-clear-msg="announcement">ล้างประกาศทั้งหมด</button>
         <button type="button" class="teacher-tool-button" data-clear-msg="popup">ล้างป๊อปอัปทั้งหมด</button>
@@ -710,6 +733,7 @@
           <tbody id="teacher-messages-body"></tbody>
         </table>
       </div>
+      </details>
     </div>
 
     <!-- JOB MANAGEMENT -->
