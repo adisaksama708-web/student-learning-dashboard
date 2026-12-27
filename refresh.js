@@ -33,6 +33,18 @@
     return Array.from(document.querySelectorAll("#teacher-lesson-page .ps-active")).find(shown);
   }
 
+  // ปุ่มรีเฟรชเดิมทุกจุด (รวมที่ไฟล์อื่นสร้างขึ้นทีหลัง) ซ่อนไว้ เหลือปุ่ม "อัปเดตข้อมูล" ปุ่มเดียว
+  const OLD = /^(รีเฟรช|รีเฟรชข้อมูล)$/;
+  function hideOld() {
+    document.querySelectorAll("button, a, [role=button]").forEach((el) => {
+      if (el !== button && OLD.test(el.textContent.trim()) && el.style.display !== "none") {
+        el.style.setProperty("display", "none", "important");
+      }
+    });
+  }
+  new MutationObserver(hideOld).observe(document.body, { childList: true, subtree: true, characterData: true });
+  hideOld();
+
   function sync() {
     const ok = available();
     if (button.hidden === ok) button.hidden = !ok;
