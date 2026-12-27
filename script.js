@@ -7822,10 +7822,7 @@ function renderSummaryCards(assignments) {
     const search = node("input", "rounded-lg border border-purple-200 bg-white px-3 py-2 text-sm");
     search.type = "search"; search.placeholder = "ค้นหาชื่อ/เลขที่"; search.value = S.q;
     search.addEventListener("input", function () { S.q = search.value; renderRows(); });
-    const refresh = node("button", "rounded-lg border border-purple-200 px-3 py-2 text-sm text-purple-700", "รีเฟรช");
-    refresh.type = "button";
-    refresh.addEventListener("click", function () { load(true); });
-    tools.append(sel, search, refresh);
+    tools.append(sel, search);
     head.appendChild(tools);
     card.appendChild(head);
 
