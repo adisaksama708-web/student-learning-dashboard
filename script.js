@@ -5241,7 +5241,7 @@ if (document.readyState === "loading") {
       const st = (student.statuses || [])[i] || "missing";
       if (st === "submitted") { sub++; delta += Number((student.deltas || [])[i] || 0) || 0; }
       else if (st === "late") late++;
-      else if (st === "no_permission") noperm++;
+      else if (st === "no_permission") { noperm++; if (cfg && cfg.npMode === "exclude") excl++; }
       else if (st === "absent") { if (cfg && cfg.absentMode === "exclude") excl++; else miss++; }
       else miss++;
     });
@@ -5256,6 +5256,7 @@ if (document.readyState === "loading") {
     const lateVal = Number(cfg.lateVal) || 0;
     const lateEach = cfg.lateMode === "deduct" ? Math.max(0, per - lateVal) : per * Math.min(100, Math.max(0, lateVal)) / 100;
     let raw = sub * per + late * lateEach;
+    if (cfg.npMode === "deduct") raw -= noperm * Math.max(0, Number(cfg.npVal) || 0);
     if (cfg.useDelta !== false) raw += delta;
     out.score = wcFloor(Math.max(0, raw));
     return out;
@@ -5540,6 +5541,11 @@ if (document.readyState === "loading") {
     const absentMode = el("select");
     absentMode.append(new Option("ไม่มาโรงเรียน = ได้ 0 ชิ้นนั้น", "zero"), new Option("ไม่มาโรงเรียน = ไม่นับชิ้นนั้น", "exclude"));
     absentMode.value = saved.absentMode || "zero";
+    const npMode = el("select");
+    npMode.append(new Option("เท่างานค้าง", "zero"), new Option("หักคะแนนเพิ่ม", "deduct"), new Option("ไม่นับชิ้นนั้น", "exclude"));
+    npMode.value = saved.npMode || "zero";
+    const npVal = el("input", "wc-input"); npVal.type = "number"; npVal.min = "0"; npVal.step = "any"; npVal.inputMode = "decimal";
+    npVal.value = saved.npVal != null ? saved.npVal : 1;
     const useDelta = document.createElement("input"); useDelta.type = "checkbox"; useDelta.checked = saved.useDelta !== false;
     const deltaLabel = el("label", "wc-switch");
     deltaLabel.append(useDelta, el("i"), el("span", "", "รวมคะแนน +1/-1 ที่ให้ไว้ในแต่ละงาน"));
@@ -5564,7 +5570,11 @@ if (document.readyState === "loading") {
     const lateValField = el("div"); lateValField.append(lateLabelText, lateValWrap);
     lateRow.append(lateModeField, lateValField);
     const absentField = el("div"); absentField.append(lab("ไม่มาโรงเรียน"), seg(absentMode, { zero: "ได้ 0 คะแนน", exclude: "ไม่นับชิ้นนั้น" }));
-    foldBody.append(lateRow, absentField, deltaLabel, el("p", "wc-hint", "ยังไม่ส่ง = 0 คะแนน · ไม่มีสิทธิ์ส่ง = 0 คะแนน"));
+    const npField = el("div"); npField.append(lab("ไม่มีสิทธิ์ส่ง"), seg(npMode, { zero: "เท่างานค้าง", deduct: "หักเพิ่ม", exclude: "ไม่นับ" }));
+    const npValWrap = el("div", "wc-input-wrap"); npValWrap.append(npVal, el("span", "wc-unit", "คะแนน"));
+    const npValField = el("div"); npValField.append(lab("หักเพิ่มชิ้นละกี่คะแนน"), npValWrap);
+    const npHint = el("p", "wc-hint");
+    foldBody.append(lateRow, absentField, npField, npValField, npHint, deltaLabel, el("p", "wc-hint", "ยังไม่ส่ง = 0 คะแนน"));
     s3.root.append(ruleSum, foldBody);
 
     // ---------- 4) ปลายทาง ----------
@@ -5620,6 +5630,7 @@ if (document.readyState === "loading") {
         picked: assigns.filter(function (a, i) { return boxes[i].checked; }).map(function (a) { return a.id; }),
         lateMode: lateMode.value, lateVal: Number(lateVal.value) || 0,
         absentMode: absentMode.value, useDelta: useDelta.checked,
+        npMode: npMode.value, npVal: Number(npVal.value) || 0,
         destTitle: dest.value === "__new" ? newName.value.trim() : ((table.columns.find(function (c) { return String(c.id) === dest.value; }) || {}).title || "")
       };
     }
@@ -5636,6 +5647,10 @@ if (document.readyState === "loading") {
       lateVal.max = cfg.lateMode === "pct" ? "100" : "";
       lateLabelText.textContent = cfg.lateMode === "pct" ? "ได้กี่เปอร์เซ็นต์ของชิ้นนั้น" : "หักชิ้นละกี่คะแนน";
       lateUnit.textContent = cfg.lateMode === "pct" ? "%" : "คะแนน";
+      npValField.style.display = cfg.npMode === "deduct" ? "" : "none";
+      npHint.textContent = cfg.npMode === "deduct" ? "ชิ้นที่ไม่มีสิทธิ์ส่งได้ 0 แล้วหักจากคะแนนรวมอีกชิ้นละ " + cfg.npVal + " คะแนน (ไม่ต่ำกว่า 0)"
+        : cfg.npMode === "exclude" ? "ตัดชิ้นนั้นออก แล้วคิดคะแนนเต็มจากงานที่เหลือของคนนั้น"
+        : "ได้ 0 คะแนนในชิ้นนั้น เหมือนยังไม่ส่ง";
       const col = isNew ? null : colOf(dest.value);
       const added = how === "add" && col ? wcReadAdded(room, col.id) : {};
       const oldOf = {};
@@ -5659,6 +5674,7 @@ if (document.readyState === "loading") {
       // สรุปกติกาตอนพับเก็บ
       ruleSum.textContent = "ส่งช้า " + (cfg.lateMode === "pct" ? "ได้ " + cfg.lateVal + "%" : "หักชิ้นละ " + cfg.lateVal + " คะแนน") +
         " · ไม่มาโรงเรียน " + (cfg.absentMode === "exclude" ? "ไม่นับชิ้นนั้น" : "ได้ 0") +
+        " · ไม่มีสิทธิ์ " + (cfg.npMode === "deduct" ? "หักเพิ่มชิ้นละ " + cfg.npVal : cfg.npMode === "exclude" ? "ไม่นับ" : "เท่างานค้าง") +
         " · " + (cfg.useDelta ? "รวม +1/-1" : "ไม่รวม +1/-1") + " (แตะเพื่อแก้)";
 
       modeHint.textContent = isNew ? "จะสร้างช่องใหม่ แล้วใส่คะแนนให้ทุกคน"
@@ -5789,8 +5805,8 @@ if (document.readyState === "loading") {
     function onChange() { msg.textContent = ""; if (table) { wcSave(room, cfgNow()); preview(); } }
     // เปลี่ยนโหมดส่งช้า → ตั้งค่าเริ่มต้นของโหมดนั้นก่อน แล้วค่อยคำนวณใหม่
     lateMode.addEventListener("change", function () { lateVal.value = lateMode.value === "pct" ? 50 : 0.5; });
-    [total, lateVal].forEach(function (e) { e.addEventListener("input", onChange); });
-    [lateMode, absentMode, useDelta, mode, dest, newName].forEach(function (e) { e.addEventListener("change", onChange); });
+    [total, lateVal, npVal].forEach(function (e) { e.addEventListener("input", onChange); });
+    [lateMode, absentMode, npMode, useDelta, mode, dest, newName].forEach(function (e) { e.addEventListener("change", onChange); });
     newName.addEventListener("input", onChange);
     boxes.forEach(function (c) { c.addEventListener("change", onChange); });
     allBtn.onclick = function () { boxes.forEach(function (c) { c.checked = true; }); onChange(); };
@@ -5819,7 +5835,7 @@ if (document.readyState === "loading") {
       if (adding && !confirm("บวกคะแนนเพิ่มเข้าช่อง \"" + dest.options[dest.selectedIndex].text + "\" จำนวน " + plan.length + " คน ?")) return;
       // คะแนนเต็มของช่อง = คะแนนเก็บเต็มด้านบน (บวกเพิ่มเข้าช่องเดิม ไม่เปลี่ยนคะแนนเต็มของช่องนั้น)
       const fullValue = !adding && cfg.total > 0 ? cfg.total : null;
-      const controls = [go, closeBtn, xBtn, total, lateMode, lateVal, absentMode, useDelta, dest, newName, mode, allBtn, noneBtn].concat(quickBtns.map(function (q) { return q.b; }), boxes);
+      const controls = [go, closeBtn, xBtn, total, lateMode, lateVal, absentMode, npMode, npVal, useDelta, dest, newName, mode, allBtn, noneBtn].concat(quickBtns.map(function (q) { return q.b; }), boxes);
       busy = true;
       controls.forEach(function (c) { c.disabled = true; });
       syncSegs();
