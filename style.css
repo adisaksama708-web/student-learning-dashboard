@@ -3174,3 +3174,7 @@ button.an-legend-item{cursor:pointer}button.an-legend-item:hover{background:#f5f
 @keyframes trf-spin{to{transform:rotate(360deg)}}
 #teacher-dashboard{padding-bottom:5rem}
 body:has(.tap-layer,.oe-overlay,.au-overlay,.sp-back,.ui-back) #teacher-refresh{display:none}
+
+
+/* เหลือปุ่มดึงข้อมูลปุ่มเดียวคือ "อัปเดตข้อมูล" (refresh.js) ซ่อนปุ่มรีเฟรชเดิม */
+#stats-refresh-btn,#teacher-overview-refresh,#teacher-requests-refresh,#teacher-today-card .tt-btns{display:none!important}
