@@ -9,7 +9,9 @@
     ["blue", "น้ำเงิน", "#1e3a8a", "#2563eb", "#eff5ff"], ["brown", "น้ำตาล", "#713f12", "#b45309", "#fdf6e9"],
     ["pink", "ชมพู", "#9d174d", "#db2777", "#fdf2f8"], ["orange", "ส้ม", "#9a3412", "#ea580c", "#fff7ed"],
     ["teal", "เขียวน้ำทะเล", "#115e59", "#0d9488", "#f0fdfa"], ["red", "แดง", "#991b1b", "#dc2626", "#fef2f2"]];
-  var STYLES = [["classic", "เรียบ"], ["rainbow", "หลากสี"], ["solid", "หัวสีเข้ม"], ["bar", "แถบสีข้าง"], ["note", "สมุดโน้ต"], ["chalk", "กระดานดำ"]];
+  var STYLES = [["classic", "เรียบ"], ["rainbow", "หลากสี"], ["solid", "หัวสีเข้ม"], ["bar", "แถบสีข้าง"], ["note", "สมุดโน้ต"], ["chalk", "กระดานดำ"],
+    ["pastel", "พาสเทล"], ["gradient", "ไล่สี"], ["wave", "คลื่น"], ["dots", "ลายจุด"], ["pop", "การ์ตูน"],
+    ["folder", "แฟ้มเอกสาร"], ["minimal", "มินิมอล"], ["parchment", "กระดาษโบราณ"], ["thai", "ลายไทย"], ["night", "กลางคืน"]];
   var RAINBOW = [["#6d28d9", "#8b5cf6", "#f5f3ff"], ["#be185d", "#ec4899", "#fdf2f8"], ["#c2410c", "#f97316", "#fff7ed"],
     ["#15803d", "#22c55e", "#f0fdf4"], ["#1d4ed8", "#3b82f6", "#eff6ff"], ["#0f766e", "#14b8a6", "#f0fdfa"]];
   // ช่องกรอกของแต่ละรูปแบบ (ตารางใช้กล่องข้อความอย่างเดียว)
@@ -118,29 +120,96 @@
     if (style === "solid") c.bg = "#ffffff";
     if (style === "note") c.bg = "#fffdf5";
     if (style === "chalk") Object.assign(c, { bg: col[2], dark: "#00000055", accent: "#fbbf24", soft: "#ffffff1f", card: "#ffffff14", title: "#fde68a", ink: "#ffffff", muted: "#e5e7eb" });
+    c.head = "#fff"; c.headSub = "rgba(255,255,255,.85)";
+    if (style === "chalk") c.head = c.title;
+    if (style === "pastel") Object.assign(c, { line: "#ffffff", shadow: true });
+    if (style === "gradient") Object.assign(c, { bg: "#ffffff", line: c.accent + "33", shadow: true });
+    if (style === "wave") Object.assign(c, { line: c.accent + "44", shadow: true });
+    if (style === "dots") Object.assign(c, { line: c.accent + "55", offset: c.accent + "55" });
+    if (style === "pop") Object.assign(c, { bg: c.soft, line: "#1f2937", lineW: 4, offset: "#1f2937" });
+    if (style === "folder") Object.assign(c, { line: c.accent + "33", shadow: true });
+    if (style === "minimal") Object.assign(c, { bg: "#ffffff", line: "#e5e7eb", head: c.dark, headSub: c.muted });
+    if (style === "parchment") Object.assign(c, { bg: "#f5ead0", card: "#fffaf0", soft: "#f0e2bf", line: "#a16207aa", ink: "#3f2d12", muted: "#6b5430" });
+    if (style === "thai") Object.assign(c, { bg: "#fffaf0", accent: "#b7862c", soft: "#fbf0d5", line: "#c99a3b", head: "#fde9a9" });
+    if (style === "night") Object.assign(c, { bg: "#0f1030", dark: "#2b2d63", accent: "#a5b4fc", soft: "#ffffff1f", card: "#ffffff14", line: "#ffffff55", title: "#fde68a", ink: "#ffffff", muted: "#d1d5f0", head: "#fde68a" });
     return c;
+  }
+  // กรอบพื้นของการ์ด พร้อมเงาตามเทมเพลต
+  function cardBase(ctx, x, y, w, hgt, r, c, fill, k) {
+    if (c.offset) box(ctx, x + 8 * k, y + 8 * k, w, hgt, r, c.offset);
+    ctx.save();
+    if (c.shadow) { ctx.shadowColor = "rgba(31,27,75,.16)"; ctx.shadowBlur = 20 * k; ctx.shadowOffsetY = 7 * k; }
+    box(ctx, x, y, w, hgt, r, fill);
+    ctx.restore();
+  }
+  function diamond(ctx, x, y, r, fill) {
+    ctx.beginPath(); ctx.moveTo(x, y - r); ctx.lineTo(x + r, y); ctx.lineTo(x, y + r); ctx.lineTo(x - r, y); ctx.closePath();
+    ctx.fillStyle = fill; ctx.fill();
+  }
+  // ลายพื้นหลัง วาดเฉพาะบริเวณขอบกระดาษ ไม่ให้ทับตัวหนังสือ
+  function decorate(ctx, c, W, H) {
+    var s = c.style, i;
+    ctx.save();
+    if (s === "pastel") {
+      [[0, 0, 210, c.accent], [W, H * 0.3, 130, "#f59e0b"], [0, H * 0.72, 120, "#ec4899"], [W, H, 240, c.accent]].forEach(function (d) { dot(ctx, d[0], d[1], d[2], d[3] + "26"); });
+    } else if (s === "gradient") {
+      var g = ctx.createLinearGradient(0, 0, W, H);
+      g.addColorStop(0, c.accent + "2e"); g.addColorStop(0.55, "#ffffff00"); g.addColorStop(1, c.accent + "38");
+      ctx.fillStyle = g; ctx.fillRect(0, 0, W, H);
+    } else if (s === "wave") {
+      [[34, c.accent + "33", 0], [20, c.accent + "77", 70]].forEach(function (d) {
+        ctx.beginPath(); ctx.moveTo(0, H);
+        for (var x = 0; x <= W + 10; x += 10) ctx.lineTo(x, H - d[0] + Math.sin((x + d[2]) / 75) * 11);
+        ctx.lineTo(W, H); ctx.closePath(); ctx.fillStyle = d[1]; ctx.fill();
+      });
+    } else if (s === "dots") {
+      for (var y = 22, row = 0; y < H; y += 46, row++) for (var x = 22 + (row % 2) * 23; x < W; x += 46) dot(ctx, x, y, 4, c.accent + "30");
+    } else if (s === "pop") {
+      for (i = -H; i < W; i += 70) { ctx.strokeStyle = c.accent + "14"; ctx.lineWidth = 22; ctx.beginPath(); ctx.moveTo(i, H); ctx.lineTo(i + H, 0); ctx.stroke(); }
+    } else if (s === "folder") {
+      ctx.fillStyle = c.accent; ctx.fillRect(0, 0, 18, H);
+      for (i = 60; i < H; i += 90) dot(ctx, 36, i, 8, c.accent + "40");
+    } else if (s === "minimal") {
+      ctx.fillStyle = c.accent; ctx.fillRect(0, 0, W, 12); ctx.fillRect(0, H - 12, W, 12);
+    } else if (s === "parchment" || s === "thai") {
+      var gold = s === "thai" ? "#c99a3b" : "#8a5a14";
+      ctx.strokeStyle = gold; ctx.lineWidth = 4; ctx.strokeRect(16, 16, W - 32, H - 32);
+      ctx.lineWidth = 1.5; ctx.strokeRect(27, 27, W - 54, H - 54);
+      [[22, 22], [W - 22, 22], [22, H - 22], [W - 22, H - 22]].forEach(function (d) { diamond(ctx, d[0], d[1], 17, c.dark); diamond(ctx, d[0], d[1], 7, "#f6d77a"); });
+      if (s === "thai") {   // แถวลายกระจังด้านข้าง
+        for (i = 80; i < H - 70; i += 38) [34, W - 34].forEach(function (x) { diamond(ctx, x, i, 8, gold + "99"); dot(ctx, x, i + 19, 3, c.dark + "88"); });
+      }
+    } else if (s === "night") {
+      for (i = 0; i < 150; i++) dot(ctx, (i * 397 + 53) % W, (i * 661 + 29) % H, i % 9 ? 1.8 : 3.4, i % 7 ? "#ffffff66" : "#fde68acc");
+    }
+    ctx.restore();
   }
   function tone(c, i) {
     if (c.style !== "rainbow") return c;
     var t = RAINBOW[i % RAINBOW.length];
     return Object.assign({}, c, { dark: t[0], accent: t[1], soft: t[2], title: t[0] });
   }
-  function fillCard(ctx, x, y, w, hgt, r, c) { box(ctx, x, y, w, hgt, r, c.style === "solid" || c.style === "rainbow" ? c.soft : c.card); }
+  function fillCard(ctx, x, y, w, hgt, r, c, k) { cardBase(ctx, x, y, w, hgt, r, c, c.style === "solid" || c.style === "rainbow" ? c.soft : c.card, k); }
   function trimCard(ctx, x, y, w, hgt, r, c, k) {
     if (c.style === "bar") {
       ctx.save(); box(ctx, x, y, w, hgt, r); ctx.clip();
       ctx.fillStyle = c.accent; ctx.fillRect(x, y, 11 * k, hgt); ctx.restore();
     }
+    if (c.style === "folder") {
+      ctx.save(); box(ctx, x, y, w, hgt, r); ctx.clip();
+      ctx.fillStyle = c.accent; ctx.fillRect(x, y, w, 9 * k); ctx.restore();
+    }
     ctx.save();
+    ctx.lineWidth = (c.lineW || 2) * k;
     if (c.style === "note" || c.style === "chalk") ctx.setLineDash([11 * k, 8 * k]);
-    box(ctx, x, y, w, hgt, r, null, c.style === "chalk" ? "#ffffffaa" : c.accent + (c.style === "classic" ? "55" : "99"));
+    box(ctx, x, y, w, hgt, r, null, c.line || (c.style === "chalk" ? "#ffffffaa" : c.accent + (c.style === "classic" ? "55" : "99")));
     ctx.restore();
     if (c.style === "note") {   // เทปกาว
       ctx.save(); ctx.translate(x + w / 2, y); ctx.rotate(-0.035);
       ctx.fillStyle = c.accent + "4d"; ctx.fillRect(-52 * k, -10 * k, 104 * k, 22 * k); ctx.restore();
     }
   }
-  function itemBox(ctx, x, y, w, hgt, r, c, k) { fillCard(ctx, x, y, w, hgt, r, c); trimCard(ctx, x, y, w, hgt, r, c, k); }
+  function itemBox(ctx, x, y, w, hgt, r, c, k) { fillCard(ctx, x, y, w, hgt, r, c, k); trimCard(ctx, x, y, w, hgt, r, c, k); }
 
   window.LessonKit = { wrap: wrap };   // ใช้ตัดบรรทัดภาษาไทยร่วมกับ exam-paper.js
 
@@ -358,15 +427,15 @@
     var hgt = Math.max(headH + bodyH + pad * 1.6, minHeight || 0);
     if (draw) {
       var solid = c.style === "solid";
-      box(ctx, x, y, w, hgt, 18 * k, c.card);
+      cardBase(ctx, x, y, w, hgt, 18 * k, c, c.card, k);
       ctx.save(); box(ctx, x, y, w, hgt, 18 * k); ctx.clip();
       if (headH) {
-        ctx.fillStyle = solid ? c.dark : c.soft; ctx.fillRect(x, y, w, headH);
+        ctx.fillStyle = solid || c.style === "pop" ? c.dark : c.soft; ctx.fillRect(x, y, w, headH);
         ctx.fillStyle = c.accent; ctx.fillRect(x, y + headH - 3 * k, w, 3 * k);
       }
       ctx.restore();
       trimCard(ctx, x, y, w, hgt, 18 * k, c, k);
-      if (headH) text(ctx, true, sec.title, x + pad, y + 10 * k, inner, 30 * k, solid ? "#fff" : c.title, true, "center");
+      if (headH) text(ctx, true, sec.title, x + pad, y + 10 * k, inner, 30 * k, solid || c.style === "pop" ? "#fff" : c.title, true, "center");
       content(true, y + headH + pad * 0.7);
     }
     return hgt;
@@ -379,7 +448,29 @@
       ctx.beginPath(); ctx.moveTo(x + 64, y + hgt); ctx.lineTo(x + w - 64, y + hgt); ctx.stroke(); ctx.restore();
       return;
     }
-    box(ctx, x, y, w, hgt, r, c.dark);
+    if (c.style === "minimal") {
+      box(ctx, x + w / 2 - 70 * k, y + hgt - 12 * k, 140 * k, 7 * k, 4 * k, c.accent);
+      return;
+    }
+    var fill = c.dark;
+    if (c.style === "gradient" || c.style === "pastel") {
+      fill = ctx.createLinearGradient(x, y, x + w, y + hgt);
+      fill.addColorStop(0, c.dark); fill.addColorStop(1, c.accent);
+    }
+    if (c.style === "wave" && !r) {   // ขอบล่างเป็นคลื่น
+      ctx.beginPath(); ctx.moveTo(x, y); ctx.lineTo(x + w, y);
+      for (var wx = w; wx >= 0; wx -= 10) ctx.lineTo(x + wx, y + hgt - 4 * k + Math.sin(wx / 70) * 10 * k);
+      ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+      return;
+    }
+    if (c.offset) box(ctx, x + 8 * k, y + 8 * k, w, hgt, r, c.offset);
+    box(ctx, x, y, w, hgt, r, fill);
+    if (c.style === "pop") { ctx.save(); ctx.lineWidth = 5 * k; box(ctx, x, y, w, hgt, r, null, "#1f2937"); ctx.restore(); }
+    if (c.style === "parchment" || c.style === "thai") {
+      ctx.save(); ctx.lineWidth = 2.5 * k; box(ctx, x + 9 * k, y + 9 * k, w - 18 * k, hgt - 18 * k, r * 0.6, null, "#f6d77a"); ctx.restore();
+      diamond(ctx, x + w / 2, y + 9 * k, 9 * k, "#f6d77a"); diamond(ctx, x + w / 2, y + hgt - 9 * k, 9 * k, "#f6d77a");
+      return;
+    }
     ctx.save(); box(ctx, x, y, w, hgt, r); ctx.clip();
     if (c.style === "rainbow") RAINBOW.forEach(function (t, i) { ctx.fillStyle = t[1]; ctx.fillRect(x + w * i / RAINBOW.length, y + hgt - 12 * k, w / RAINBOW.length + 1, 12 * k); });
     else { ctx.fillStyle = c.accent; ctx.fillRect(x, y + hgt - 10 * k, w, 10 * k); }
@@ -404,8 +495,8 @@
       var bandH = th + st + 40 * k, top = 36;
       if (draw) {
         headBand(ctx, m, top, w, bandH, 24 * k, c, k);
-        text(ctx, true, d.title || "หัวข้อบทเรียน", m + 30 * k, top + 20 * k, w - 60 * k, 50 * k, c.style === "chalk" ? c.title : "#fff", true, "center");
-        if (d.subtitle) text(ctx, true, d.subtitle, m + 30 * k, top + 20 * k + th, w - 60 * k, 27 * k, "rgba(255,255,255,.85)", false, "center");
+        text(ctx, true, d.title || "หัวข้อบทเรียน", m + 30 * k, top + 20 * k, w - 60 * k, 50 * k, c.head, true, "center");
+        if (d.subtitle) text(ctx, true, d.subtitle, m + 30 * k, top + 20 * k + th, w - 60 * k, 27 * k, c.headSub, false, "center");
       }
       var sy = top + bandH + 16 * k;
       if (d.nameLine) {
@@ -418,10 +509,10 @@
     var subH = d.subtitle ? text(ctx, false, d.subtitle, 0, 0, w, 32 * k, "") : 0;
     var headH = titleH + subH + 90 * k;
     if (draw && !sheet) {
-      if (c.style === "note" || c.style === "solid" || c.style === "bar") headBand(ctx, 28, 22 * k, W - 56, headH - 26 * k, 28 * k, c, k);
+      if (["note", "solid", "bar", "pastel", "dots", "pop", "folder", "parchment", "thai", "night"].indexOf(c.style) >= 0) headBand(ctx, 28, 22 * k, W - 56, headH - 26 * k, 28 * k, c, k);
       else headBand(ctx, 0, 0, W, headH, 0, c, k);
-      text(ctx, true, d.title || "หัวข้อบทเรียน", m, 44 * k, w, 62 * k, c.style === "chalk" ? c.title : "#fff", true, "center");
-      if (d.subtitle) text(ctx, true, d.subtitle, m, 44 * k + titleH, w, 32 * k, "rgba(255,255,255,.85)", false, "center");
+      text(ctx, true, d.title || "หัวข้อบทเรียน", m, 44 * k, w, 62 * k, c.head, true, "center");
+      if (d.subtitle) text(ctx, true, d.subtitle, m, 44 * k + titleH, w, 32 * k, c.headSub, false, "center");
     }
     var y = sheet ? sy + 8 * k + (shift || 0) : headH + 10 * k + 40 * k + (shift || 0);
     if (!sheet && d.nameLine) {
@@ -478,6 +569,7 @@
       for (var gx = 40; gx < W; gx += 40) ctx.fillRect(gx, 0, 2, canvas.height);
       for (var gy = 40; gy < canvas.height; gy += 40) ctx.fillRect(0, gy, W, 2);
     }
+    decorate(ctx, c, W, canvas.height);
     // ถ้ายังเหลือที่ว่าง วางเนื้อหาไว้กลางหน้า
     var shift = over || d.type === "sheet" ? 0 : Math.min(90, Math.max(0, (H - need(lo, extra)) / 2));
     compose(ctx, true, d, c, W, lo, extra, picture, shift);
@@ -792,13 +884,14 @@
     "#teacher-dashboard.has-sidebar #teacher-lesson-page .ps-home{display:none}",
     P + ".ps-main{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:1rem;align-items:start}",
     P + ".ps-form," + P + ".ps-view{box-sizing:border-box;border:1px solid #e9e3ff;border-radius:1.25rem;background:#fff;padding:1.1rem;box-shadow:0 4px 18px rgba(76,29,149,.07)}",
-    P + ".ps-view{position:sticky;top:5rem}",
+    P + ".ps-view{position:sticky;top:5rem;max-height:calc(100vh - 6rem);max-height:calc(100dvh - 6rem);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:5.5rem}",
     P + "label," + P + ".ps-label{display:block;margin:0 0 .75rem;font-size:.82rem;font-weight:600;color:#4c1d95}",
     P + ":is(input,select,textarea){box-sizing:border-box;width:100%;margin-top:.25rem;padding:.5rem .7rem;border:1.5px solid #ddd6fe;border-radius:.75rem;background:#fff;color:#1f2937;font:400 16px 'AppFont',sans-serif;-webkit-user-select:text;user-select:text}",
     P + "textarea{min-height:5.2rem;resize:vertical;line-height:1.6}",
     P + "textarea.ps-raw{min-height:10rem}",
     P + ".ps-two{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}",
-    P + ".ps-styles{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:.5rem;margin-top:.35rem}",
+    P + ".ps-styles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;margin-top:.35rem}",
+    "@media (max-width:1100px){" + P + ".ps-styles{grid-template-columns:repeat(3,minmax(0,1fr))}}",
     P + ".ps-style{display:flex;flex-direction:column;align-items:center;gap:.25rem;padding:.35rem;border:2px solid #eee9ff;border-radius:.85rem;background:#fff;color:#4b5563;font:600 .75rem 'AppFont',sans-serif;cursor:pointer}",
     P + ".ps-style canvas{display:block;width:100%;height:auto;border-radius:.45rem}",
     P + ".ps-style[aria-pressed=true]{border-color:#7c3aed;background:#f5f3ff;color:#4c1d95}",
@@ -832,7 +925,7 @@
     P + ".ps-btns{display:flex;flex-wrap:wrap;gap:.5rem;justify-content:center;margin-top:.5rem}",
     P + ".ps-btn{min-height:2.6rem;padding:.3rem 1.1rem;border:1.5px solid #c4b5fd;border-radius:999px;background:#fff;color:#6d28d9;font:600 .85rem 'AppFont',sans-serif;cursor:pointer}",
     P + ".ps-btn.is-primary{border-color:#7c3aed;background:#7c3aed;color:#fff}",
-    "@media (max-width:900px){" + P + ".ps-main{display:block}" + P + ".ps-view{position:static;margin-top:1rem}" + P + ".ps-canvas canvas{max-height:none}" + P + ".ps-canvas.is-long{max-height:none}}"
+    "@media (max-width:900px){" + P + ".ps-main{display:block}" + P + ".ps-view{position:static;margin-top:1rem;max-height:none;overflow:visible}" + P + ".ps-canvas canvas{max-height:none}" + P + ".ps-canvas.is-long{max-height:none}}"
   ].join("");
 
   function buildPage() {
@@ -844,7 +937,7 @@
 
     var page = h("section"); page.id = "teacher-lesson-page";
     var top = h("div", "ps-top"), heading = h("div");
-    heading.append(h("h2", "", "สร้างบทเรียน"), h("p", "", "พิมพ์เนื้อหา เลือกเทมเพลตและสี แล้วบันทึกเป็นรูปภาพหรือ PDF"));
+    heading.append(h("p", "", "พิมพ์เนื้อหา เลือกเทมเพลตและสี แล้วบันทึกเป็นรูปภาพหรือ PDF"));
     var home = h("button", "ps-btn ps-home", "กลับ"); home.type = "button";
     home.addEventListener("click", leave);
     top.append(heading, home);
