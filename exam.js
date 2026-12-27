@@ -1181,10 +1181,6 @@
     var asg = h("div", "tex-block");
     var ah = h("div", "tex-block-head");
     ah.appendChild(h("h3", "", "การสอบที่มอบหมายให้ห้อง"));
-    var rf = h("button", "teacher-tool-button", "รีเฟรช");
-    rf.type = "button";
-    rf.addEventListener("click", function () { refreshLists().then(renderList).catch(function (e) { toast(e.message, "warn"); }); });
-    ah.appendChild(rf);
     asg.appendChild(ah);
 
     if (!T.assigns.length) asg.appendChild(h("p", "tex-empty", "ยังไม่ได้มอบหมายข้อสอบให้ห้องใด"));
