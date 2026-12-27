@@ -98,21 +98,34 @@
   main.addEventListener("click", () => current && current.go());
   next.addEventListener("click", turn);
 
+  // จุดยึดคือเนื้อหาหน้าหลักที่มองเห็นจริง ถ้าหาไม่เจอจะไม่แสดง (กันแถบไปบังเมนูหรือทั้งหน้า)
+  function homeAnchor() {
+    const dash = $("teacher-dashboard");
+    const all = Array.from(dash.querySelectorAll("button, h1, h2, h3, h4, p, div, span"));
+    let el = all.find((n) => n !== banner && shown(n) && n.tagName === "BUTTON" && n.textContent.trim().indexOf("เปิดห้องที่สอนล่าสุด") === 0) ||
+      all.find((n) => !n.children.length && shown(n) && n.textContent.trim() === "อัตราการส่งงานแต่ละห้อง");
+    if (!el) return null;
+    // ไต่ขึ้นจนได้ชิ้นที่เรียงต่อกันในแนวตั้ง จะได้แทรกเป็นแถวของตัวเอง
+    if (el.tagName !== "BUTTON") el = el.parentElement;
+    while (el.parentElement && el.parentElement !== dash) {
+      const style = getComputedStyle(el.parentElement);
+      const row = (style.display.indexOf("flex") >= 0 && style.flexDirection.indexOf("row") === 0) ||
+        (style.display.indexOf("grid") >= 0 && style.gridTemplateColumns.split(" ").length > 1);
+      if (!row) break;
+      el = el.parentElement;
+    }
+    return el.parentElement ? el : null;
+  }
+
   function updateBanner() {
     const list = atHome() ? alerts() : [];
-    if (!list.length) { banner.remove(); items = []; return; }
+    const anchor = list.length ? homeAnchor() : null;
+    if (!anchor) { banner.remove(); items = []; return; }
     const changed = list.map((i) => i.key).join("|") !== items.map((i) => i.key).join("|");
     items = list;
     if (changed) { index = 0; turnedAt = Date.now(); }
-    if (!banner.isConnected) {
-      const dash = $("teacher-dashboard");
-      const top = dash.querySelector(".ts-topbar");
-      if (top) top.after(banner); else dash.prepend(banner);
-      // ถ้าแถบชิดขอบพอดี (กรอบหน้าไม่มีระยะขอบ) ให้เว้นด้านข้างเอง
-      banner.style.marginLeft = banner.style.marginRight = "";
-      if (top && banner.getBoundingClientRect().left - top.getBoundingClientRect().left < 8) {
-        banner.style.marginLeft = banner.style.marginRight = "1rem";
-      }
+    if (!banner.isConnected || banner.nextElementSibling !== anchor) {
+      anchor.before(banner);
       paint();
     } else if (changed) paint();
     // หยุดสลับขณะชี้หรือโฟกัสอยู่ จะได้อ่านทัน
