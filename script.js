@@ -5757,9 +5757,7 @@ if (document.readyState === "loading") {
       npNote.replaceChildren();
       npNote.classList.toggle("warn", !npPeople);
       if (!npPeople) {
-        const others = assigns.filter(function (a) { return picked.indexOf(a) < 0 && students.some(function (st) { return (st.statuses || [])[Number(a.column) - 5] === "no_permission"; }); });
-        npNote.append(el("b", "", "ไม่มีใครไม่มีสิทธิ์ส่งในงานที่นับ"),
-          el("span", "", "กดตัวเลือกไหน คะแนนก็เท่าเดิม" + (others.length ? " (มีในงานที่ไม่ได้ติ๊ก: " + others.map(function (a) { return a.title; }).join(", ") + ")" : "")));
+        npNote.append(el("b", "", "ไม่มีใครไม่มีสิทธิ์ส่งในงานที่นับ"));
       } else {
         npNote.append(el("b", "", "ไม่มีสิทธิ์ส่ง " + npPeople + " คน รวม " + npPieces + " ชิ้น"),
           el("span", "", cfg.npMode === "zero" ? "ตอนนี้คิดเท่างานค้าง"
