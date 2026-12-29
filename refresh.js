@@ -65,7 +65,15 @@
   new MutationObserver(hideOld).observe(document.body, { childList: true, subtree: true, characterData: true });
   hideOld();
 
+  // ย้ายปุ่มขึ้นไปอยู่บนแถบด้านบน ข้างปุ่ม "ย้อนกลับ" จะได้ไม่ลอยทับเนื้อหา
+  function dock() {
+    const dash = $("teacher-dashboard");
+    const bar = dash && dash.querySelector(".ts-topbar");
+    if (bar && button.parentNode !== bar) bar.insertBefore(button, bar.querySelector("#teacher-back"));
+  }
+
   function sync() {
+    dock();
     const ok = available();
     if (button.hidden === ok) button.hidden = !ok;
     if (ok) showAge();
