@@ -3215,3 +3215,19 @@ body:has(.tap-layer,.oe-overlay,.au-overlay,.sp-back,.ui-back) #teacher-refresh{
 #teacher-dashboard .tx-empty{padding:1.25rem;text-align:center;color:#6b7280;border:1.5px dashed #d8d0f7;border-radius:16px}
 #teacher-dashboard td.tx-loading,#teacher-dashboard td.tx-empty{display:table-cell;text-align:center}
 @media (prefers-reduced-motion:reduce){.tx-banner-text,#teacher-dashboard .tx-loading::before{animation:none}}
+
+/* ปุ่มอัปเดตข้อมูลบนแถบด้านบน (ข้างปุ่มย้อนกลับ) */
+#teacher-dashboard .ts-topbar #teacher-refresh{position:static;flex:none;width:auto;min-height:40px;height:auto;margin:0 0 0 auto;padding:.2rem 1rem;border:1.5px solid rgba(255,255,255,.45);background:rgba(255,255,255,.14);box-shadow:none;color:#fff;font-size:.85rem}
+#teacher-dashboard .ts-topbar #teacher-refresh[hidden]{display:none}
+#teacher-dashboard .ts-topbar #teacher-refresh.is-ok{background:#15803d}
+#teacher-dashboard .ts-topbar #teacher-refresh.is-bad{background:#b91c1c}
+#teacher-dashboard .ts-topbar #teacher-refresh:not([hidden])~#teacher-back{margin-left:0}
+@media (max-width:1023px){
+  #teacher-dashboard .ts-topbar .ts-top-logout~#teacher-refresh{margin-left:0}
+  #teacher-dashboard .ts-topbar #teacher-refresh{width:34px;min-height:34px;padding:0;justify-content:center}
+  #teacher-dashboard .ts-topbar #teacher-refresh .trf-words{position:absolute;width:1px;height:1px;overflow:hidden;clip-path:inset(50%)}
+}
+@media (max-width:640px){
+  #teacher-dashboard .ts-topbar #teacher-back{width:34px;padding:0;gap:0;justify-content:center;font-size:0}
+  #teacher-dashboard .ts-topbar #teacher-back::before{content:"←";font-size:1.1rem}
+}
