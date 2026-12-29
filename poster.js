@@ -9,7 +9,7 @@
     ["blue", "น้ำเงิน", "#1e3a8a", "#2563eb", "#eff5ff"], ["brown", "น้ำตาล", "#713f12", "#b45309", "#fdf6e9"],
     ["pink", "ชมพู", "#9d174d", "#db2777", "#fdf2f8"], ["orange", "ส้ม", "#9a3412", "#ea580c", "#fff7ed"],
     ["teal", "เขียวน้ำทะเล", "#115e59", "#0d9488", "#f0fdfa"], ["red", "แดง", "#991b1b", "#dc2626", "#fef2f2"]];
-  var STYLES = [["classic", "เรียบ"], ["rainbow", "หลากสี"], ["solid", "หัวสีเข้ม"], ["bar", "แถบสีข้าง"], ["note", "สมุดโน้ต"], ["chalk", "กระดานดำ"],
+  var STYLES = [["scroll", "ใบความรู้ม้วนกระดาษ"], ["flower", "ใบความรู้ขอบดอกไม้"], ["doodle", "โน้ตลายมือ"], ["daisy", "สวนดอกเดซี่"], ["classic", "เรียบ"], ["rainbow", "หลากสี"], ["solid", "หัวสีเข้ม"], ["bar", "แถบสีข้าง"], ["note", "สมุดโน้ต"], ["chalk", "กระดานดำ"],
     ["pastel", "พาสเทล"], ["gradient", "ไล่สี"], ["wave", "คลื่น"], ["dots", "ลายจุด"], ["pop", "การ์ตูน"],
     ["folder", "แฟ้มเอกสาร"], ["minimal", "มินิมอล"], ["parchment", "กระดาษโบราณ"], ["thai", "ลายไทย"], ["night", "กลางคืน"]];
   var RAINBOW = [["#6d28d9", "#8b5cf6", "#f5f3ff"], ["#be185d", "#ec4899", "#fdf2f8"], ["#c2410c", "#f97316", "#fff7ed"],
@@ -132,7 +132,63 @@
     if (style === "parchment") Object.assign(c, { bg: "#f5ead0", card: "#fffaf0", soft: "#f0e2bf", line: "#a16207aa", ink: "#3f2d12", muted: "#6b5430" });
     if (style === "thai") Object.assign(c, { bg: "#fffaf0", accent: "#b7862c", soft: "#fbf0d5", line: "#c99a3b", head: "#fde9a9" });
     if (style === "night") Object.assign(c, { bg: "#0f1030", dark: "#2b2d63", accent: "#a5b4fc", soft: "#ffffff1f", card: "#ffffff14", line: "#ffffff55", title: "#fde68a", ink: "#ffffff", muted: "#d1d5f0", head: "#fde68a" });
+    // แม่แบบใบความรู้ / โน้ตตกแต่ง: m = ขอบข้าง, top = ที่ว่างเหนือหัวเรื่อง, foot = ที่ว่างใต้ท้ายกระดาษ
+    if (style === "scroll") Object.assign(c, { bg: "#ffffff", dark: "#8a5a14", accent: "#9b3b32", soft: "#fdf3d8", card: "#ffffff", line: "#9b3b3266", title: "#1f2937", ink: "#111827", head: "#111827", headSub: "#1f2937", m: 100, top: 62, foot: 44 });
+    if (style === "flower") Object.assign(c, { bg: "#ffffff", dark: "#b45309", accent: "#f4a870", soft: "#fff1e6", card: "#ffffff", line: "#f4b183", title: "#111827", ink: "#111827", head: "#111827", headSub: "#374151", m: 100, top: 84, foot: 44 });
+    if (style === "doodle") Object.assign(c, { bg: "#fffefb", soft: "#fdf2f8", card: "#ffffffee", head: c.dark, headSub: "#4b5563", m: 70, top: 66, foot: 40 });
+    if (style === "daisy") Object.assign(c, { bg: "#fffef6", dark: "#1e40af", accent: "#16a34a", soft: "#fef9c3", card: "#ffffff", line: "#86cf9a", title: "#1e3a8a", head: "#1e40af", headSub: "#374151", m: 84, top: 92, foot: 62 });
     return c;
+  }
+  function isDoc(c) { return c.style === "scroll" || c.style === "flower"; }
+
+  // ---------- ลายตกแต่งวาดเอง ----------
+  function flower(ctx, x, y, r, petal, heart, n) {
+    n = n || 5;
+    for (var i = 0; i < n; i++) {
+      var a = Math.PI * 2 * i / n - Math.PI / 2;
+      ctx.beginPath(); ctx.ellipse(x + Math.cos(a) * r * 0.6, y + Math.sin(a) * r * 0.6, r * 0.55, r * (n > 7 ? 0.22 : 0.4), a, 0, Math.PI * 2);
+      ctx.fillStyle = petal; ctx.fill();
+      if (petal === "#ffffff") { ctx.strokeStyle = "#cbd5e1"; ctx.lineWidth = 1.5; ctx.stroke(); }
+    }
+    dot(ctx, x, y, r * 0.3, heart);
+  }
+  function star(ctx, x, y, r, fill) {
+    ctx.beginPath();
+    for (var i = 0; i < 10; i++) {
+      var a = Math.PI * i / 5 - Math.PI / 2, d = i % 2 ? r * 0.45 : r;
+      ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d);
+    }
+    ctx.closePath(); ctx.fillStyle = fill; ctx.fill();
+  }
+  function cloud(ctx, x, y, r, fill) {
+    [[0, 0, 1], [-1, 0.25, 0.7], [1, 0.25, 0.75], [0.45, -0.3, 0.65]].forEach(function (d) { dot(ctx, x + d[0] * r, y + d[1] * r, d[2] * r, fill); });
+  }
+  function leaf(ctx, x, y, r, angle, fill) { ctx.beginPath(); ctx.ellipse(x, y, r, r * 0.45, angle, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill(); }
+  function balloon(ctx, x, y, r, fill) {
+    ctx.strokeStyle = "#9ca3af"; ctx.lineWidth = 2; ctx.beginPath(); ctx.moveTo(x, y + r); ctx.quadraticCurveTo(x - r * 0.6, y + r * 1.9, x + r * 0.1, y + r * 2.8); ctx.stroke();
+    ctx.beginPath(); ctx.ellipse(x, y, r * 0.85, r, 0, 0, Math.PI * 2); ctx.fillStyle = fill; ctx.fill();
+    dot(ctx, x - r * 0.3, y - r * 0.4, r * 0.18, "rgba(255,255,255,.65)");
+  }
+  // ม้วนกระดาษที่มุมหัวเรื่อง
+  function curl(ctx, x, y, r) {
+    dot(ctx, x, y, r, "#f2c14e");
+    ctx.strokeStyle = "#8a5a14"; ctx.lineWidth = 3;
+    ctx.beginPath();
+    for (var a = 0; a <= Math.PI * 3.6; a += 0.2) { var d = r * (1 - a / (Math.PI * 4.4)); ctx.lineTo(x + Math.cos(a) * d, y + Math.sin(a) * d); }
+    ctx.stroke();
+  }
+  // กรอบเส้นหยักแบบวาดมือ
+  function wavyBox(ctx, x, y, w, hgt, color, width) {
+    var pts = [[x, y, x + w, y], [x + w, y, x + w, y + hgt], [x + w, y + hgt, x, y + hgt], [x, y + hgt, x, y]];
+    ctx.beginPath(); ctx.moveTo(x, y);
+    pts.forEach(function (p) {
+      var dx = p[2] - p[0], dy = p[3] - p[1], len = Math.sqrt(dx * dx + dy * dy), n = Math.max(1, Math.round(len / 26));
+      for (var i = 0; i < n; i++) {
+        var t = (i + 0.5) / n, side = i % 2 ? 4 : -4;
+        ctx.quadraticCurveTo(p[0] + dx * t - dy / len * side, p[1] + dy * t + dx / len * side, p[0] + dx * (i + 1) / n, p[1] + dy * (i + 1) / n);
+      }
+    });
+    ctx.strokeStyle = color; ctx.lineWidth = width; ctx.stroke();
   }
   // กรอบพื้นของการ์ด พร้อมเงาตามเทมเพลต
   function cardBase(ctx, x, y, w, hgt, r, c, fill, k) {
@@ -150,7 +206,33 @@
   function decorate(ctx, c, W, H) {
     var s = c.style, i;
     ctx.save();
-    if (s === "pastel") {
+    if (s === "flower") {
+      var petals = ["#6366f1", "#ec4899", "#a855f7"];
+      var ring = function (x, y, n) { flower(ctx, x, y, 15, petals[n % 3], "#fde047"); };
+      var across = Math.floor((W - 56) / 38), down = Math.floor((H - 56) / 38);
+      for (i = 0; i <= across; i++) { ring(28 + (W - 56) * i / across, 28, i); ring(28 + (W - 56) * i / across, H - 28, i + 1); }
+      for (i = 1; i < down; i++) { ring(28, 28 + (H - 56) * i / down, i); ring(W - 28, 28 + (H - 56) * i / down, i + 1); }
+    } else if (s === "doodle") {
+      ctx.fillStyle = "#94a3b833";
+      for (i = 80; i < H - 20; i += 44) ctx.fillRect(0, i, W, 2);
+      [[44, 46, "#f472b6"], [W - 46, H - 50, "#fb923c"], [40, H * 0.55, "#c084fc"]].forEach(function (d) { leaf(ctx, d[0] + 26, d[1] + 16, 17, 0.6, "#86cf7a"); flower(ctx, d[0], d[1], 26, d[2], "#fde047"); });
+      cloud(ctx, W - 72, 44, 24, "#bae6fd");
+      dot(ctx, W - 128, 36, 16, "#fbbf24");
+      [[30, H * 0.27, 13], [W - 28, H * 0.42, 15], [W - 34, H * 0.72, 11], [36, H - 44, 14]].forEach(function (d) { star(ctx, d[0], d[1], d[2], "#facc15"); });
+      [[W - 30, H * 0.18, "#f9a8d4aa", 0.5], [28, H * 0.8, "#93c5fdaa", -0.5]].forEach(function (d) {
+        ctx.save(); ctx.translate(d[0], d[1]); ctx.rotate(d[3]); ctx.fillStyle = d[2]; ctx.fillRect(-48, -13, 96, 26); ctx.restore();
+      });
+    } else if (s === "daisy") {
+      ctx.strokeStyle = "#4caf6a"; ctx.lineWidth = 10; box(ctx, 22, 46, W - 44, H - 70, 30, null, null); ctx.stroke();
+      var n = Math.floor((W - 60) / 70);
+      for (i = 0; i <= n; i++) {
+        var x = 30 + (W - 60) * i / n;
+        [[40, i % 2], [H - 30, (i + 1) % 2]].forEach(function (d) {
+          leaf(ctx, x + 30, d[0] + 6, 18, -0.4, "#6cc37a");
+          flower(ctx, x, d[0] + d[1] * 8 - 4, 27, d[1] ? "#ffffff" : "#fde047", d[1] ? "#fbbf24" : "#f97316", 10);
+        });
+      }
+    } else if (s === "pastel") {
       [[0, 0, 210, c.accent], [W, H * 0.3, 130, "#f59e0b"], [0, H * 0.72, 120, "#ec4899"], [W, H, 240, c.accent]].forEach(function (d) { dot(ctx, d[0], d[1], d[2], d[3] + "26"); });
     } else if (s === "gradient") {
       var g = ctx.createLinearGradient(0, 0, W, H);
@@ -185,7 +267,7 @@
     ctx.restore();
   }
   function tone(c, i) {
-    if (c.style !== "rainbow") return c;
+    if (c.style !== "rainbow" && c.style !== "doodle" && c.style !== "daisy") return c;
     var t = RAINBOW[i % RAINBOW.length];
     return Object.assign({}, c, { dark: t[0], accent: t[1], soft: t[2], title: t[0] });
   }
@@ -217,7 +299,7 @@
   var LAYOUT = {
     sheet: function (ctx, draw, list, x, y, w, k, c, extra, title, body) {
       var secs = sections(body), gap = 18 * k;
-      var count = secs.length > 1 ? 2 : 1, colW = (w - gap * (count - 1)) / count;
+      var count = secs.length > 1 && !isDoc(c) && c.style !== "daisy" ? 2 : 1, colW = (w - gap * (count - 1)) / count;
       var items = secs.map(function (sec, index) { return { sec: sec, index: index, h: panel(ctx, false, sec, 0, 0, colW, k, c, index) }; });
       var sum = function (a) { return a.reduce(function (t, it) { return t + it.h + gap; }, 0); };
       // อ่านเรียงเลข: คอลัมน์ซ้ายลงมาก่อนแล้วต่อคอลัมน์ขวา เลือกจุดแบ่งที่สองฝั่งสูงใกล้กันที่สุด
@@ -420,12 +502,39 @@
   // กรอบหัวข้อหนึ่งกรอบ
   function panel(ctx, draw, sec, x, y, w, k, c, index, minHeight) {
     c = tone(c, index);
+    if (isDoc(c)) {   // แบบใบความรู้: ไม่มีกรอบ หัวข้อตัวหนาขีดเส้นใต้
+      var th = sec.title ? text(ctx, false, sec.title, 0, 0, w, 31 * k, "", true) + 6 * k : 0;
+      var total = th + detailLines(ctx, false, sec.lines, x + 30 * k, 0, w - 30 * k, 28 * k, c, k) + 10 * k;
+      if (draw) {
+        if (th) {
+          text(ctx, true, sec.title, x, y, w, 31 * k, c.title, true);
+          var lines = wrap(ctx, sec.title, w);
+          ctx.fillStyle = c.title; ctx.fillRect(x, y + (lines.length - 1) * 31 * k * 1.5 + 31 * k * 1.3, ctx.measureText(lines[lines.length - 1]).width, 2.5 * k);
+        }
+        detailLines(ctx, true, sec.lines, x + 30 * k, y + th, w - 30 * k, 28 * k, c, k);
+      }
+      return Math.max(total, minHeight || 0);
+    }
     var pad = 20 * k, inner = w - pad * 2;
-    var headH = sec.title ? text(ctx, false, sec.title, 0, 0, inner, 30 * k, "", true) + 20 * k : 0;
+    var note = c.style === "doodle" || c.style === "daisy";
+    var headH = sec.title ? text(ctx, false, sec.title, 0, 0, inner - (note ? 48 * k : 0), 30 * k, "", true) + (note ? 30 : 20) * k : 0;
     function content(paint, cy) { return detailLines(ctx, paint, sec.lines, x + pad, cy, inner, 27 * k, c, k); }
     var bodyH = content(false, 0);
     var hgt = Math.max(headH + bodyH + pad * 1.6, minHeight || 0);
-    if (draw) {
+    if (draw && note) {
+      box(ctx, x, y, w, hgt, 20 * k, c.card);
+      if (c.style === "doodle") wavyBox(ctx, x, y, w, hgt, c.accent + "cc", 3.5 * k);
+      else { ctx.save(); ctx.lineWidth = 3 * k; box(ctx, x, y, w, hgt, 20 * k, null, null); ctx.strokeStyle = c.accent + "99"; ctx.stroke(); ctx.restore(); }
+      if (headH) {
+        box(ctx, x + 14 * k, y + 10 * k, w - 28 * k, headH - 14 * k, 999, c.soft === "#ffffff" ? "#fef9c3" : c.soft);
+        box(ctx, x + 14 * k, y + 10 * k, w - 28 * k, headH - 14 * k, 999, c.accent + "26");
+        text(ctx, true, sec.title, x + pad + 24 * k, y + 13 * k, inner - 48 * k, 30 * k, c.title, true, "center");
+        var cy = y + 10 * k + (headH - 14 * k) / 2;
+        if (c.style === "doodle") star(ctx, x + 36 * k, cy, 13 * k, c.accent);
+        else flower(ctx, x + 38 * k, cy, 17 * k, index % 2 ? "#f9a8d4" : "#fde047", "#f97316", 8);
+      }
+      content(true, y + headH + pad * 0.7);
+    } else if (draw) {
       var solid = c.style === "solid";
       cardBase(ctx, x, y, w, hgt, 18 * k, c, c.card, k);
       ctx.save(); box(ctx, x, y, w, hgt, 18 * k); ctx.clip();
@@ -443,6 +552,30 @@
 
   // ---------- ประกอบทั้งหน้า ----------
   function headBand(ctx, x, y, w, hgt, r, c, k) {
+    if (c.style === "scroll") {
+      box(ctx, x, y, w, hgt, 4, "#fffdf6");
+      ctx.strokeStyle = "#c8901f"; ctx.lineWidth = 9 * k; ctx.strokeRect(x, y, w, hgt);
+      ctx.strokeStyle = "#5c3b0a"; ctx.lineWidth = 2; ctx.strokeRect(x - 5 * k, y - 5 * k, w + 10 * k, hgt + 10 * k); ctx.strokeRect(x + 7 * k, y + 7 * k, w - 14 * k, hgt - 14 * k);
+      curl(ctx, x - 6 * k, y - 2 * k, 26 * k); curl(ctx, x + w + 6 * k, y + hgt + 2 * k, 26 * k);
+      return;
+    }
+    if (c.style === "flower") {
+      box(ctx, x, y, w, hgt, 4, "#ffffff");
+      ctx.strokeStyle = "#f4b183"; ctx.lineWidth = 16 * k; ctx.strokeRect(x, y, w, hgt);
+      return;
+    }
+    if (c.style === "doodle") {
+      box(ctx, x + w * 0.1, y + hgt * 0.12, w * 0.8, hgt * 0.76, 999, "#fde68a66");
+      wavyBox(ctx, x, y, w, hgt, c.accent, 4 * k);
+      flower(ctx, x + 6 * k, y + 4 * k, 24 * k, "#f472b6", "#fde047"); star(ctx, x + w - 8 * k, y + 6 * k, 22 * k, "#facc15"); flower(ctx, x + w - 4 * k, y + hgt - 2 * k, 18 * k, "#38bdf8", "#fde047");
+      return;
+    }
+    if (c.style === "daisy") {
+      box(ctx, x, y, w, hgt, 34 * k, "#e0f2fe");
+      ctx.save(); ctx.setLineDash([12 * k, 9 * k]); box(ctx, x + 8 * k, y + 8 * k, w - 16 * k, hgt - 16 * k, 26 * k, null, "#60a5fa"); ctx.restore();
+      flower(ctx, x + 34 * k, y + hgt / 2, 24 * k, "#f9a8d4", "#fde047"); flower(ctx, x + w - 34 * k, y + hgt / 2, 24 * k, "#f9a8d4", "#fde047");
+      return;
+    }
     if (c.style === "chalk") {
       ctx.save(); ctx.setLineDash([16 * k, 10 * k]); ctx.strokeStyle = "#ffffff99"; ctx.lineWidth = 3;
       ctx.beginPath(); ctx.moveTo(x + 64, y + hgt); ctx.lineTo(x + w - 64, y + hgt); ctx.stroke(); ctx.restore();
@@ -487,16 +620,19 @@
   }
 
   function compose(ctx, draw, d, c, W, k, extra, picture, shift) {
-    var m = 64, w = W - m * 2;
-    var sheet = d.type === "sheet";
+    var m = c.m || 64, w = W - m * 2;
+    var sheet = d.type === "sheet", lift = c.top ? c.top - 30 : 0;
     if (sheet) {
-      var th = text(ctx, false, d.title || "หัวข้อบทเรียน", 0, 0, w - 60 * k, 50 * k, "", true);
-      var st = d.subtitle ? text(ctx, false, d.subtitle, 0, 0, w - 60 * k, 27 * k, "") : 0;
-      var bandH = th + st + 40 * k, top = 36;
+      // แม่แบบตกแต่ง: หัวเรื่องเล็กลง และเว้นข้างให้ลายดอกไม้
+      var ts = c.m ? 43 : 50, side = c.style === "daisy" ? 75 : 30;
+      var th = text(ctx, false, d.title || "หัวข้อบทเรียน", 0, 0, w - side * 2 * k, ts * k, "", true);
+      var ss = c.m ? 24 : 27;
+      var st = d.subtitle ? text(ctx, false, d.subtitle, 0, 0, w - side * 2 * k, ss * k, "") : 0;
+      var bandH = th + st + 40 * k, top = c.top || 36;
       if (draw) {
         headBand(ctx, m, top, w, bandH, 24 * k, c, k);
-        text(ctx, true, d.title || "หัวข้อบทเรียน", m + 30 * k, top + 20 * k, w - 60 * k, 50 * k, c.head, true, "center");
-        if (d.subtitle) text(ctx, true, d.subtitle, m + 30 * k, top + 20 * k + th, w - 60 * k, 27 * k, c.headSub, false, "center");
+        text(ctx, true, d.title || "หัวข้อบทเรียน", m + side * k, top + 20 * k, w - side * 2 * k, ts * k, c.head, true, "center");
+        if (d.subtitle) text(ctx, true, d.subtitle, m + side * k, top + 20 * k + th, w - side * 2 * k, ss * k, c.headSub, false, "center");
       }
       var sy = top + bandH + 16 * k;
       if (d.nameLine) {
@@ -507,17 +643,27 @@
     // แถบหัวเรื่อง
     var titleH = text(ctx, false, d.title || "หัวข้อบทเรียน", 0, 0, w, 62 * k, "", true);
     var subH = d.subtitle ? text(ctx, false, d.subtitle, 0, 0, w, 32 * k, "") : 0;
-    var headH = titleH + subH + 90 * k;
+    var headH = titleH + subH + 90 * k + lift;
     if (draw && !sheet) {
-      if (["note", "solid", "bar", "pastel", "dots", "pop", "folder", "parchment", "thai", "night"].indexOf(c.style) >= 0) headBand(ctx, 28, 22 * k, W - 56, headH - 26 * k, 28 * k, c, k);
+      if (c.top) headBand(ctx, m, c.top, w, headH - c.top - 6 * k, 28 * k, c, k);
+      else if (["note", "solid", "bar", "pastel", "dots", "pop", "folder", "parchment", "thai", "night"].indexOf(c.style) >= 0) headBand(ctx, 28, 22 * k, W - 56, headH - 26 * k, 28 * k, c, k);
       else headBand(ctx, 0, 0, W, headH, 0, c, k);
-      text(ctx, true, d.title || "หัวข้อบทเรียน", m, 44 * k, w, 62 * k, c.head, true, "center");
-      if (d.subtitle) text(ctx, true, d.subtitle, m, 44 * k + titleH, w, 32 * k, c.headSub, false, "center");
+      text(ctx, true, d.title || "หัวข้อบทเรียน", m, 44 * k + lift, w, 62 * k, c.head, true, "center");
+      if (d.subtitle) text(ctx, true, d.subtitle, m, 44 * k + lift + titleH, w, 32 * k, c.headSub, false, "center");
     }
     var y = sheet ? sy + 8 * k + (shift || 0) : headH + 10 * k + 40 * k + (shift || 0);
     if (!sheet && d.nameLine) {
       if (draw) drawNameLine(ctx, m, headH + 10 * k + 26 * k, w, k, c.muted);
       y += 46 * k;
+    }
+    if (c.style === "scroll") {   // แผ่นกระดาษกรอบแดง มีลูกโป่งและดาวตกแต่ง
+      if (draw) {
+        var bottom = ctx.canvas.height - 26, px = m - 38, pw0 = w + 76;
+        ctx.save(); ctx.lineWidth = 6; box(ctx, px, y - 4, pw0, bottom - y + 4, 30, "#ffffff", null); ctx.strokeStyle = "#9b3b32"; ctx.stroke(); ctx.restore();
+        [[W - 44, y + 70, "#f87171"], [W - 30, y + 140, "#60a5fa"], [W - 58, y + 190, "#fbbf24"]].forEach(function (b) { balloon(ctx, b[0], b[1], 30, b[2]); });
+        [[W - 40, bottom - 120, 20], [W - 68, bottom - 52, 28], [46, bottom - 46, 18], [40, y + 40, 14]].forEach(function (b) { star(ctx, b[0], b[1], b[2], "#f6c343"); });
+      }
+      y += 26 * k;
     }
     if (picture) {
       var pw = w, ph = picture.height * pw / picture.width, max = 380 * k;
@@ -544,7 +690,7 @@
       y += 22 * k;
       y += text(ctx, false, d.footer, 0, 0, w, 26 * k, "");
     }
-    return y + 36;
+    return y + 36 + (c.foot || 0);
   }
 
   // หาขนาดตัวอักษรใหญ่สุดที่ยังพอดีหน้า คืน true ถ้าเนื้อหายาวจนต้องต่อความสูง
@@ -573,7 +719,7 @@
     // ถ้ายังเหลือที่ว่าง วางเนื้อหาไว้กลางหน้า
     var shift = over || d.type === "sheet" ? 0 : Math.min(90, Math.max(0, (H - need(lo, extra)) / 2));
     compose(ctx, true, d, c, W, lo, extra, picture, shift);
-    if (d.footer) text(ctx, true, d.footer, 64, canvas.height - 36 - 26 * lo * 1.5, W - 128, 26 * lo, c.muted, false, "center");
+    if (d.footer) text(ctx, true, d.footer, c.m || 64, canvas.height - 36 - (c.foot || 0) - 26 * lo * 1.5, W - 2 * (c.m || 64), 26 * lo, c.muted, false, "center");
     return over;
   }
 
