@@ -1033,8 +1033,8 @@
     P + ".ps-view{position:sticky;top:5rem;max-height:calc(100vh - 6rem);max-height:calc(100dvh - 6rem);overflow-y:auto;overscroll-behavior:contain;-webkit-overflow-scrolling:touch;padding-bottom:5.5rem}",
     P + "label," + P + ".ps-label{display:block;margin:0 0 .75rem;font-size:.82rem;font-weight:600;color:#4c1d95}",
     P + ":is(input,select,textarea){box-sizing:border-box;width:100%;margin-top:.25rem;padding:.5rem .7rem;border:1.5px solid #ddd6fe;border-radius:.75rem;background:#fff;color:#1f2937;font:400 16px 'AppFont',sans-serif;-webkit-user-select:text;user-select:text}",
-    P + "textarea{min-height:5.2rem;resize:vertical;line-height:1.6}",
-    P + "textarea.ps-raw{min-height:10rem}",
+    P + "textarea{min-height:15rem;resize:vertical;line-height:1.6}",
+    P + "textarea.ps-raw{min-height:18rem}",
     P + ".ps-two{display:grid;grid-template-columns:1fr 1fr;gap:.6rem}",
     P + ".ps-styles{display:grid;grid-template-columns:repeat(4,minmax(0,1fr));gap:.5rem;margin-top:.35rem}",
     "@media (max-width:1100px){" + P + ".ps-styles{grid-template-columns:repeat(3,minmax(0,1fr))}}",
@@ -1190,16 +1190,17 @@
         [["h", "input", names[0], names[1]], ["t", "textarea", names[2], names[3]]].forEach(function (a) {
           var l = h("label", "", a[2]), f = h(a[1]);
           f.className = "ps-field-" + a[0]; f.placeholder = a[3]; f.value = b[a[0]];
-          f.addEventListener("input", function () { b[a[0]] = f.value; sync(); });
+          f.addEventListener("input", function () { b[a[0]] = f.value; if (a[0] === "t") fit(f); sync(); });
           l.appendChild(f); wrapBox.appendChild(l);
           if (a[0] === "t" && (d.type === "sheet" || d.type === "cards")) {
             var bl = h("button", "ps-mini ps-bullet", "• ใส่/เอาจุดออก"); bl.type = "button";
-            bl.addEventListener("click", function () { toggleBullet(f); b.t = f.value; sync(); });
+            bl.addEventListener("click", function () { toggleBullet(f); b.t = f.value; fit(f); sync(); });
             wrapBox.appendChild(bl);
           }
         });
         editor.appendChild(wrapBox);
       });
+      editor.querySelectorAll("textarea").forEach(fit);
       var add = h("button", "ps-btn ps-add", "+ เพิ่มหัวข้อ"); add.type = "button";
       add.addEventListener("click", function () { blocks.push({ h: "", t: "" }); drawBlocks(blocks.length - 1); });
       editor.appendChild(add);
@@ -1213,6 +1214,12 @@
         editor.insertBefore(help, editor.firstChild);   // อ่านวิธีใช้ก่อนเริ่มพิมพ์
       }
       if (focus != null) editor.querySelectorAll(".ps-field-h")[focus].focus();
+    }
+    // ช่องเนื้อหายืดตามข้อความ (สูงสุด 70% ของจอ เกินนั้นเลื่อนในช่อง)
+    function fit(f) {
+      if (!f.offsetParent) return;
+      f.style.height = "auto";
+      f.style.height = Math.min(f.scrollHeight + 4, Math.round(window.innerHeight * 0.7)) + "px";
     }
     function drawEditor() {
       if (d.type === "table") {
