@@ -5264,6 +5264,9 @@ if (document.readyState === "loading") {
 
   const WC_CSS = [
     ".wc-table tbody tr.wc-np td{background:#fff4e5!important}",
+    ".wc-edit{width:5.2rem;padding:.3rem .4rem;border:1.5px solid #ddd6fe;border-radius:.6rem;background:#fff;text-align:center;font:600 16px 'AppFont',sans-serif;color:#432ba8}",
+    ".wc-edit.mine{border-color:#f59e0b;background:#fffbeb}",
+    ".wc-undo{margin-left:.3rem;border:0;background:#fef3c7;color:#92400e;border-radius:.5rem;padding:.25rem .5rem;cursor:pointer}",
     ".wc-table td small{display:block;font-size:.7rem;font-weight:500;color:#b45309;white-space:nowrap}",
     ".wc-layer button.wc-stat.np{border:1.5px solid #f0b968;background:#fff;color:#a85a07;font-family:inherit;cursor:pointer}",
     ".wc-layer button.wc-stat.np.on{background:#b45309;border-color:#b45309;color:#fff}",
@@ -5408,6 +5411,7 @@ if (document.readyState === "loading") {
     ".wc-actions button{padding:.4rem 1.1rem}",
     ".wc-actions button.wc-go{max-width:none}",
     ".wc-table th,.wc-table td{padding:.4rem .5rem;font-size:.74rem}",
+    ".wc-edit{width:4rem}",
     "}"
   ].join("");
 
@@ -5427,6 +5431,7 @@ if (document.readyState === "loading") {
     let plan = [];
     let expRows = [];
     let busy = false;
+    const manual = {};   // คะแนนที่ครูแก้เองรายคน (id → คะแนน) ใช้แทนคะแนนที่คำนวณได้
 
     function el(tag, cls, text) {
       const e = document.createElement(tag);
@@ -5622,6 +5627,8 @@ if (document.readyState === "loading") {
     function onKey(e) { if (e.key === "Escape") close(); }
     function close() {
       if (busy) return;
+      const left = Object.keys(manual).length;
+      if (left && !confirm("มีคะแนนที่แก้เองยังไม่ได้ส่ง " + left + " คน ปิดหน้านี้เลยไหม")) return;
       document.removeEventListener("keydown", onKey);
       document.body.classList.remove("tap-open"); layer.remove();
     }
@@ -5644,6 +5651,10 @@ if (document.readyState === "loading") {
     function colOf(id) { return table.columns.find(function (c) { return String(c.id) === String(id); }); }
 
     function preview() {
+      // จำช่องที่กำลังพิมพ์และตำแหน่งเลื่อน ไว้คืนหลังวาดตารางใหม่
+      const act = document.activeElement;
+      const focusId = act && wrap.contains(act) ? act.dataset.id : null;
+      const top = wrap.scrollTop, left = wrap.scrollLeft;
       const cfg = cfgNow();
       const picked = wcPicked(cfg);
       const isNew = dest.value === "__new";
@@ -5693,7 +5704,7 @@ if (document.readyState === "loading") {
       const reasons = {};
       const t = el("table", "wc-table");
       const hr = el("tr");
-      [["เลขที่", "num"], ["ชื่อ", ""], ["คะแนนเดิม", "num"], ["ได้", "num"], [how === "add" ? "รวมเป็น" : "ลงช่อง", ""], ["สถานะงาน", ""]].forEach(function (x) { hr.appendChild(el("th", x[1], x[0])); });
+      [["เลขที่", "num"], ["ชื่อ", ""], ["คะแนนเดิม", "num"], ["ได้ (แก้ได้)", "num"], [how === "add" ? "รวมเป็น" : "ลงช่อง", ""], ["สถานะงาน", ""]].forEach(function (x) { hr.appendChild(el("th", x[1], x[0])); });
       t.appendChild(el("thead")).appendChild(hr);
       const tb = t.appendChild(el("tbody"));
       // ใครไม่มีสิทธิ์ส่งในงานที่นับ และคะแนนต่างจากแบบ "เท่างานค้าง" กี่คน
@@ -5708,6 +5719,10 @@ if (document.readyState === "loading") {
       if (!npPeople) npOnly = false;
       students.forEach(function (st) {
         const r = wcCompute(st, picked, cfg);
+        const sid = String(st.id);
+        const calc = r.score;
+        const mine = calc !== null && Object.prototype.hasOwnProperty.call(manual, sid);
+        if (mine) r.score = manual[sid];
         const old0 = oldOf[String(st.id)];
         const old = old0 == null ? "" : String(old0).trim();
         let skip = "";
@@ -5715,24 +5730,56 @@ if (document.readyState === "loading") {
         else if (how === "add" && old !== "" && isNaN(Number(old))) skip = "คะแนนเดิมไม่ใช่ตัวเลข";
         else if (how === "add" && Object.prototype.hasOwnProperty.call(added, wcSid(room, st.id)) && added[wcSid(room, st.id)] !== old) skip = "บวกไปแล้ว";
         else if (how !== "add" && !isNew && old !== "" && Number(old) === r.score) skip = "ตรงกันแล้ว";
-        else if (how === "skip" && !isNew && old !== "") skip = "มีคะแนนแล้ว";
+        else if (how === "skip" && !isNew && old !== "" && !mine) skip = "มีคะแนนแล้ว";   // แก้เอง = ตั้งใจส่งคนนี้
         let final = r.score;
         if (!skip && how === "add") final = Math.round((Number(old || 0) + r.score) * 1e6) / 1e6;
-        if (!skip) plan.push({ id: String(st.id), name: st.name, score: final, before: old });
+        const manualOver = mine && how === "skip" && !isNew && old !== "";
+        if (!skip) plan.push({ id: String(st.id), name: st.name, score: final, before: old, manualOver: manualOver });
         else reasons[skip] = (reasons[skip] || 0) + 1;
         const tr = el("tr");
         tr.appendChild(el("td", "num", String(studentNumber(st))));
         tr.appendChild(el("td", "", st.name || st.id));
         // คะแนนที่กรอกไว้แล้วในช่องปลายทาง (ช่องใหม่ = ยังไม่มีใครกรอก, โหลดตารางไม่ได้ = -)
         tr.appendChild(el("td", old !== "" ? "num wc-score" : "num wc-none", old !== "" ? old : isNew || col ? "ยังไม่กรอก" : "-"));
-        const got = el("td", "num wc-score", r.score === null ? "-" : fmt2(r.score));
+        const got = el("td", "num wc-score", r.score === null ? "-" : "");
+        if (r.score !== null) {
+          const inp = el("input", "wc-edit" + (mine ? " mine" : ""));
+          inp.type = "number"; inp.min = "0"; inp.step = "any"; inp.inputMode = "decimal";
+          inp.value = String(Math.round(r.score * 100) / 100);
+          inp.dataset.id = sid; inp.disabled = busy;
+          inp.setAttribute("aria-label", "คะแนนที่ได้ของ " + (st.name || sid));
+          inp.addEventListener("focus", function () { inp.select(); });
+          inp.addEventListener("change", function () {
+            const v = inp.value.trim() === "" ? NaN : Number(inp.value);
+            if (!(v >= 0) || v === Math.round(calc * 100) / 100) delete manual[sid];
+            else manual[sid] = v;
+            msg.textContent = "";
+            setTimeout(preview, 0);   // รอให้โฟกัสย้ายไปช่องใหม่ก่อน
+          });
+          inp.addEventListener("keydown", function (e) {
+            if (e.key !== "Enter") return;
+            e.preventDefault();
+            const all = Array.from(wrap.querySelectorAll(".wc-edit"));
+            const next = all[all.indexOf(inp) + 1];
+            if (next) next.focus(); else inp.blur();
+          });
+          got.appendChild(inp);
+          if (mine) {
+            const undo = el("button", "wc-undo", "↺"); undo.type = "button"; undo.disabled = busy;
+            undo.title = "กลับไปใช้คะแนนที่คำนวณได้";
+            undo.setAttribute("aria-label", undo.title);
+            undo.onclick = function () { delete manual[sid]; preview(); };
+            got.appendChild(undo);
+            got.appendChild(el("small", "", "คำนวณได้ " + fmt2(calc) + (cfg.total > 0 && r.score > cfg.total ? " · เกินคะแนนเต็ม" : "")));
+          }
+        }
         if (r.noperm) {
           tr.classList.add("wc-np");
           const base = wcCompute(st, picked, zeroCfg).score;
-          if (r.score !== null && base !== r.score) got.appendChild(el("small", "", "จาก " + fmt2(base) + " (" + (r.score > base ? "+" : "−") + fmt2(Math.abs(r.score - base)) + ")"));
+          if (!mine && calc !== null && base !== calc) got.appendChild(el("small", "", "จาก " + fmt2(base) + " (" + (calc > base ? "+" : "−") + fmt2(Math.abs(calc - base)) + ")"));
         }
         tr.appendChild(got);
-        tr.appendChild(el("td", skip ? "wc-skip" : "wc-ok", skip ? "ข้าม: " + skip : (how === "add" ? fmt2(old || "0") + " + " + fmt2(r.score) + " = " + fmt2(final) : fmt2(final))));
+        tr.appendChild(el("td", skip ? "wc-skip" : "wc-ok", skip ? "ข้าม: " + skip : (how === "add" ? fmt2(old || "0") + " + " + fmt2(r.score) + " = " + fmt2(final) : fmt2(final) + (manualOver ? " (ทับของเดิม)" : ""))));
         tr.appendChild(el("td", "", r.n ? "ส่ง " + r.sub + " · ช้า " + r.late + " · ค้าง " + r.miss + (r.noperm ? " · ไม่มีสิทธิ์ " + r.noperm : "") + (r.excl ? " · ไม่นับ " + r.excl : "") : "-"));
         if (!npOnly || r.noperm) tb.appendChild(tr);
         expRows.push({
@@ -5742,12 +5789,24 @@ if (document.readyState === "loading") {
         });
       });
       wrap.replaceChildren(t);
+      wrap.scrollTop = top; wrap.scrollLeft = left;
+      if (focusId != null) {
+        const back = Array.from(wrap.querySelectorAll(".wc-edit")).find(function (n) { return n.dataset.id === focusId; });
+        if (back) back.focus({ preventScroll: true });
+      }
       pdfBtn.disabled = xlsBtn.disabled = !students.length;
 
       stats.replaceChildren();
       stats.appendChild(el("span", "wc-stat ok", "จะส่ง " + plan.length + " คน"));
       Object.keys(reasons).forEach(function (k) { stats.appendChild(el("span", "wc-stat skip", "ข้าม " + reasons[k] + " คน · " + k)); });
 
+      const nMine = Object.keys(manual).length;
+      if (nMine) {
+        const reset = el("button", "wc-stat np", "แก้เอง " + nMine + " คน · ล้างทั้งหมด");
+        reset.type = "button"; reset.disabled = busy;
+        reset.onclick = function () { Object.keys(manual).forEach(function (k) { delete manual[k]; }); preview(); };
+        stats.appendChild(reset);
+      }
       if (npPeople) {
         const only = el("button", "wc-stat np" + (npOnly ? " on" : ""), npOnly ? "ดูทุกคน" : "ดูเฉพาะคนไม่มีสิทธิ์ส่ง (" + npPeople + " คน)");
         only.type = "button";
@@ -5862,6 +5921,8 @@ if (document.readyState === "loading") {
     if (!total.value && window.innerWidth > 700) total.focus();
 
     go.onclick = async function () {
+      preview();   // ให้รายการส่งตรงกับช่องที่เพิ่งแก้
+      if (!plan.length) return;
       const cfg = cfgNow();
       const isNew = dest.value === "__new";
       const adding = !isNew && mode.value === "add";
@@ -5870,6 +5931,8 @@ if (document.readyState === "loading") {
         if (table.columns.some(function (c) { return String(c.title).trim() === cfg.destTitle; })) { msg.textContent = "มีช่องชื่อนี้แล้ว เลือกจากรายการด้านบน"; return; }
       }
       if (!isNew && mode.value === "over" && !confirm("เขียนทับคะแนนในช่อง \"" + dest.options[dest.selectedIndex].text + "\" จำนวน " + plan.length + " คน ?")) return;
+      const nOver = plan.filter(function (x) { return x.manualOver; }).length;
+      if (nOver && !confirm("มี " + nOver + " คนที่ครูแก้คะแนนเอง และจะเขียนทับคะแนนเดิมในช่อง ส่งเลยไหม")) return;
       if (adding && !confirm("บวกคะแนนเพิ่มเข้าช่อง \"" + dest.options[dest.selectedIndex].text + "\" จำนวน " + plan.length + " คน ?")) return;
       // คะแนนเต็มของช่อง = คะแนนเก็บเต็มด้านบน (บวกเพิ่มเข้าช่องเดิม ไม่เปลี่ยนคะแนนเต็มของช่องนั้น)
       const fullValue = !adding && cfg.total > 0 ? cfg.total : null;
@@ -5877,6 +5940,7 @@ if (document.readyState === "loading") {
       busy = true;
       controls.forEach(function (c) { c.disabled = true; });
       syncSegs();
+      wrap.querySelectorAll("input,button").forEach(function (c) { c.disabled = true; });
       go.textContent = "กำลังส่ง...";
       const failed = [];
       try {
@@ -5899,6 +5963,7 @@ if (document.readyState === "loading") {
           try {
             const res = await sendTeacherAction("teacher_update_score", { ...room, studentId: jobs[i].id, colId: colId, score: String(jobs[i].score) });
             if (res && res.success === false) throw new Error(res.message || "fail");
+            delete manual[jobs[i].id];
           } catch (e) { failed.push(jobs[i].name || jobs[i].id); }
         }
         if (adding) wcFlushAdded(room);
