@@ -658,7 +658,7 @@
     }
     if (c.style === "scroll") {   // แผ่นกระดาษกรอบแดง มีลูกโป่งและดาวตกแต่ง
       if (draw) {
-        var bottom = ctx.canvas.height - 26, px = m - 38, pw0 = w + 76;
+        var bottom = (ctx.logicalH || ctx.canvas.height) - 26, px = m - 38, pw0 = w + 76;
         ctx.save(); ctx.lineWidth = 6; box(ctx, px, y - 4, pw0, bottom - y + 4, 30, "#ffffff", null); ctx.strokeStyle = "#9b3b32"; ctx.stroke(); ctx.restore();
         [[W - 44, y + 70, "#f87171"], [W - 30, y + 140, "#60a5fa"], [W - 58, y + 190, "#fbbf24"]].forEach(function (b) { balloon(ctx, b[0], b[1], 30, b[2]); });
         [[W - 40, bottom - 120, 20], [W - 68, bottom - 52, 28], [46, bottom - 46, 18], [40, y + 40, 14]].forEach(function (b) { star(ctx, b[0], b[1], b[2], "#f6c343"); });
@@ -694,7 +694,7 @@
   }
 
   // หาขนาดตัวอักษรใหญ่สุดที่ยังพอดีหน้า คืน true ถ้าเนื้อหายาวจนต้องต่อความสูง
-  function render(canvas, d, picture) {
+  function render(canvas, d, picture, zoom) {
     var size = SIZES.filter(function (s) { return s[0] === d.size; })[0] || SIZES[0];
     var c = theme(d.color, d.style || "classic");
     var W = size[2], H = size[3], ctx = canvas.getContext("2d");
@@ -705,21 +705,26 @@
     // พื้นที่เหลือ: กระจายเป็นระยะห่างระหว่างข้อ
     var gaps = Math.max(d.type === "map" ? Math.ceil(rows(d.body).length / 2) - 1 : rows(d.body).length - 1, 1);
     var extra = over ? 0 : d.type === "sheet" ? Math.min(H - used, 200) : Math.min((H - used) / gaps, 46);
-    canvas.width = W;
-    canvas.height = over ? Math.min(Math.ceil(used), 6000) : H;
+    var HH = over ? Math.min(Math.ceil(used), 6000) : H;
+    // zoom = ภาพละเอียดขึ้นสำหรับซูมดู (จำกัดจำนวนพิกเซลให้ iPhone/iPad วาดได้)
+    var s = zoom > 1 ? Math.max(1, Math.min(zoom, Math.sqrt(14e6 / (W * HH)))) : 1;
+    canvas.width = Math.round(W * s);
+    canvas.height = Math.round(HH * s);
     ctx = canvas.getContext("2d");
+    ctx.setTransform(s, 0, 0, s, 0, 0);
+    ctx.logicalH = HH;
     ctx.fillStyle = c.bg;
-    ctx.fillRect(0, 0, W, canvas.height);
+    ctx.fillRect(0, 0, W, HH);
     if (c.style === "note") {   // กระดาษตาราง
       ctx.fillStyle = c.accent + "1c";
-      for (var gx = 40; gx < W; gx += 40) ctx.fillRect(gx, 0, 2, canvas.height);
-      for (var gy = 40; gy < canvas.height; gy += 40) ctx.fillRect(0, gy, W, 2);
+      for (var gx = 40; gx < W; gx += 40) ctx.fillRect(gx, 0, 2, HH);
+      for (var gy = 40; gy < HH; gy += 40) ctx.fillRect(0, gy, W, 2);
     }
-    decorate(ctx, c, W, canvas.height);
+    decorate(ctx, c, W, HH);
     // ถ้ายังเหลือที่ว่าง วางเนื้อหาไว้กลางหน้า
     var shift = over || d.type === "sheet" ? 0 : Math.min(90, Math.max(0, (H - need(lo, extra)) / 2));
     compose(ctx, true, d, c, W, lo, extra, picture, shift);
-    if (d.footer) text(ctx, true, d.footer, c.m || 64, canvas.height - 36 - (c.foot || 0) - 26 * lo * 1.5, W - 2 * (c.m || 64), 26 * lo, c.muted, false, "center");
+    if (d.footer) text(ctx, true, d.footer, c.m || 64, HH - 36 - (c.foot || 0) - 26 * lo * 1.5, W - 2 * (c.m || 64), 26 * lo, c.muted, false, "center");
     return over;
   }
 
@@ -848,18 +853,93 @@
     ".ann-btns{display:flex;flex-wrap:wrap;justify-content:center;gap:.5rem}",
     ".ann-btn{min-height:2.6rem;padding:.35rem 1.2rem;border:1.5px solid #c4b5fd;border-radius:999px;background:#fff;color:#6d28d9;font:600 .85rem 'AppFont',sans-serif;cursor:pointer}",
     ".ann-btn.is-primary{border-color:#7c3aed;background:#7c3aed;color:#fff}",
-    ".ann-full{position:fixed;inset:0;z-index:10040;overflow:auto;-webkit-overflow-scrolling:touch;background:rgba(15,12,35,.95);padding:3.6rem .5rem 1rem;text-align:center}",
-    ".ann-full img{width:min(100%,60rem);height:auto}",
-    ".ann-full button{position:fixed;top:.6rem;right:.6rem}",
+    // หน้าขยายเต็มจอ: ซูมและลากได้เฉพาะหน้านี้
+    ".ann-full{position:fixed;inset:0;z-index:10040;overflow:hidden;background:rgba(15,12,35,.96)}",
+    ".ann-stage{position:absolute;inset:0;overflow:hidden;touch-action:none;-webkit-user-select:none;user-select:none;cursor:grab}",
+    ".ann-stage img{position:absolute;left:0;top:0;max-width:none;transform-origin:0 0;-webkit-user-drag:none;-webkit-touch-callout:none}",
+    ".ann-full .ann-close{position:absolute;top:calc(.6rem + env(safe-area-inset-top));right:.6rem}",
+    ".ann-zoom{position:absolute;left:50%;bottom:calc(.8rem + env(safe-area-inset-bottom));transform:translateX(-50%);display:flex;gap:.5rem;white-space:nowrap}",
+    ".ann-zoom .ann-btn{min-width:3rem;min-height:2.8rem}",
     "#lesson-ann-card{margin-top:.6rem}#lesson-ann-card summary{cursor:pointer;font:600 .9rem 'AppFont',sans-serif;color:#6d28d9}#lesson-ann-card img{display:block;width:100%;margin-top:.5rem;border-radius:.6rem;cursor:zoom-in}"
   ].join("");
 
   function button(cls, label, fn) { var b = h("button", "ann-btn " + cls, label); b.type = "button"; b.addEventListener("click", fn); return b; }
-  function openFull(src) {
-    var full = h("div", "ann-full"), img = h("img");
-    full.id = "lesson-ann-full"; img.src = src; img.alt = "ประกาศ";
-    full.append(button("", "ปิด", function () { full.remove(); }), img);
+  // ขยายดูเต็มจอ: จีบสองนิ้ว / แตะสองครั้ง เพื่อซูม แล้วลากดู (หน้าอื่นยังซูมไม่ได้เหมือนเดิม)
+  function openFull(src, sharp) {
+    var old = document.getElementById("lesson-ann-full"); if (old) old.remove();
+    var full = h("div", "ann-full"), stage = h("div", "ann-stage"), img = h("img"), bar = h("div", "ann-zoom");
+    var z = 1, x = 0, y = 0, bw = 0, bh = 0, pts = {}, last = null, tapAt = 0, tapX = 0, tapY = 0, moved = 0;
+    var TOP = 56, BOTTOM = 64, MAX = 6;
+    full.id = "lesson-ann-full"; img.alt = "ประกาศ"; img.draggable = false;
+
+    function paint() {
+      var W = stage.clientWidth, H = stage.clientHeight, w = bw * z, ht = bh * z, room = H - TOP - BOTTOM;
+      x = w <= W ? (W - w) / 2 : Math.min(0, Math.max(W - w, x));
+      y = ht <= room ? TOP + (room - ht) / 2 : Math.min(TOP, Math.max(H - BOTTOM - ht, y));
+      // ปรับขนาดจริงของรูป (ไม่ใช้ scale) ตัวหนังสือจึงคมตอนซูม
+      img.style.width = w + "px"; img.style.height = ht + "px";
+      img.style.transform = "translate(" + x + "px," + y + "px)";
+    }
+    function fit() {
+      if (!img.naturalWidth) return;
+      var k = Math.min((stage.clientWidth - 12) / img.naturalWidth, (stage.clientHeight - TOP - BOTTOM) / img.naturalHeight);
+      bw = img.naturalWidth * k; bh = img.naturalHeight * k;
+      z = 1; x = 0; y = 0; paint();
+    }
+    // ซูมโดยให้จุด (px, py) บนจออยู่ที่เดิม
+    function zoomTo(nz, px, py) {
+      nz = Math.min(MAX, Math.max(1, nz));
+      if (px == null) { px = stage.clientWidth / 2; py = stage.clientHeight / 2; }
+      x = px - (px - x) * nz / z; y = py - (py - y) * nz / z; z = nz; paint();
+    }
+    function state() {
+      var ids = Object.keys(pts), a = pts[ids[0]], b = pts[ids[1]];
+      if (!a) return null;
+      return b ? { n: 2, x: (a.x + b.x) / 2, y: (a.y + b.y) / 2, d: Math.hypot(a.x - b.x, a.y - b.y) } : { n: 1, x: a.x, y: a.y, d: 0 };
+    }
+    stage.addEventListener("pointerdown", function (e) {
+      e.preventDefault();
+      try { stage.setPointerCapture(e.pointerId); } catch (err) {}
+      if (!Object.keys(pts).length) moved = 0; else moved = 99;
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY }; last = state();
+    });
+    stage.addEventListener("pointermove", function (e) {
+      if (!pts[e.pointerId]) return;
+      pts[e.pointerId] = { x: e.clientX, y: e.clientY };
+      var now = state();
+      if (last && now.n === last.n) {
+        moved += Math.abs(now.x - last.x) + Math.abs(now.y - last.y);
+        x += now.x - last.x; y += now.y - last.y;
+        if (now.n === 2 && last.d > 0) zoomTo(z * now.d / last.d, now.x, now.y); else paint();
+      }
+      last = now;
+    });
+    function up(e) {
+      if (!pts[e.pointerId]) return;
+      delete pts[e.pointerId]; last = state();
+      if (e.type !== "pointerup" || last || moved > 10) return;
+      var t = Date.now();
+      if (t - tapAt < 350 && Math.hypot(e.clientX - tapX, e.clientY - tapY) < 40) { zoomTo(z > 1.05 ? 1 : 2.5, e.clientX, e.clientY); tapAt = 0; }
+      else { tapAt = t; tapX = e.clientX; tapY = e.clientY; }
+    }
+    ["touchstart", "touchmove", "touchend"].forEach(function (n) { full.addEventListener(n, function (e) { e.stopPropagation(); }, { passive: true }); });   // ไม่ให้การลากไปเลื่อน/สลับหน้าด้านหลัง
+    stage.addEventListener("pointerup", up);
+    stage.addEventListener("pointercancel", up);
+    stage.addEventListener("wheel", function (e) { e.preventDefault(); zoomTo(z * Math.exp(-e.deltaY * 0.0025), e.clientX, e.clientY); }, { passive: false });
+
+    function close() { full.remove(); window.removeEventListener("resize", fit); document.removeEventListener("keydown", key); }
+    function key(e) { if (e.key === "Escape") close(); }
+    var x0 = button("ann-close", "ปิด", close);
+    bar.append(button("", "พอดีจอ", fit));
+    stage.appendChild(img);
+    full.append(stage, x0, bar);
     document.body.appendChild(full);
+    window.addEventListener("resize", fit);
+    document.addEventListener("keydown", key);
+    img.addEventListener("load", fit, { once: true });
+    img.src = src;
+    // สลับเป็นภาพละเอียดหลังหน้าขึ้นแล้ว (ขนาดและตำแหน่งบนจอคงเดิม)
+    if (sharp) setTimeout(function () { if (full.isConnected) { try { img.src = sharp(); } catch (e) {} } }, 60);
   }
   function clearStudentAnnouncement() {
     ["lesson-ann-pop", "lesson-ann-card", "lesson-ann-full"].forEach(function (id) { var n = document.getElementById(id); if (n) n.remove(); });
@@ -878,18 +958,21 @@
         render(canvas, ann.data, null);
         var src = canvas.toDataURL("image/png"), title = ann.data.title || "ประกาศ";
         annStyle();
+        var big = null;
+        function sharp() { if (!big) { var cv = h("canvas"); render(cv, ann.data, null, 2); big = cv.toDataURL("image/png"); } return big; }
+        function zoomView() { openFull(src, sharp); }
         // เปิดดูซ้ำได้จากหัวข้อประกาศ
         var host = document.getElementById("announcements-section");
         if (host) {
           var card = h("details"), thumb = h("img"); card.id = "lesson-ann-card";
-          thumb.src = src; thumb.alt = title; thumb.addEventListener("click", function () { openFull(src); });
+          thumb.src = src; thumb.alt = title; thumb.addEventListener("click", zoomView);
           card.append(h("summary", "", "ประกาศรูปภาพ: " + title), thumb);
           host.appendChild(card);
         }
         var back = h("div", "ann-back"), box = h("div", "ann-box"), img = h("img", "ann-img"), btns = h("div", "ann-btns");
         back.id = "lesson-ann-pop"; box.setAttribute("role", "dialog"); box.setAttribute("aria-label", "ประกาศจากครู");
-        img.src = src; img.alt = title; img.addEventListener("click", function () { openFull(src); });
-        btns.append(button("", "ขยายดูเต็มจอ", function () { openFull(src); }), button("is-primary", "รับทราบ", function () { back.remove(); }));
+        img.src = src; img.alt = title; img.addEventListener("click", zoomView);
+        btns.append(button("", "ขยายดูเต็มจอ", zoomView), button("is-primary", "รับทราบ", function () { back.remove(); }));
         box.append(h("h3", "", "ประกาศจากครู"), img, btns);
         back.appendChild(box);
         document.body.appendChild(back);
